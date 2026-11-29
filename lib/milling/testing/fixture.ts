@@ -1,3 +1,4 @@
+import { destroyProvisionedTenant } from "@/lib/platform/tenant-teardown";
 import { prisma } from "@/lib/prisma";
 
 import { seedMill } from "../setup/seed";
@@ -70,8 +71,12 @@ export async function removeMill(companyId: string) {
   await prisma.product.deleteMany({ where });
   await prisma.platformAuditEvent.deleteMany({ where });
   await prisma.idSequence.deleteMany({ where });
-  await prisma.user.deleteMany({ where });
-  await prisma.company.delete({ where: { id: companyId } });
+  // Journals the mill posted name their user, so they go first; then what
+  // Books set up (its chart and taxes) goes with core's own teardown.
+  await prisma.accountingIntegrationEvent.deleteMany({ where });
+  await prisma.journalLine.deleteMany({ where: { entry: { companyId } } });
+  await prisma.journalEntry.deleteMany({ where });
+  await destroyProvisionedTenant(companyId);
 }
 
 /** An employee on the mill's books, for crews. */

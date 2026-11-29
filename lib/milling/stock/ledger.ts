@@ -44,7 +44,8 @@ export type LotReason =
   | "SALE_VOID"
   | "BIN_MOVE"
   | "WRITE_OFF"
-  | "TRIP_MISSING";
+  | "TRIP_MISSING"
+  | "FUEL_ISSUE";
 
 /**
  * Issues allowed from a lot on hold or rejected: getting rid of it, or
@@ -216,6 +217,9 @@ export async function issueFromLot(
     reason: LotReason;
     /** Fulfil this reservation with the issue, so its quantity is not counted as taken. */
     reservationId?: string | null;
+    /** Fuel to a machine: core keeps the machine and its meter on the movement. */
+    equipmentId?: string | null;
+    meterReading?: Qty | null;
   },
 ) {
   const quantity = dec(args.quantity);
@@ -254,6 +258,8 @@ export async function issueFromLot(
     sourceType: "STOCK_ISSUE",
     sourceId: args.sourceId ?? null,
     notes: args.notes ?? `${args.reason} ${lot.code}`,
+    equipmentId: args.equipmentId ?? null,
+    meterReading: args.meterReading ?? null,
   });
 
   await tx.millingLotBalance.update({
@@ -459,7 +465,7 @@ export async function lotsAgainstCore(tx: Tx | Prisma.TransactionClient, company
  */
 export async function issueOldestFirst(
   tx: Tx,
-  args: Source & { productId: string; quantity: Qty; reason: LotReason; label: string },
+  args: Source & { productId: string; quantity: Qty; reason: LotReason; label: string; equipmentId?: string | null; meterReading?: Qty | null },
 ) {
   let left = dec(args.quantity);
   if (left.lte(0)) return [];
@@ -475,7 +481,8 @@ export async function issueOldestFirst(
     if (left.lte(0)) break;
     const take = Prisma.Decimal.min(balance.quantity.minus(balance.reserved), left);
     if (take.lte(0)) continue;
-    movements.push(await issueFromLot(tx, { ...args, lotId: balance.lotId, stockLocationId: balance.stockLocationId, quantity: take }));
+    // The meter is read once: on the first movement of the issue.
+    movements.push(await issueFromLot(tx, { ...args, lotId: balance.lotId, stockLocationId: balance.stockLocationId, quantity: take, meterReading: movements.length ? null : args.meterReading }));
     left = left.minus(take);
   }
   return movements;

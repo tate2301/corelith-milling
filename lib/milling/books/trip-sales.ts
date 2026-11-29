@@ -10,6 +10,7 @@ import { recordBooksPayment } from "@/lib/books/payment-create";
 
 import { millRefusal } from "../errors";
 import { exTax } from "./sellers";
+import { postDeliveryCost, postSaleCost } from "./stock-postings";
 
 /**
  * Trips in Books (Grandmeal spec, What each event posts):
@@ -18,6 +19,8 @@ import { exTax } from "./sellers";
  *   invoice to the customer for the bags handed over, each line's voucher as
  *   that line's discount, so Books shows gross sales and discounts given apart.
  *   (Sales and receivable up; cost of sales up, finished goods down.)
+ * - Each sale's bags post to cost of sales at their moving average cost
+ *   (stock-postings.ts), with the sale and once.
  * - When accounting confirms a payment reached the bank, EcoCash or the cash
  *   banked, it is a receipt against that invoice. (Bank up; receivable down.)
  *
@@ -75,7 +78,10 @@ function refusalOf(error: unknown): never {
 export async function postTripDelivery(db: Db, args: { companyId: string; userId: string; deliveryId: string }) {
   const delivery = await db.millingTripDelivery.findFirst({ where: { id: args.deliveryId, companyId: args.companyId }, include: { lines: true, trip: { select: { code: true } } } });
   if (!delivery) throw millRefusal("That delivery is not in this workspace.");
-  if (delivery.invoiceId || delivery.status === "ASSIGNED" || delivery.status === "CANCELLED") return delivery.invoiceId;
+  if (delivery.status === "ASSIGNED" || delivery.status === "CANCELLED") return delivery.invoiceId;
+  // Cost of sales goes with the sale; it posts once, so asking again is safe.
+  await postDeliveryCost(db, { companyId: args.companyId, userId: args.userId, deliveryId: delivery.id });
+  if (delivery.invoiceId) return delivery.invoiceId;
   try {
     const invoiceId = await invoiceFor(db, {
       companyId: args.companyId,
@@ -103,7 +109,9 @@ export async function postTripDelivery(db: Db, args: { companyId: string; userId
 export async function postRouteSale(db: Db, args: { companyId: string; userId: string; saleId: string }) {
   const sale = await db.millingSale.findFirst({ where: { id: args.saleId, companyId: args.companyId, source: "ROUTE" }, include: { lines: true } });
   if (!sale) throw millRefusal("That sale is not in this workspace.");
-  if (sale.invoiceId || sale.status !== "SOLD") return sale.invoiceId;
+  if (sale.status !== "SOLD") return sale.invoiceId;
+  await postSaleCost(db, { companyId: args.companyId, userId: args.userId, saleId: sale.id });
+  if (sale.invoiceId) return sale.invoiceId;
   try {
     const customerId = sale.customerId ?? (await walkIn(db, args.companyId)).id;
     const invoiceId = await invoiceFor(db, { companyId: args.companyId, userId: args.userId, customerId, date: sale.soldAt, reference: `Route sale ${sale.code}`, lines: sale.lines.map((line) => ({ productId: line.productId, bags: line.bags, unitPrice: line.unitPrice, amount: line.amount })) });

@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { errorResponse } from "@/lib/api-response";
 import { millRoute, readBody } from "@/lib/milling/api";
+import { postMissingSettlement, postTripDamage } from "@/lib/milling/books/stock-postings";
 import { postRouteSale, postTripDelivery } from "@/lib/milling/books/trip-sales";
 import { orderActor } from "@/lib/milling/distribution/order-many";
 import { closeTrip, countBack, settleMissing, SETTLEMENTS } from "@/lib/milling/distribution/trip-close";
@@ -112,10 +113,17 @@ export const POST = millRoute<{ id: string; action: string }>(null, async (conte
       await notifyMill(prisma, { companyId: actor.companyId, to: "stock.move", actorId: actor.userId, title: `${trip.code} is back`, summary: "Count the bags back by batch.", viewPath: `/milling/deliveries/${trip.id}`, entityId: trip.id });
       return trip;
     }
-    case "count":
-      return countBack(prisma, { ...base, ...(await readBody(request, schemas.count)) });
-    case "settle":
-      return settleMissing(prisma, { actor, ...(await readBody(request, schemas.settle)) });
+    case "count": {
+      const trip = await countBack(prisma, { ...base, ...(await readBody(request, schemas.count)) });
+      // Damaged bags are written off in Books at cost; a posting that fails waits under Needs posting.
+      await postTripDamage(prisma, { companyId: actor.companyId, userId: actor.userId, tripId: base.tripId }).catch(() => undefined);
+      return trip;
+    }
+    case "settle": {
+      const line = await settleMissing(prisma, { actor, ...(await readBody(request, schemas.settle)) });
+      await postMissingSettlement(prisma, { companyId: actor.companyId, userId: actor.userId, lineId: line.id }).catch(() => undefined);
+      return line;
+    }
     case "close":
       return closeTrip(prisma, base);
     case "cancel":

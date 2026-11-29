@@ -1225,6 +1225,9 @@ const MOVE_REASON: Record<string, string> = {
   SELLER_SALE: "Sold by a seller",
   GATE_SALE: "Sold at the gate",
   OPENING: "Opening stock",
+  WRITE_OFF: "Written off",
+  TRIP_MISSING: "Missing from a trip",
+  FUEL_ISSUE: "Fuel to a machine",
 };
 
 /** Stores › Lot movements: every movement of every lot, or of one lot. */
