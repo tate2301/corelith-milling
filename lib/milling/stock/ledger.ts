@@ -42,7 +42,9 @@ export type LotReason =
   | "GATE_SALE"
   | "SELLER_SALE"
   | "SALE_VOID"
-  | "BIN_MOVE";
+  | "BIN_MOVE"
+  | "WRITE_OFF"
+  | "TRIP_MISSING";
 
 /**
  * Issues allowed from a lot on hold or rejected: getting rid of it, or

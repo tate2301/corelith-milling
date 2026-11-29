@@ -74,7 +74,10 @@ export async function traceForward(db: Db, companyId: string, lotId: string, dep
   const [sources, runs, lines, gate] = await Promise.all([
     db.millingBatchSourceLot.findMany({ where: { lotId: lot.id, batch: { companyId } }, include: { batch: { include: { outputs: true } } } }),
     db.millingPackRun.findMany({ where: { companyId, bulkLotId: lot.id } }),
-    db.millingDeliveryLine.findMany({ where: { lotId: lot.id, delivery: { companyId } }, include: { delivery: true } }),
+    // Off a truck to a customer: a delivery or a route sale, batch by batch.
+    db.millingLotMovement
+      .findMany({ where: { companyId, lotId: lot.id, sourceType: { in: ["MillingTripDelivery", "MillingSale"] }, reason: "DESPATCH" }, select: { sourceType: true, sourceId: true, quantity: true } })
+      .then((rows) => rows.flatMap((row) => (row.sourceId ? [{ ...row, sourceId: row.sourceId }] : []))),
     db.millingLotMovement.aggregate({ where: { companyId, lotId: lot.id, reason: "GATE_SALE" }, _sum: { quantity: true } }),
   ]);
   for (const source of sources) {
@@ -92,11 +95,18 @@ export async function traceForward(db: Db, companyId: string, lotId: string, dep
     node.children.push(runNode);
   }
   if (lines.length) {
-    const orders = await db.millingCustomerOrder.findMany({ where: { id: { in: lines.map((line) => line.orderId) } }, select: { id: true, customerId: true } });
-    const customers = await db.customer.findMany({ where: { companyId, id: { in: orders.map((order) => order.customerId) } }, select: { id: true, name: true } });
-    for (const line of lines) {
-      const customer = customers.find((entry) => entry.id === orders.find((order) => order.id === line.orderId)?.customerId);
-      node.children.push({ kind: "delivery", id: line.delivery.id, code: line.delivery.code, label: customer?.name ?? "Customer", href: `/milling/deliveries/${line.delivery.id}`, quantity: `${line.deliveredBags ?? line.bags} bags`, children: [] });
+    const [deliveries, sales] = await Promise.all([
+      db.millingTripDelivery.findMany({ where: { id: { in: lines.filter((row) => row.sourceType === "MillingTripDelivery").map((row) => row.sourceId) } }, include: { trip: { select: { id: true, code: true } } } }),
+      db.millingSale.findMany({ where: { id: { in: lines.filter((row) => row.sourceType === "MillingSale").map((row) => row.sourceId) } }, select: { id: true, code: true, customerName: true, routeTripId: true } }),
+    ]);
+    const customers = await db.customer.findMany({ where: { companyId, id: { in: deliveries.map((delivery) => delivery.customerId) } }, select: { id: true, name: true } });
+    const bags = new Map<string, number>();
+    for (const line of lines) bags.set(line.sourceId, (bags.get(line.sourceId) ?? 0) + Number(line.quantity));
+    for (const delivery of deliveries) {
+      node.children.push({ kind: "delivery", id: delivery.id, code: delivery.trip.code, label: customers.find((customer) => customer.id === delivery.customerId)?.name ?? "Customer", href: `/milling/deliveries/${delivery.trip.id}`, quantity: `${bags.get(delivery.id) ?? 0} bags`, children: [] });
+    }
+    for (const sale of sales) {
+      node.children.push({ kind: "delivery", id: sale.id, code: sale.code, label: sale.customerName ?? "Route sale", href: sale.routeTripId ? `/milling/deliveries/${sale.routeTripId}` : null, quantity: `${bags.get(sale.id) ?? 0} bags`, children: [] });
     }
   }
   if (gate._sum.quantity && Number(gate._sum.quantity) > 0) {

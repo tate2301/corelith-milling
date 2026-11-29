@@ -20,6 +20,8 @@ import { loadMillAccess } from "@/lib/milling/access/server";
 import { waitingFor } from "@/lib/milling/reports/home";
 import { MILL_GROUPS } from "@/lib/milling/access/groups";
 import { COST_TREATMENT_WORDS, needsTreatment, type CostTreatment } from "@/lib/milling/books/cost-treatment";
+import { awaitingClose } from "@/lib/milling/distribution/awaiting-close";
+import { TRIP_STATE_WORDS, tripScope, type TripState } from "@/lib/milling/distribution/trips-flow";
 import { ORDER_STATE_WORDS, orderScope, type OrderState } from "@/lib/milling/distribution/customer-orders";
 import { listMillMembers } from "@/lib/milling/access/membership";
 import { currentOpening, goLiveSteps, openingView } from "@/lib/milling/setup/go-live";
@@ -288,6 +290,98 @@ const costTreatments: ReportLoader = {
   },
 };
 
+const PAYMENT_WORDS: Record<string, string> = { CASH: "Cash", ECOCASH: "EcoCash", BANK: "Bank", ON_ACCOUNT: "On account" };
+
+/** Accounting's Awaiting close (Grandmeal Stage 6). */
+const awaitingCloseList: ReportLoader = {
+  load: async (ctx) => {
+    const access = await loadMillAccess({ id: ctx.userId, companyId: ctx.companyId, role: ctx.role });
+    if (!access.capabilities.includes("money.view")) return result([]);
+    const rows = await awaitingClose(prisma, ctx.companyId);
+    return result(
+      rows.map(
+        (row): ReportRow => ({
+          ...row,
+          kindWord: row.kind === "delivery" ? "Delivery" : "Route sale",
+          paymentWord: PAYMENT_WORDS[row.payment ?? ""] ?? null,
+          openKey: row.open > 0.005 ? "OPEN" : "PAID",
+          ageBand: row.age <= 7 ? "This week" : row.age <= 30 ? "This month" : "Older",
+          books: row.inBooks ? "Yes" : "No",
+        }),
+      ),
+    );
+  },
+  options: async (ctx) => ({ rep: distinct((await awaitingClose(prisma, ctx.companyId)).map((row) => row.rep).filter((rep): rep is string => Boolean(rep))) }),
+};
+
+/** Shortfalls and returns (Grandmeal Stage 5): short deliveries, and batches back, damaged or missing. */
+const shortfallList: ReportLoader = {
+  load: async (ctx) => {
+    const access = await loadMillAccess({ id: ctx.userId, companyId: ctx.companyId, role: ctx.role });
+    if (!access.capabilities.includes("money.view")) return result([]);
+    const trips = await prisma.millingDelivery.findMany({
+      where: { companyId: ctx.companyId, status: { in: ["OUT", "RETURNED", "BALANCED", "CLOSED"] } },
+      include: { lines: true, deliveries: { where: { status: { in: ["COMPLETE", "CLOSED"] } }, include: { lines: true } } },
+      orderBy: { createdAt: "desc" },
+      take: 500,
+    });
+    const [customers, products, lots, names] = await Promise.all([
+      prisma.customer.findMany({ where: { id: { in: trips.flatMap((trip) => trip.deliveries.map((delivery) => delivery.customerId)) } }, select: { id: true, name: true } }),
+      prisma.product.findMany({ where: { companyId: ctx.companyId }, select: { id: true, name: true } }),
+      prisma.millingLot.findMany({ where: { id: { in: trips.flatMap((trip) => trip.lines.map((line) => line.lotId)) } }, select: { id: true, code: true } }),
+      userNames(ctx.companyId, trips.flatMap((trip) => [trip.driverId, trip.salesRepId])),
+    ]);
+    const product = (id: string) => products.find((entry) => entry.id === id)?.name ?? null;
+    const SETTLED: Record<string, string> = { CHARGE_DRIVER: "Charged to the driver", CHARGE_REP: "Charged to the rep", WRITE_OFF: "Written off" };
+    const rows: ReportRow[] = [];
+    for (const trip of trips) {
+      const who = { tripId: trip.id, trip: trip.code, rep: trip.salesRepId ? (names.get(trip.salesRepId) ?? null) : null, driver: trip.driverId ? (names.get(trip.driverId) ?? null) : null };
+      for (const delivery of trip.deliveries) {
+        for (const line of delivery.lines) {
+          const short = line.bags - (line.deliveredBags ?? 0);
+          if (short <= 0) continue;
+          rows.push({ id: line.id, ...who, kind: "Short delivery", customer: customers.find((customer) => customer.id === delivery.customerId)?.name ?? null, product: product(line.productId), batch: null, bags: short, settled: delivery.shortAction === "CLOSE_SHORT" ? "Closed short" : "To deliver later", settledKey: "DONE", date: isoDay(delivery.completedAt ?? trip.createdAt) });
+        }
+      }
+      for (const line of trip.lines) {
+        const base = { ...who, customer: null, product: product(line.productId), batch: lots.find((lot) => lot.id === line.lotId)?.code ?? null, date: isoDay(trip.balancedAt ?? trip.returnedAt ?? trip.createdAt) };
+        if (line.returnedBags) rows.push({ id: `${line.id}-back`, ...base, kind: "Returned", bags: line.returnedBags, settled: "Back in the store", settledKey: "DONE" });
+        if (line.damagedBags) rows.push({ id: `${line.id}-damaged`, ...base, kind: "Damaged", bags: line.damagedBags, settled: `Written off: ${line.damageReason ?? ""}`.trim(), settledKey: "DONE" });
+        if (line.missingBags) rows.push({ id: `${line.id}-missing`, ...base, kind: "Missing", bags: line.missingBags, settled: line.missingSettlement ? SETTLED[line.missingSettlement] : "Not settled", settledKey: line.missingSettlement ? "DONE" : "OPEN" });
+      }
+    }
+    return result(rows);
+  },
+};
+
+/** The gate: trucks loaded to go out, or out to come back, with the driver's readings. */
+const gateList: ReportLoader = {
+  load: async (ctx) => {
+    const trips = await prisma.millingDelivery.findMany({ where: { companyId: ctx.companyId, status: { in: ["LOADED", "OUT"] } }, include: { lines: { select: { bags: true } } }, orderBy: { dispatchDate: "asc" } });
+    const [vehicle, names] = await Promise.all([vehicleLabels(prisma, ctx.companyId, trips.map((trip) => trip.vehicleId)), userNames(ctx.companyId, trips.map((trip) => trip.driverId))]);
+    const equipment = await prisma.equipment.findMany({ where: { id: { in: trips.map((trip) => trip.vehicleId) } }, select: { id: true, name: true } });
+    return result(
+      trips.map((trip): ReportRow => {
+        const out = trip.status === "LOADED";
+        const ready = out ? Boolean(trip.driverOutAt) : Boolean(trip.driverInAt);
+        const fuel = out ? trip.fuelOutLitres : trip.fuelInLitres;
+        const odometer = out ? trip.odometerOut : trip.odometerIn;
+        return {
+          id: trip.id,
+          code: trip.code,
+          truck: `${equipment.find((row) => row.id === trip.vehicleId)?.name ?? ""} · ${vehicle(trip.vehicleId) ?? ""}`,
+          driver: trip.driverId ? (names.get(trip.driverId) ?? null) : null,
+          directionKey: out ? "OUT" : "IN",
+          ready: ready ? "Recorded" : "Not yet",
+          readyKey: ready ? "1" : "0",
+          readings: ready ? `${Number(fuel)} L · ${Number(odometer).toLocaleString("en-GB")} km` : null,
+          bags: trip.lines.reduce((sum, line) => sum + line.bags, 0),
+        };
+      }),
+    );
+  },
+};
+
 const LOT_STATE: Record<string, string> = { HOLD: "On hold", AVAILABLE: "Released", RELEASED: "Released", REJECTED: "Rejected", CONSUMED: "Used" };
 const ORIGIN: Record<string, string> = { BATCH: "Mill batch", RUN: "Production run", INTAKE: "Intake", RETURN: "Return", OPENING: "Opening stock" };
 
@@ -325,24 +419,27 @@ const tests: ReportLoader = {
   },
 };
 
-const DELIVERY_STATE: Record<string, string> = { PLANNED: "Planned", LOADING: "Loading", DISPATCHED: "Out", DELIVERED: "Delivered", CLOSED: "Closed", CANCELLED: "Cancelled" };
-
-/** Despatch › Despatches: every despatch note, its customers and its load. */
+/** Despatch › Trips (Grandmeal Stage 3): every trip, its customers, truck, driver, rep and load. A driver or rep sees their own. */
 const despatches: ReportLoader = {
   load: async (ctx) => {
-    const rows = await prisma.millingDelivery.findMany({ where: { companyId: ctx.companyId }, orderBy: { createdAt: "desc" }, take: 5000, include: { lines: { select: { bags: true, orderId: true, productId: true } } } });
-    const orderIds = [...new Set(rows.flatMap((row) => row.lines.map((line) => line.orderId)))];
-    const [orders, vehicles, products, destinations] = await Promise.all([
-      prisma.millingCustomerOrder.findMany({ where: { companyId: ctx.companyId, id: { in: orderIds } }, select: { id: true, customerId: true } }),
+    const access = await loadMillAccess({ id: ctx.userId, companyId: ctx.companyId, role: ctx.role });
+    const scope = tripScope({ companyId: ctx.companyId, userId: ctx.userId, role: String(ctx.role ?? ""), groups: access.groups });
+    const rows = await prisma.millingDelivery.findMany({
+      where: { companyId: ctx.companyId, ...scope },
+      orderBy: { createdAt: "desc" },
+      take: 5000,
+      include: { lines: { select: { bags: true, productId: true } }, deliveries: { where: { status: { not: "CANCELLED" } }, select: { customerId: true, status: true } }, spares: { select: { bags: true } } },
+    });
+    const [vehicles, products, customers, people, routes] = await Promise.all([
       vehicleLabels(prisma, ctx.companyId, [...new Set(rows.map((row) => row.vehicleId))]),
       prisma.product.findMany({ where: { companyId: ctx.companyId, id: { in: rows.flatMap((row) => row.lines.map((line) => line.productId)) } }, select: { id: true, netWeightKg: true } }),
-      prisma.millingDestination.findMany({ where: { companyId: ctx.companyId }, select: { id: true, name: true } }),
+      prisma.customer.findMany({ where: { companyId: ctx.companyId, id: { in: rows.flatMap((row) => row.deliveries.map((delivery) => delivery.customerId)) } }, select: { id: true, name: true } }),
+      userNames(ctx.companyId, rows.flatMap((row) => [row.driverId, row.salesRepId]).filter((id): id is string => Boolean(id))),
+      prisma.customerRoute.findMany({ where: { companyId: ctx.companyId }, select: { id: true, code: true } }),
     ]);
-    const customers = await prisma.customer.findMany({ where: { companyId: ctx.companyId, id: { in: orders.map((order) => order.customerId) } }, select: { id: true, name: true } });
-    const customerOf = (orderId: string) => customers.find((customer) => customer.id === orders.find((order) => order.id === orderId)?.customerId)?.name ?? null;
     return result(
       rows.map((row): ReportRow => {
-        const names = [...new Set(row.lines.map((line) => customerOf(line.orderId)).filter((name): name is string => Boolean(name)))];
+        const names = [...new Set(row.deliveries.map((delivery) => customers.find((customer) => customer.id === delivery.customerId)?.name).filter((name): name is string => Boolean(name)))];
         const kg = row.lines.reduce((sum, line) => sum + line.bags * Number(products.find((product) => product.id === line.productId)?.netWeightKg ?? 0), 0);
         return {
           id: row.id,
@@ -350,23 +447,21 @@ const despatches: ReportLoader = {
           customers: names.join(", ") || null,
           firstCustomer: names[0] ?? null,
           stateKey: row.status,
-          state: DELIVERY_STATE[row.status] ?? row.status,
+          state: TRIP_STATE_WORDS[row.status as TripState] ?? row.status,
           vehicle: vehicles(row.vehicleId),
-          destination: destinations.find((entry) => entry.id === row.destinationId)?.name ?? null,
+          route: routes.find((route) => route.id === row.routeId)?.code ?? null,
+          driver: row.driverId ? (people.get(row.driverId) ?? null) : null,
+          rep: row.salesRepId ? (people.get(row.salesRepId) ?? null) : null,
+          stops: row.deliveries.length,
+          spares: row.spares.reduce((sum, spare) => sum + spare.bags, 0),
           bags: row.lines.reduce((sum, line) => sum + line.bags, 0),
           tonnes: Math.round((kg / 1000) * 10) / 10,
           createdAt: row.createdAt.toISOString(),
-          issued: dayAndTime(row.createdAt),
-          date: isoDay(row.createdAt),
+          issued: row.dispatchDate ? isoDay(row.dispatchDate) : dayAndTime(row.createdAt),
+          date: row.dispatchDate ? isoDay(row.dispatchDate) : isoDay(row.createdAt),
         };
       }),
     );
-  },
-  options: async (ctx) => {
-    const customers = await prisma.customer.findMany({ where: { companyId: ctx.companyId, archivedAt: null }, select: { name: true }, orderBy: { name: "asc" }, take: 500 });
-    const used = await prisma.millingDelivery.findMany({ where: { companyId: ctx.companyId }, select: { vehicleId: true }, distinct: ["vehicleId"] });
-    const label = await vehicleLabels(prisma, ctx.companyId, used.map((row) => row.vehicleId));
-    return { customer: distinct(customers.map((row) => row.name)), vehicle: distinct(used.map((row) => label(row.vehicleId))) };
   },
 };
 
@@ -636,42 +731,33 @@ const generator: ReportLoader = {
   },
 };
 
-/** A trip's stops: its lines by order, with what each delivered and what it is worth. Without a trip, nothing. */
+/** A trip's stops: each delivery in stop order, its bags and what was handed over and paid. Without a trip, nothing. */
 const stops: ReportLoader = {
   load: async (ctx, params) => {
-    const deliveryId = params.delivery;
-    if (!deliveryId) return result([]);
-    const delivery = await prisma.millingDelivery.findFirst({ where: { id: deliveryId, companyId: ctx.companyId }, include: { lines: true } });
-    if (!delivery) return result([]);
-    const [orders, orderLines, products, lots] = await Promise.all([
-      prisma.millingCustomerOrder.findMany({ where: { companyId: ctx.companyId, id: { in: delivery.lines.map((line) => line.orderId) } }, select: { id: true, code: true, customerId: true } }),
-      prisma.millingCustomerOrderLine.findMany({ where: { id: { in: delivery.lines.map((line) => line.orderLineId) } }, select: { id: true, unitPrice: true } }),
-      prisma.product.findMany({ where: { companyId: ctx.companyId, id: { in: delivery.lines.map((line) => line.productId) } }, select: { id: true, name: true } }),
-      prisma.millingLot.findMany({ where: { companyId: ctx.companyId, id: { in: delivery.lines.map((line) => line.lotId) } }, select: { id: true, code: true } }),
+    const tripId = params.delivery;
+    if (!tripId) return result([]);
+    const trip = await prisma.millingDelivery.findFirst({ where: { id: tripId, companyId: ctx.companyId }, include: { deliveries: { include: { lines: true }, orderBy: { stop: "asc" } } } });
+    if (!trip) return result([]);
+    const [orders, customers] = await Promise.all([
+      prisma.millingCustomerOrder.findMany({ where: { id: { in: trip.deliveries.map((delivery) => delivery.orderId) } }, select: { id: true, code: true } }),
+      prisma.customer.findMany({ where: { id: { in: trip.deliveries.map((delivery) => delivery.customerId) } }, select: { id: true, name: true } }),
     ]);
-    const customers = await prisma.customer.findMany({ where: { companyId: ctx.companyId, id: { in: orders.map((order) => order.customerId) } }, select: { id: true, name: true } });
-    const proven = ["DELIVERED", "CLOSED"].includes(delivery.status);
+    const WORDS: Record<string, string> = { ASSIGNED: "On the truck", COMPLETE: "Complete", CLOSED: "Closed", CANCELLED: "Cancelled" };
     return result(
-      delivery.lines.map((line, index): ReportRow => {
-        const order = orders.find((entry) => entry.id === line.orderId);
-        const price = Number(orderLines.find((entry) => entry.id === line.orderLineId)?.unitPrice ?? 0);
-        const delivered = line.deliveredBags;
-        const state = !proven ? "Loaded" : !delivered ? "Not delivered" : line.shortBags || line.damagedBags || line.returnedBags ? "Short" : "Delivered";
+      trip.deliveries.map((delivery): ReportRow => {
+        const bags = delivery.lines.reduce((sum, line) => sum + line.bags, 0);
+        const handed = delivery.status === "ASSIGNED" ? null : delivery.lines.reduce((sum, line) => sum + (line.deliveredBags ?? 0), 0);
         return {
-          id: line.id,
-          deliveryId: delivery.id,
-          order: `${String(index + 1).padStart(2, "0")} ${order?.code ?? ""}`.trim(),
-          customerId: order?.customerId ?? null,
-          customer: customers.find((customer) => customer.id === order?.customerId)?.name ?? null,
-          product: products.find((product) => product.id === line.productId)?.name ?? null,
-          lot: lots.find((lot) => lot.id === line.lotId)?.code ?? null,
-          state,
-          bags: line.bags,
-          delivered: proven ? delivered : null,
-          short: proven ? line.shortBags || null : null,
-          damaged: proven ? line.damagedBags || null : null,
-          returned: proven ? line.returnedBags || null : null,
-          value: price ? Math.round(price * (proven ? (delivered ?? 0) : line.bags) * 100) / 100 : null,
+          id: delivery.id,
+          deliveryId: trip.id,
+          order: `${String(delivery.stop).padStart(2, "0")} ${orders.find((order) => order.id === delivery.orderId)?.code ?? ""}`.trim(),
+          customerId: delivery.customerId,
+          customer: customers.find((customer) => customer.id === delivery.customerId)?.name ?? null,
+          state: handed !== null && handed < bags && delivery.status === "COMPLETE" ? "Short" : (WORDS[delivery.status] ?? delivery.status),
+          bags,
+          delivered: handed,
+          short: handed === null ? null : bags - handed || null,
+          value: delivery.amountDue === null ? null : Number(delivery.amountDue),
         };
       }),
     );
@@ -843,33 +929,25 @@ const customerInvoices: ReportLoader = {
   },
 };
 
-/** A customer's despatches: their orders' lines on trips. */
+/** A customer's despatches: their deliveries on trips, with what was handed over. */
 const customerDespatches: ReportLoader = {
   load: async (ctx, params) => {
     if (!params.customer) return result([]);
-    const orders = await prisma.millingCustomerOrder.findMany({ where: { companyId: ctx.companyId, customerId: params.customer }, select: { id: true, code: true } });
-    const lines = await prisma.millingDeliveryLine.findMany({ where: { orderId: { in: orders.map((order) => order.id) } }, include: { delivery: true } });
-    const byNote = new Map<string, { line: (typeof lines)[number]; bags: number; delivered: number; short: number }>();
-    for (const line of lines) {
-      const key = `${line.deliveryId}|${line.orderId}`;
-      const entry = byNote.get(key) ?? { line, bags: 0, delivered: 0, short: 0 };
-      entry.bags += line.bags;
-      entry.delivered += line.deliveredBags ?? 0;
-      entry.short += line.shortBags + line.damagedBags;
-      byNote.set(key, entry);
-    }
+    const deliveries = await prisma.millingTripDelivery.findMany({ where: { companyId: ctx.companyId, customerId: params.customer, status: { not: "CANCELLED" } }, include: { lines: true, trip: { select: { code: true, dispatchedAt: true, createdAt: true } } }, orderBy: { assignedAt: "desc" } });
+    const orders = await prisma.millingCustomerOrder.findMany({ where: { id: { in: deliveries.map((delivery) => delivery.orderId) } }, select: { id: true, code: true } });
+    const WORDS: Record<string, string> = { ASSIGNED: "On a truck", COMPLETE: "Delivered", CLOSED: "Closed" };
     return result(
-      [...byNote.values()].map(({ line, bags, delivered, short }): ReportRow => {
-        const status = line.delivery.status;
-        const proven = ["DELIVERED", "CLOSED"].includes(status);
+      deliveries.map((delivery): ReportRow => {
+        const bags = delivery.lines.reduce((sum, line) => sum + line.bags, 0);
+        const delivered = delivery.lines.reduce((sum, line) => sum + (line.deliveredBags ?? 0), 0);
         return {
-          id: `${line.deliveryId}-${line.orderId}`,
+          id: delivery.id,
           customerId: params.customer!,
-          deliveryId: line.deliveryId,
-          code: line.delivery.code,
-          order: orders.find((order) => order.id === line.orderId)?.code ?? null,
-          date: isoDay(line.delivery.dispatchedAt ?? line.delivery.createdAt),
-          state: proven ? (!delivered ? "Not delivered" : short ? "Short" : "Delivered") : (DELIVERY_STATE[status] ?? status),
+          deliveryId: delivery.tripId,
+          code: delivery.trip.code,
+          order: orders.find((order) => order.id === delivery.orderId)?.code ?? null,
+          date: isoDay(delivery.trip.dispatchedAt ?? delivery.trip.createdAt),
+          state: delivery.status !== "ASSIGNED" && delivered < bags ? "Short" : (WORDS[delivery.status] ?? delivery.status),
           bags,
         };
       }),
@@ -1387,6 +1465,9 @@ export const MILLING_LIST_LOADERS: Record<string, ReportLoader> = {
   "milling-run-list": runs,
   "milling-packing-list": packing,
   "milling-production-run-list": productionRuns,
+  "milling-awaiting-close": awaitingCloseList,
+  "milling-shortfalls": shortfallList,
+  "milling-gate": gateList,
   "milling-cost-treatment-list": costTreatments,
   "milling-test-list": tests,
   "milling-despatch-list": despatches,

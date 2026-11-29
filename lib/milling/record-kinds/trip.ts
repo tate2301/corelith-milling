@@ -1,107 +1,107 @@
 import { fetchJson } from "@/lib/api-client";
+import type { TripView as Detail } from "@/lib/milling/distribution/trip-view";
 import type { HistoryEntry } from "@/lib/milling/records/history";
 import type { Grant, RailGroup, RecordAction, RecordKind, RecordStep } from "@/lib/retail/record-kinds/types";
 
 import { historyRail } from "./shared";
 
-type Line = { id: string; orderId: string; order: string; customer: string; bags: number; deliveredBags: number | null; shortBags: number; damagedBags: number; returnedBags: number };
-type Exception = { id: string; code: string; title: string; status: string };
-
-export type TripView = {
-  delivery: {
-    id: string;
-    code: string;
-    status: string;
-    odometerOut: string | number | null;
-    odometerIn: string | number | null;
-    fuelLitres: string | number | null;
-    dispatchedAt: string | null;
-    deliveredAt: string | null;
-    closedAt: string | null;
-    createdAt: string;
-    receivedBy: string | null;
-  };
-  vehicle: { equipmentCode: string; name: string } | null;
-  driver: string | null;
-  destination: string | null;
-  load: { loadKg: number; capacityKg: number | null; vehicleAvailable: boolean };
-  lines: Line[];
-  exceptions: Exception[];
-  history: HistoryEntry[];
-};
+export type TripView = Detail & { history: HistoryEntry[] };
 
 const MANAGE: Grant = ["ext:milling", "delivery.manage"];
+const ASSIGN: Grant = ["ext:milling", "order.assign"];
+const STORES: Grant = ["ext:milling", "stock.move"];
 const DRIVE: Grant = ["ext:milling", "delivery.own"];
-const ORDER = ["PLANNED", "LOADING", "DISPATCHED", "DELIVERED", "CLOSED"];
-const STEP_LABEL: Record<string, string> = { PLANNED: "Planned", LOADING: "Loading", DISPATCHED: "Out", DELIVERED: "Delivered", CLOSED: "Closed" };
-const STATE_TONE: Record<string, "plain" | "info" | "warn" | "ok"> = { PLANNED: "plain", LOADING: "info", DISPATCHED: "info", DELIVERED: "warn", CLOSED: "ok", CANCELLED: "plain" };
+const GATE: Grant = ["ext:milling", "gate.approve"];
+const CLOSE: Grant = ["ext:milling", "order.close"];
+const ORDER = ["PLANNED", "LOADED", "OUT", "RETURNED", "BALANCED", "CLOSED"];
+const LABEL: Record<string, string> = { PLANNED: "Planned", LOADED: "Loaded", OUT: "Out", RETURNED: "Returned", BALANCED: "Balanced", CLOSED: "Closed", CANCELLED: "Cancelled" };
+const TONE: Record<string, "plain" | "info" | "warn" | "ok"> = { PLANNED: "plain", LOADED: "info", OUT: "info", RETURNED: "warn", BALANCED: "warn", CLOSED: "ok", CANCELLED: "plain" };
 
 const kg = (value: number) => `${value.toLocaleString("en-GB", { maximumFractionDigits: 0 })} kg`;
-const num = (value: string | number | null) => (value === null || value === "" ? null : Number(value));
 const when = (value: string | null) =>
   value ? new Date(value).toLocaleString("en-GB", { timeZone: "Africa/Harare", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—";
-
-function steps(trip: TripView): RecordStep[] {
-  const at = ORDER.indexOf(trip.delivery.status);
-  return ORDER.map((status, index) => ({ label: STEP_LABEL[status]!, state: index < at ? "done" : index === at ? "now" : "todo" }));
-}
+const gate = (id: string, action: "gate-out" | "gate-in", done: string): RecordAction["do"] => ({ post: { url: `/api/milling/deliveries/${id}/${action}`, body: {}, done } });
+const bags = (trip: TripView) => trip.load.reduce((sum, line) => sum + line.bags, 0);
+const count = (value: number) => `${value.toLocaleString("en-GB")} ${value === 1 ? "bag" : "bags"}`;
 
 function primary(trip: TripView): RecordAction | null {
-  const id = trip.delivery.id;
-  switch (trip.delivery.status) {
+  const id = trip.trip.id;
+  const over = trip.trip.capacityKg !== null && trip.trip.loadKg > trip.trip.capacityKg;
+  switch (trip.trip.status) {
     case "PLANNED":
-    case "LOADING":
-      return trip.lines.length
-        ? { key: "dispatch", label: "Dispatch", requires: [MANAGE], disabled: trip.load.capacityKg !== null && trip.load.loadKg > trip.load.capacityKg ? "Over the truck's capacity: take an order off first." : undefined, do: { sheet: "mill-trip-dispatch", id } }
-        : { key: "load", label: "Load an order", requires: [MANAGE], do: { sheet: "mill-trip-load", id } };
-    case "DISPATCHED":
-      return { key: "proof", label: "Record the delivery", requires: [MANAGE, DRIVE], do: { sheet: "mill-trip-proof", id } };
-    case "DELIVERED":
-      return { key: "close", label: "Close the trip", requires: [MANAGE], do: { sheet: "mill-trip-close", id } };
+      return trip.proposal.length
+        ? { key: "load", label: "Load the truck", requires: [STORES], do: { sheet: "mill-trip-load", id } }
+        : { key: "assign", label: "Assign an order", requires: [ASSIGN], do: { sheet: "mill-trip-assign", id } };
+    case "LOADED":
+      return trip.trip.driverOutAt
+        ? { key: "gate-out", label: "Approve out at the gate", requires: [GATE], disabled: over ? "Over the truck's capacity." : undefined, do: gate(id, "gate-out", `${trip.trip.code} is out`) }
+        : { key: "driver-out", label: "Record fuel and odometer out", requires: [DRIVE], do: { sheet: "mill-trip-driver-out", id } };
+    case "OUT":
+      return trip.trip.driverInAt
+        ? { key: "gate-in", label: "Approve back in at the gate", requires: [GATE], do: gate(id, "gate-in", `${trip.trip.code} is back`) }
+        : { key: "driver-in", label: "Record fuel and odometer in", requires: [DRIVE], do: { sheet: "mill-trip-driver-in", id } };
+    case "RETURNED":
+      return { key: "count", label: "Count the bags back", requires: [STORES], do: { sheet: "mill-trip-count", id } };
+    case "BALANCED":
+      return trip.load.some((line) => line.missingBags > 0 && !line.missingSettlement)
+        ? { key: "settle", label: "Settle missing bags", requires: [CLOSE], do: { sheet: "mill-trip-settle", id } }
+        : { key: "close", label: "Close the trip", requires: [CLOSE], do: { post: { url: `/api/milling/deliveries/${id}/close`, body: {}, done: `${trip.trip.code} closed` } } };
     default:
       return null;
   }
 }
 
 function actions(trip: TripView): RecordAction[] {
-  const id = trip.delivery.id;
-  if (!["PLANNED", "LOADING"].includes(trip.delivery.status) || !trip.lines.length) return [];
-  return [{ key: "load", label: "Load an order", requires: [MANAGE], do: { sheet: "mill-trip-load", id } }];
+  const id = trip.trip.id;
+  if (trip.trip.status !== "PLANNED") return [];
+  return [
+    ...(trip.proposal.length ? [{ key: "assign", label: "Assign an order", requires: [ASSIGN], do: { sheet: "mill-trip-assign", id } } as RecordAction] : []),
+    { key: "spares", label: "Spare bags", requires: [MANAGE], do: { sheet: "mill-trip-spares", id } },
+  ];
 }
 
 function more(trip: TripView): RecordAction[] {
-  if (!["PLANNED", "LOADING"].includes(trip.delivery.status)) return [];
-  const orders = [...new Map(trip.lines.map((line) => [line.orderId, line])).values()];
-  return orders.map((line) => ({
-    key: `unload-${line.orderId}`,
-    label: `Take ${line.order} off`,
-    sub: line.customer,
-    requires: [MANAGE],
-    do: { post: { url: `/api/milling/deliveries/${trip.delivery.id}/unload`, body: { orderId: line.orderId }, done: `${line.order} taken off` } },
-  }));
+  const id = trip.trip.id;
+  const rows: RecordAction[] = [];
+  if (trip.trip.status === "PLANNED") {
+    for (const delivery of trip.deliveries.filter((entry) => entry.status === "ASSIGNED")) {
+      rows.push({ key: `remove-${delivery.id}`, label: `Take ${delivery.order} off`, sub: delivery.customer, requires: [ASSIGN], do: { post: { url: `/api/milling/deliveries/${id}/remove`, body: { deliveryId: delivery.id }, done: `${delivery.order} taken off` } } });
+    }
+  }
+  if (trip.trip.status === "LOADED") rows.push({ key: "reopen", label: "Reopen the load", requires: [STORES], do: { post: { url: `/api/milling/deliveries/${id}/reopen`, body: {}, done: "Load reopened" } } });
+  if (["PLANNED", "LOADED"].includes(trip.trip.status)) rows.push({ key: "cancel", label: "Cancel the trip", tone: "bad", requires: [MANAGE], do: { sheet: "mill-trip-cancel", id } });
+  return rows;
 }
 
 function rail(trip: TripView): RailGroup[] {
-  const out = num(trip.delivery.odometerOut);
-  const back = num(trip.delivery.odometerIn);
   return [
     {
       title: "Trip",
       rows: [
-        { key: "truck", label: "Truck", value: trip.vehicle ? `${trip.vehicle.equipmentCode} ${trip.vehicle.name}` : "—", mono: true },
-        { key: "driver", label: "Driver", value: trip.driver ?? "None yet", muted: !trip.driver },
-        { key: "destination", label: "Destination", value: trip.destination ?? "None", muted: !trip.destination },
-        { key: "left", label: "Left", value: when(trip.delivery.dispatchedAt), mono: true },
-        { key: "back", label: "Closed", value: when(trip.delivery.closedAt), mono: true },
-        { key: "received", label: "Received by", value: trip.delivery.receivedBy ?? "—", muted: !trip.delivery.receivedBy },
+        { key: "truck", label: "Truck", value: trip.vehicle ? `${trip.vehicle.equipmentCode} ${trip.vehicle.registration ?? trip.vehicle.name}` : "—", mono: true },
+        { key: "route", label: "Route", value: trip.route ?? "None", muted: !trip.route },
+        { key: "driver", label: "Driver", value: trip.driver ?? "—" },
+        { key: "rep", label: "Sales rep", value: trip.rep ?? "—" },
+        { key: "date", label: "Dispatch date", value: trip.trip.dispatchDate ?? "—", mono: true },
+      ],
+    },
+    {
+      title: "Gate",
+      rows: [
+        { key: "out", label: "Out", value: trip.trip.dispatchedAt ? `${when(trip.trip.dispatchedAt)} · ${trip.gateOutBy ?? ""}` : "—", mono: true },
+        { key: "readings-out", label: "Readings out", value: trip.trip.driverOutAt ? `${trip.trip.fuelOutLitres} L · ${trip.trip.odometerOut?.toLocaleString("en-GB")} km` : "—", mono: true },
+        { key: "in", label: "Back", value: trip.trip.returnedAt ? `${when(trip.trip.returnedAt)} · ${trip.gateInBy ?? ""}` : "—", mono: true },
+        { key: "readings-in", label: "Readings in", value: trip.trip.driverInAt ? `${trip.trip.fuelInLitres} L · ${trip.trip.odometerIn?.toLocaleString("en-GB")} km` : "—", mono: true },
+        { key: "fuel", label: "Fuel used", value: trip.trip.fuelLitres === null ? "—" : `${trip.trip.fuelLitres} L`, mono: true },
       ],
     },
     {
       title: "Load",
       rows: [
-        { key: "load", label: "Loaded", value: kg(trip.load.loadKg), mono: true, warn: trip.load.capacityKg !== null && trip.load.loadKg > trip.load.capacityKg ? `Over capacity by ${kg(trip.load.loadKg - trip.load.capacityKg)}.` : undefined },
-        { key: "capacity", label: "Truck takes", value: trip.load.capacityKg === null ? "No capacity set" : kg(trip.load.capacityKg), mono: true, muted: trip.load.capacityKg === null },
-        { key: "odometer", label: "Odometer", value: out === null ? "—" : back === null ? `${out.toLocaleString("en-GB")} out` : `${out.toLocaleString("en-GB")} to ${back.toLocaleString("en-GB")}`, mono: true },
+        { key: "load", label: "Loaded", value: trip.trip.loadKg ? kg(trip.trip.loadKg) : "Not yet", mono: true, warn: trip.trip.capacityKg !== null && trip.trip.loadKg > trip.trip.capacityKg ? `Over capacity by ${kg(trip.trip.loadKg - trip.trip.capacityKg)}.` : undefined },
+        { key: "capacity", label: "Truck takes", value: trip.trip.capacityKg === null ? "No capacity set" : kg(trip.trip.capacityKg), mono: true, muted: trip.trip.capacityKg === null },
+        { key: "batches", label: "Batches", value: [...new Set(trip.load.map((line) => line.batch))].join(", ") || "—", mono: true },
+        { key: "spares", label: "Spare bags left", value: trip.spares.length ? trip.spares.map((spare) => `${spare.left} of ${spare.bags} ${spare.product}`).join(", ") : "None" },
       ],
     },
     historyRail(trip.history),
@@ -109,52 +109,57 @@ function rail(trip: TripView): RailGroup[] {
 }
 
 /**
- * A trip (canvas DS-A2) on core's RecordFrame: its route and truck, where it
- * is, its stops with what each delivered, and its history. What comes next
- * (dispatch, record the delivery, close) is the primary, opening its sheet.
+ * A trip (Grandmeal spec, Stages 3 to 6) on core's RecordFrame: its truck,
+ * driver, rep and route, its stops and load, the gate, and its history. What
+ * comes next is the primary, for the person the spec names.
  */
 export const tripKind: RecordKind<TripView> = {
   type: "MillingDelivery",
-  back: { label: "Despatches", href: "/milling/deliveries" },
+  back: { label: "Trips", href: "/milling/deliveries" },
   queryKey: (id) => ["milling-trip", id],
   load: async (id) => {
     const [detail, history] = await Promise.all([
-      fetchJson<Omit<TripView, "history">>(`/api/milling/deliveries/${id}`),
+      fetchJson<Detail>(`/api/milling/deliveries/${id}`),
       fetchJson<HistoryEntry[]>(`/api/milling/history?entityType=MillingDelivery&entityId=${id}`).catch(() => []),
     ]);
     return { ...detail, history };
   },
-  title: (trip) => [trip.destination, trip.vehicle?.name].filter(Boolean).join(", ") || trip.delivery.code,
-  reference: (trip) => trip.delivery.code,
+  title: (trip) => [trip.route, trip.vehicle?.name].filter(Boolean).join(", ") || trip.trip.code,
+  reference: (trip) => trip.trip.code,
   primary,
   actions,
   more,
   banner: (trip) => {
     const open = trip.exceptions.filter((exception) => exception.status === "OPEN");
-    if (open.length) return { lead: `${open[0]!.title}.`, text: open.length > 1 ? `${open.length} exceptions wait for management under Exceptions.` : "It waits for management under Exceptions." };
-    if (!trip.load.vehicleAvailable && ["PLANNED", "LOADING"].includes(trip.delivery.status)) return { lead: "The truck is not released for work.", text: "Maintenance releases it before it can leave.", tone: "bad" };
+    if (open.length) return { lead: `${open[0]!.title}.`, text: "It waits for management under Exceptions." };
+    const off = trip.balance.filter((row) => !row.balances);
+    if (off.length) return { lead: "The count does not balance.", text: off.map((row) => row.product).join(", "), tone: "bad" };
     return null;
   },
-  steps: (trip) => (trip.delivery.status === "CANCELLED" ? [] : steps(trip)),
-  chips: (trip) => [{ label: STEP_LABEL[trip.delivery.status] ?? "Cancelled", tone: STATE_TONE[trip.delivery.status] ?? "plain" }],
+  steps: (trip): RecordStep[] => {
+    if (trip.trip.status === "CANCELLED") return [];
+    const at = ORDER.indexOf(trip.trip.status);
+    return ORDER.map((status, index) => ({ label: LABEL[status]!, state: index < at ? "done" : index === at ? "now" : "todo" }));
+  },
+  chips: (trip) => [{ label: LABEL[trip.trip.status] ?? trip.trip.status, tone: TONE[trip.trip.status] ?? "plain" }],
   figure: (trip) => {
-    const out = num(trip.delivery.odometerOut);
-    const back = num(trip.delivery.odometerIn);
-    return out !== null && back !== null ? { label: "Distance", value: `${(back - out).toLocaleString("en-GB")} km` } : { label: "Load", value: kg(trip.load.loadKg) };
+    const out = trip.trip.odometerOut;
+    const back = trip.trip.odometerIn;
+    return out !== null && back !== null ? { label: "Distance", value: `${(back - out).toLocaleString("en-GB")} km` } : { label: "Load", value: count(bags(trip)) };
   },
   kpis: (trip) => {
-    const loaded = trip.lines.reduce((sum, line) => sum + line.bags, 0);
-    const delivered = trip.lines.reduce((sum, line) => sum + (line.deliveredBags ?? 0), 0);
-    const short = trip.lines.reduce((sum, line) => sum + line.shortBags + line.damagedBags, 0);
-    const out = num(trip.delivery.odometerOut);
-    const back = num(trip.delivery.odometerIn);
-    const fuel = num(trip.delivery.fuelLitres);
-    const km = out !== null && back !== null ? back - out : null;
+    const delivered = trip.deliveries.flatMap((delivery) => delivery.lines).reduce((sum, line) => sum + (line.deliveredBags ?? 0), 0);
+    const sold = trip.routeSales.reduce((sum, sale) => sum + sale.bags, 0);
+    const back = trip.load.reduce((sum, line) => sum + line.returnedBags, 0);
+    const damaged = trip.load.reduce((sum, line) => sum + line.damagedBags, 0);
+    const missing = trip.load.reduce((sum, line) => sum + line.missingBags, 0);
+    const deliveries = trip.deliveries.filter((delivery) => delivery.status !== "CANCELLED").length;
+    const spare = trip.spares.reduce((sum, row) => sum + row.bags, 0);
     return [
-      { label: "Odometer", value: out === null ? "—" : back === null ? `${out.toLocaleString("en-GB")}` : `${out.toLocaleString("en-GB")} to ${back.toLocaleString("en-GB")}`, note: back === null ? "Out" : "Out to back" },
-      { label: "Fuel", value: fuel === null ? "—" : `${fuel} L`, note: km && fuel ? `${(km / fuel).toFixed(2)} km a litre` : "Recorded when it closes" },
-      { label: "Delivered", value: `${delivered.toLocaleString("en-GB")} bags`, note: `of ${loaded.toLocaleString("en-GB")} loaded` },
-      { label: "Short or damaged", value: `${short.toLocaleString("en-GB")} bags`, ...(short ? { lead: "Shortage", leadTone: "warn" as const } : {}), note: short ? "raised for management" : "Nothing short" },
+      { label: "Loaded", value: count(bags(trip)), note: `${deliveries} ${deliveries === 1 ? "delivery" : "deliveries"} · ${spare} spare` },
+      { label: "Delivered", value: count(delivered), note: `${count(sold)} sold on the route` },
+      { label: "Back", value: count(back), note: "Counted back into the store" },
+      { label: "Damaged or missing", value: count(damaged + missing), ...(damaged + missing ? { lead: "Shortfall", leadTone: "warn" as const } : {}), note: `${damaged} damaged · ${missing} missing` },
     ];
   },
   tabs: [{ key: "stops", label: "Stops", source: "milling-delivery-lines", parent: "delivery" }],

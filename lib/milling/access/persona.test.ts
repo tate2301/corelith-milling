@@ -21,7 +21,7 @@ describe("where each person starts (NV03)", () => {
   });
 
   it("opens a sales rep on today's route and the director on yesterday at a glance", () => {
-    expect(millPersonaFor("CLERK", { groups: ["SALES_REP"] })?.home).toBe("/milling/rep");
+    expect(millPersonaFor("CLERK", { groups: ["SALES_REP"] })?.home).toBe("/milling/rep/trip");
     expect(millPersonaFor("CLERK", { groups: ["DIRECTOR"] })?.home).toBe("/milling/director");
   });
 

@@ -39,6 +39,7 @@ export const MILL_CAPABILITIES = [
   "audit.read",
   "cost.set",
   "production.run",
+  "gate.approve",
   "delivery.manage",
   "delivery.own",
   "fuel.record",
@@ -154,7 +155,7 @@ export const MILL_GROUPS: readonly MillGroup[] = [
     code: "SECURITY",
     name: "Security",
     description: "Approves trucks out and back in at the gate. Changes no trip, stock or reading.",
-    capabilities: ["delivery.own"],
+    capabilities: ["gate.approve"],
   },
   {
     code: "AUDITOR",

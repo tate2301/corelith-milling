@@ -3,9 +3,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/prisma";
 
 import { setMillGroups } from "./access/membership";
-import { billIntake, invoiceOrder } from "./books/bridge";
-import { ongoingOrder } from "./testing/orders";
-import { closeDelivery, dispatchDelivery, loadOrder, planDelivery, recordProofOfDelivery } from "./distribution/deliveries";
+import { billIntake } from "./books/bridge";
+import { postTripDelivery } from "./books/trip-sales";
+import { deliverOnATrip, ongoingOrder } from "./testing/orders";
 import { decideIntake, inspectIntake, recordIntake } from "./intake/intake";
 import { followWorkshop, reportDowntime } from "./maintenance/equipment";
 import { announceExceptions, holdersOf, notifyMill } from "./notify";
@@ -75,23 +75,21 @@ describe("suppliers and Books", () => {
     await expect(billIntake(prisma, { ...who(), role: "SUPERADMIN", intakeId: unpriced.id })).rejects.toThrow("price a tonne");
   });
 
-  it("drafts the customer's invoice from what was delivered", async () => {
+  it("sells what a trip delivered in Books, as it is delivered", async () => {
     await recordOpeningStock(prisma, { ...who(), productId: mill.product("MEAL-10"), stockLocationId: mill.location("FG"), quantity: 300 });
     const customer = await prisma.customer.create({ data: { companyId: mill.companyId, name: "Hatcliffe Store" } });
     const order = await ongoingOrder(prisma, { ...who(), customerId: customer.id, lines: [{ productId: mill.product("MEAL-10"), bags: 100, unitPrice: 7 }] });
-    await expect(invoiceOrder(prisma, { ...who(), orderId: order.id })).rejects.toThrow("once it is complete");
     const truck = await prisma.equipment.findFirstOrThrow({ where: { siteId: mill.siteId, equipmentCode: "HYU-1" } });
-    const delivery = await planDelivery(prisma, { ...who(), vehicleId: truck.id });
-    await loadOrder(prisma, { ...who(), deliveryId: delivery.id, orderId: order.id });
-    await dispatchDelivery(prisma, { ...who(), deliveryId: delivery.id });
-    const lines = await prisma.millingDeliveryLine.findMany({ where: { deliveryId: delivery.id } });
-    await recordProofOfDelivery(prisma, { ...who(), deliveryId: delivery.id, canManage: true, receivedBy: "Buyer", lines: lines.map((line) => ({ lineId: line.id, deliveredBags: line.bags })) });
-    await closeDelivery(prisma, { ...who(), deliveryId: delivery.id });
-    const { invoiceId } = await invoiceOrder(prisma, { ...who(), orderId: order.id });
-    const invoice = await prisma.salesInvoice.findUniqueOrThrow({ where: { id: invoiceId } });
-    expect(invoice.status).toBe("DRAFT");
-    expect(Number(invoice.subTotal)).toBeCloseTo(700, 2);
+    const trip = await deliverOnATrip(prisma, { ...who(), vehicleId: truck.id, orderIds: [order.id] });
+    const delivery = await prisma.millingTripDelivery.findFirstOrThrow({ where: { tripId: trip.id } });
+    const invoiceId = await postTripDelivery(prisma, { ...who(), deliveryId: delivery.id });
+    const invoice = await prisma.salesInvoice.findUniqueOrThrow({ where: { id: invoiceId! } });
+    expect(invoice.status).toBe("ISSUED");
+    expect(Number(invoice.total)).toBeCloseTo(700, 2);
+    // Once only.
+    expect(await postTripDelivery(prisma, { ...who(), deliveryId: delivery.id })).toBe(invoiceId);
   });
+
 });
 
 describe("telling the next person", () => {

@@ -6,7 +6,7 @@ import { ListFrame } from "@/components/list-frame/list-frame";
 
 /**
  * Despatch › Despatches (canvas DS-A1), drawn by ListFrame from
- * `milling-despatch-list`. New despatch note opens `mill-despatch-new`; a note opens at /milling/deliveries/[id].
+ * `milling-despatch-list`. Plan a trip opens `mill-trip-new`; a note opens at /milling/deliveries/[id].
  */
 export default function MillDeliveriesPage() {
   return (

@@ -1,140 +1,279 @@
 import { z } from "zod";
 
+import type { MillLookups } from "@/components/milling/mill-ui";
 import { fetchJson } from "@/lib/api-client";
+import type { TripView } from "@/lib/milling/distribution/trip-view";
 import type { SheetKind, SheetValues } from "@/lib/workspace/sheet-kind";
 
 import { idOf, labels, numberOf, text, type Choice } from "./choices";
-import { slotFields, slotItems } from "./slots";
+import { slotFields, slotItems, type Slot } from "./slots";
 
-type Detail = {
-  delivery: { id: string; code: string; status: string; odometerOut: string | number | null };
-  lines: Array<{ id: string; order: string; customer: string; product: string; bags: number }>;
-};
+/**
+ * A trip's steps as sheets (Grandmeal spec, Stages 3 to 6), each for the
+ * person the spec names; the service checks again. The trip page's primary
+ * opens the next one.
+ */
 
-const STOP_SLOTS = 40;
+const SLOTS = 40;
 const whole = z.string().regex(/^\d+$/, "A whole number of bags.");
-const reading = z.string().regex(/^\d+(\.\d)?$/, "The odometer, in kilometres.");
-const detail = (id: string | null) => fetchJson<Detail>(`/api/milling/deliveries/${id}`);
+const decimal = z.string().regex(/^\d+(\.\d{1,2})?$/, "A number.");
+const detail = (id: string | null) => fetchJson<TripView>(`/api/milling/deliveries/${id}`);
 const post = (id: string | null, action: string, body: unknown) => ({ method: "POST" as const, url: `/api/milling/deliveries/${id}/${action}`, body });
+const INVALIDATE = [["list"], ["reports"], ["milling"], ["milling-trip"]];
+const at = (values: SheetValues, key: string) => numberOf(values[key]) ?? 0;
 
-/** Load an order onto the trip (DS-C1): a confirmed order's reserved bags, oldest lots first. */
-const load: SheetKind = {
-  title: (_ctx, values) => `Load onto ${String(values._code ?? "the trip")}`,
-  sub: "A confirmed order's reserved bags go on, oldest lots first. The load is checked against the truck.",
+/** The accountant assigns an Ongoing order on the trip's route to it, as one delivery. */
+const assign: SheetKind = {
+  title: (_ctx, values) => `Assign an order to ${String(values._code ?? "the trip")}`,
+  sub: "All the order's bags left go on as one delivery. They are kept in the store, oldest batch first.",
   cur: "US$",
   load: async (ctx) => {
-    const [trip, orders] = await Promise.all([
-      detail(ctx.id),
-      fetchJson<{ rows: Array<{ id: string; code: string; customer: string; bags: number }> }>("/api/milling/customer-orders?status=CONFIRMED"),
-    ]);
-    const _order: Choice[] = orders.rows.map((row) => ({ id: row.id, label: `${row.code} · ${row.customer} · ${row.bags} bags` }));
-    return { _code: trip.delivery.code, _order, order: _order[0]?.label ?? "" };
+    const [trip, orders] = await Promise.all([detail(ctx.id), fetchJson<{ rows: Array<{ id: string; code: string; customer: string; bags: number }> }>("/api/milling/customer-orders?status=ONGOING")]);
+    const on = new Set(trip.deliveries.filter((delivery) => delivery.status !== "CANCELLED").map((delivery) => delivery.orderId));
+    const _order: Choice[] = orders.rows.filter((row) => !on.has(row.id)).map((row) => ({ id: row.id, label: `${row.code} · ${row.customer} · ${row.bags} bags` }));
+    return { _code: trip.trip.code, _route: trip.route, _order, order: _order[0]?.label ?? "" };
   },
-  sections: [{ fields: [{ id: "order", t: "text", l: "Order", o: (values) => labels(values, "order"), needed: "Choose the order to load.", h: "Only confirmed orders, whose bags are reserved." }] }],
+  sections: [{ fields: [{ id: "order", t: "text", l: "Order", o: (values) => labels(values, "order"), needed: "Choose the order.", h: (values) => (values._route ? `Only customers on ${String(values._route)}.` : "Ongoing orders only.") }] }],
   note: "",
-  primary: "Load",
-  done: "Order loaded",
-  submit: (values, ctx) => post(ctx.id, "load", { orderId: idOf(values, "order") }),
-  invalidate: [["list"], ["reports"], ["milling"], ["milling-trip"]],
+  primary: "Assign",
+  done: "Order assigned",
+  submit: (values, ctx) => post(ctx.id, "assign", { orderId: idOf(values, "order") }),
+  invalidate: INVALIDATE,
+  requires: [["ext:milling", "order.assign"]],
+};
+
+/** The manager sets the spare bags, per product, for the rep to sell along the way. */
+const spares: SheetKind = {
+  title: (_ctx, values) => `Spare bags on ${String(values._code ?? "the trip")}`,
+  sub: "For route sales. They are kept in the store, oldest batch first, and loaded with the deliveries.",
+  cur: "US$",
+  load: async (ctx) => {
+    const [trip, lookups] = await Promise.all([detail(ctx.id), fetchJson<MillLookups>("/api/milling/lookups")]);
+    const products: Slot[] = lookups.products.filter((product) => product.unit === "BAG").slice(0, SLOTS).map((product) => ({ id: product.id, name: product.name }));
+    return { _code: trip.trip.code, _products: products, ...Object.fromEntries(products.map((product, index) => [`bags${index}`, String(trip.spares.find((spare) => spare.productId === product.id)?.bags ?? "")])) };
+  },
+  sections: [{ fields: slotFields("products", SLOTS, (index, item) => [{ id: `bags${index}`, t: "text", l: "", lw: (values) => item(values)?.name ?? "", mono: true, right: true, inputMode: "numeric", opt: true, optQuiet: true, p: "0", schema: z.string().refine((value) => !value || whole.safeParse(value).success, "A whole number of bags.") }]) }],
+  note: "",
+  primary: "Save spares",
+  done: "Spare bags set",
+  submit: (values, ctx) => post(ctx.id, "spares", { spares: slotItems(values, "products").map((product, index) => ({ productId: product.id, bags: at(values, `bags${index}`) })) }),
+  invalidate: INVALIDATE,
   requires: [["ext:milling", "delivery.manage"]],
 };
 
-/** Dispatch (DS-C1): the truck leaves with its odometer reading. Stock comes off as it leaves. */
-const dispatch: SheetKind = {
-  title: (_ctx, values) => `Dispatch ${String(values._code ?? "")}`.trim(),
-  sub: "Stock comes off as the truck leaves. A load over its capacity, or a truck not released, stops it here.",
+type Batch = { productId: string; product: string; lotId: string; code: string; producedOn: string; free: number; kept: number };
+
+/** Stores loads the truck by batch: the oldest proposed first; the bags of each product must equal its deliveries and spares. */
+const load: SheetKind = {
+  title: (_ctx, values) => `Load ${String(values._code ?? "the truck")}`,
+  sub: (_ctx, values) => `${String(values._need ?? "")}. The oldest batches are proposed; scan or change them as they go on.`.trim(),
+  wide: true,
   cur: "US$",
   load: async (ctx) => {
     const trip = await detail(ctx.id);
-    return { _code: trip.delivery.code, odometer: "" };
+    const batches: Batch[] = trip.proposal.flatMap((row) => row.store.map((batch) => ({ productId: row.productId, product: row.product, lotId: batch.lotId, code: batch.code, producedOn: batch.producedOn, free: batch.free, kept: batch.kept })));
+    return {
+      _code: trip.trip.code,
+      _need: trip.proposal.map((row) => `${row.bags} × ${row.product}`).join(", "),
+      _needs: Object.fromEntries(trip.proposal.map((row) => [row.productId, row.bags])),
+      _batches: batches.slice(0, SLOTS).map((batch) => ({ id: batch.lotId, name: `${batch.product} · batch ${batch.code}`, sub: `made ${batch.producedOn}, ${batch.kept + batch.free} in the store` })),
+      _meta: batches,
+      ...Object.fromEntries(batches.slice(0, SLOTS).map((batch, index) => [`bags${index}`, batch.kept ? String(batch.kept) : ""])),
+    };
   },
-  sections: [{ fields: [{ id: "odometer", t: "text", l: "Odometer out, km", mono: true, right: true, inputMode: "decimal", needed: "Read the odometer as it leaves.", schema: reading }] }],
-  note: "",
-  primary: "Dispatch",
-  done: (_result, values) => `${String(values._code ?? "Trip")} is on the road`,
-  submit: (values, ctx) => post(ctx.id, "dispatch", { odometerOut: text(values.odometer) }),
-  invalidate: [["list"], ["reports"], ["milling"], ["milling-trip"]],
-  requires: [["ext:milling", "delivery.manage"]],
+  sections: [
+    {
+      fields: slotFields("batches", SLOTS, (index, item) => [
+        {
+          id: `bags${index}`,
+          t: "text",
+          l: "",
+          lw: (values) => item(values)?.name ?? "",
+          h: (values) => item(values)?.sub ?? "",
+          mono: true,
+          right: true,
+          inputMode: "numeric",
+          opt: true,
+          optQuiet: true,
+          p: "0",
+          schema: z.string().refine((value) => !value || whole.safeParse(value).success, "A whole number of bags."),
+        },
+      ]),
+    },
+  ],
+  note: (values) => {
+    const meta = (values._meta as Batch[] | undefined) ?? [];
+    const needs = (values._needs as Record<string, number> | undefined) ?? {};
+    const off = Object.entries(needs)
+      .map(([productId, bags]) => ({ name: meta.find((batch) => batch.productId === productId)?.product ?? "", bags, loaded: meta.reduce((sum, batch, index) => sum + (batch.productId === productId ? at(values, `bags${index}`) : 0), 0) }))
+      .filter((row) => row.loaded !== row.bags);
+    return off.length ? off.map((row) => `${row.name}: ${row.loaded} of ${row.bags}`).join("; ") : "The load matches the deliveries and spares.";
+  },
+  primary: "Loaded",
+  done: (_result, values) => `${String(values._code ?? "Trip")} is loaded`,
+  submit: (values, ctx) => {
+    const meta = (values._meta as Batch[] | undefined) ?? [];
+    return post(ctx.id, "load", { batches: meta.slice(0, SLOTS).map((batch, index) => ({ productId: batch.productId, lotId: batch.lotId, bags: at(values, `bags${index}`) })).filter((batch) => batch.bags > 0) });
+  },
+  invalidate: INVALIDATE,
+  requires: [["ext:milling", "stock.move"]],
 };
 
-/** Record the delivery (PH-F1, PH-F2): each stop's bags delivered, damaged and returned, and who received them. */
-const proof: SheetKind = {
-  title: "Record the delivery",
-  sub: "Bags not delivered, damaged or returned raise a shortage for management; returned bags come back on hold.",
+/** The driver's readings: fuel in the tank and the odometer, out or back in. The time is the system's; security approves at the gate. */
+function readings(direction: "out" | "in"): SheetKind {
+  return {
+    title: (_ctx, values) => `${direction === "out" ? "Leaving" : "Back"}: ${String(values._code ?? "")}`.trim(),
+    sub: direction === "out" ? "Security checks the truck and approves it at the gate after this." : "Security approves the return at the gate after this.",
+    cur: "US$",
+    load: async (ctx) => {
+      const trip = await detail(ctx.id);
+      return { _code: trip.trip.code, _out: trip.trip.odometerOut, fuel: "", odometer: "" };
+    },
+    sections: [
+      {
+        fields: [
+          { id: "fuel", t: "text", l: "Fuel in the tank, litres", half: true, mono: true, right: true, inputMode: "decimal", needed: "Read the fuel.", schema: decimal },
+          { id: "odometer", t: "text", l: "Odometer, km", half: true, mono: true, right: true, inputMode: "decimal", needed: "Read the odometer.", schema: decimal, h: (values) => (direction === "in" && values._out !== null && values._out !== undefined ? `It left at ${String(values._out)} km.` : "") },
+        ],
+      },
+    ],
+    note: (values) => {
+      const out = numberOf(values._out);
+      const back = numberOf(values.odometer);
+      return direction === "in" && out !== null && back !== null && back > out ? `${(back - out).toLocaleString("en-GB")} km on this trip.` : "";
+    },
+    primary: "Save readings",
+    done: "Readings saved; security approves at the gate",
+    submit: (values, ctx) => post(ctx.id, direction === "out" ? "driver-out" : "driver-in", { fuelLitres: text(values.fuel), odometer: text(values.odometer) }),
+    invalidate: INVALIDATE,
+    requires: [["ext:milling", "delivery.own"]],
+  };
+}
+
+type LoadLine = TripView["load"][number];
+
+/** Stores counts the bags back by batch: what came back and what was damaged, with why. The rest is missing. */
+const count: SheetKind = {
+  title: (_ctx, values) => `Count ${String(values._code ?? "the truck")} back`,
+  sub: "Bags back go into the store under the same batch. Damaged bags are written off; what is neither is missing, for accounting to settle.",
   wide: true,
   cur: "US$",
   load: async (ctx) => {
     const trip = await detail(ctx.id);
     return {
-      _stops: trip.lines.slice(0, STOP_SLOTS).map((line) => ({ id: line.id, name: `${line.order} · ${line.customer}`, sub: `${line.product}, ${line.bags} loaded` })),
-      ...Object.fromEntries(trip.lines.slice(0, STOP_SLOTS).flatMap((line, index) => [[`delivered${index}`, String(line.bags)], [`damaged${index}`, "0"], [`returned${index}`, "0"]])),
-      receivedBy: "",
+      _code: trip.trip.code,
+      _lines: trip.load.slice(0, SLOTS).map((line: LoadLine) => ({ id: line.id, name: `${line.product} · batch ${line.batch}`, sub: `${line.bags} loaded` })),
+      ...Object.fromEntries(trip.load.slice(0, SLOTS).flatMap((line, index) => [[`back${index}`, "0"], [`damaged${index}`, "0"], [`why${index}`, ""]])),
     };
   },
   sections: [
     {
-      title: "Stops",
-      fields: slotFields("stops", STOP_SLOTS, (index, item) => [
-        { id: `delivered${index}`, t: "text", l: "", lw: (values) => `${item(values)?.name ?? ""}: delivered of ${item(values)?.sub ?? ""}`, mono: true, right: true, inputMode: "numeric", schema: whole },
+      fields: slotFields("lines", SLOTS, (index, item) => [
+        { id: `back${index}`, t: "text", l: "Back in the store", lw: (values) => `${item(values)?.name ?? ""}: back`, h: (values) => item(values)?.sub ?? "", half: true, mono: true, right: true, inputMode: "numeric", schema: whole },
         { id: `damaged${index}`, t: "text", l: "Damaged", half: true, mono: true, right: true, inputMode: "numeric", schema: whole },
-        { id: `returned${index}`, t: "text", l: "Returned", half: true, mono: true, right: true, inputMode: "numeric", schema: whole },
+        { id: `why${index}`, t: "text", l: "Why damaged", opt: true, show: (values) => at(values, `damaged${index}`) > 0, needed: "Say why they were damaged." },
       ]),
     },
-    { fields: [{ id: "receivedBy", t: "text", l: "Received by", p: "Name and role", needed: "Who received it?" }] },
   ],
   note: "",
-  primary: "Save the delivery",
-  done: "Delivery recorded",
-  submit: (values, ctx) => ({
-    ...post(ctx.id, "proof", {
-      receivedBy: text(values.receivedBy),
-      lines: slotItems(values, "stops").map((stop, index) => ({
-        lineId: stop.id,
-        deliveredBags: numberOf(values[`delivered${index}`]) ?? 0,
-        damagedBags: numberOf(values[`damaged${index}`]) ?? 0,
-        returnedBags: numberOf(values[`returned${index}`]) ?? 0,
-      })),
-    }),
-  }),
-  invalidate: [["list"], ["reports"], ["milling"], ["milling-trip"]],
-  requires: [
-    ["ext:milling", "delivery.manage"],
-    ["ext:milling", "delivery.own"],
-  ],
+  primary: "Count back",
+  done: (_result, values) => `${String(values._code ?? "Trip")} counted back`,
+  submit: (values, ctx) => post(ctx.id, "count", { batches: slotItems(values, "lines").map((line, index) => ({ lineId: line.id, returnedBags: at(values, `back${index}`), damagedBags: at(values, `damaged${index}`), damageReason: text(values[`why${index}`]) || null })) }),
+  invalidate: INVALIDATE,
+  requires: [["ext:milling", "stock.move"]],
 };
 
-/** Close the trip (PH-G1): the odometer back and the fuel used. Its fuel posts to Books. */
-const close: SheetKind = {
-  title: (_ctx, values) => `Close ${String(values._code ?? "the trip")}`,
-  sub: (_ctx, values) => (values._out ? `It left at ${String(values._out)} km.` : "The odometer back and the fuel it used."),
+const SETTLE: Record<string, string> = { "Charge the driver": "CHARGE_DRIVER", "Charge the rep": "CHARGE_REP", "Write them off": "WRITE_OFF" };
+
+/** Accounting settles missing bags: charged to the driver, to the rep, or written off. */
+const settle: SheetKind = {
+  title: "Settle missing bags",
+  sub: (_ctx, values) => String(values._what ?? ""),
   cur: "US$",
   load: async (ctx) => {
     const trip = await detail(ctx.id);
-    return { _code: trip.delivery.code, _out: trip.delivery.odometerOut === null ? "" : String(trip.delivery.odometerOut), odometer: "", fuel: "" };
+    const missing = trip.load.filter((line) => line.missingBags > 0 && !line.missingSettlement);
+    return { _line: missing.map((line) => ({ id: line.id, label: `${line.missingBags} × ${line.product}, batch ${line.batch}` })), line: missing[0] ? `${missing[0].missingBags} × ${missing[0].product}, batch ${missing[0].batch}` : "", _what: `${trip.trip.code}, driven by ${trip.driver ?? "—"}, rep ${trip.rep ?? "—"}.`, how: "Charge the driver" };
   },
   sections: [
     {
       fields: [
-        { id: "odometer", t: "text", l: "Odometer back, km", half: true, mono: true, right: true, inputMode: "decimal", needed: "Read the odometer.", schema: reading },
-        { id: "fuel", t: "text", l: "Fuel, litres", half: true, mono: true, right: true, inputMode: "decimal", opt: true },
+        { id: "line", t: "text", l: "Missing", o: (values) => labels(values, "line"), needed: "Choose the batch." },
+        { id: "how", t: "seg", l: "Settle", o: Object.keys(SETTLE) },
+        { id: "note", t: "area", l: "Note", rows: 2, needed: "Say how it was settled." },
       ],
     },
   ],
-  note: (values: SheetValues) => {
-    const out = numberOf(values._out);
-    const back = numberOf(values.odometer);
-    return out !== null && back !== null && back > out ? `${(back - out).toLocaleString("en-GB")} km on this trip.` : "";
-  },
-  primary: "Close the trip",
-  done: (_result, values) => `${String(values._code ?? "Trip")} closed`,
-  submit: (values, ctx) => post(ctx.id, "close", { odometerIn: text(values.odometer), fuelLitres: text(values.fuel) || null }),
-  invalidate: [["list"], ["reports"], ["milling"], ["milling-trip"]],
+  note: "",
+  primary: "Settle",
+  done: "Missing bags settled",
+  submit: (values, ctx) => post(ctx.id, "settle", { lineId: idOf(values, "line"), settlement: SETTLE[String(values.how)] ?? "WRITE_OFF", note: text(values.note) }),
+  invalidate: INVALIDATE,
+  requires: [["ext:milling", "order.close"]],
+};
+
+/** The manager cancels a trip before it leaves; every bag kept for it goes back. */
+const cancel: SheetKind = {
+  title: "Cancel the trip",
+  sub: "Every bag kept for it goes back to the store. Its orders stay Ongoing for another trip.",
+  cur: "US$",
+  sections: [{ fields: [{ id: "reason", t: "area", l: "Why", rows: 3, needed: "Say why the trip is cancelled." }] }],
+  note: "",
+  primary: "Cancel trip",
+  primaryTone: "danger",
+  secondary: "Keep it",
+  done: "Trip cancelled",
+  submit: (values, ctx) => post(ctx.id, "cancel", { reason: text(values.reason) }),
+  invalidate: INVALIDATE,
   requires: [["ext:milling", "delivery.manage"]],
 };
 
+type AwaitingRow = { id: string; kind: "delivery" | "sale"; code: string; customer: string; due: number; paid: number; open: number; payment: string | null };
+
+/** Accounting confirms what reached the bank, EcoCash or the cash banked for a delivery or a route sale. Paid in full, it closes. */
+const confirm: SheetKind = {
+  title: (_ctx, values) => `Confirm the money for ${String(values._code ?? "")}`.trim(),
+  sub: (_ctx, values) => String(values._what ?? ""),
+  cur: "US$",
+  load: async (ctx) => {
+    const [row, lookups] = await Promise.all([
+      fetchJson<AwaitingRow>(`/api/milling/awaiting-close/${ctx.id}`),
+      fetchJson<{ accounts: Array<{ id: string; name: string }> }>("/api/milling/awaiting-close/accounts"),
+    ]);
+    const _account = lookups.accounts.map((account) => ({ id: account.id, label: account.name }));
+    return {
+      _code: row.code,
+      _kind: row.kind,
+      _what: `${row.customer}: $${row.due.toFixed(2)} due, the rep recorded $${row.paid.toFixed(2)} (${(row.payment ?? "").toLowerCase().replace("_", " ")}). $${row.open.toFixed(2)} is open.`,
+      _account,
+      account: _account[0]?.label ?? "",
+      amount: row.open ? row.open.toFixed(2) : "",
+    };
+  },
+  sections: [
+    {
+      fields: [
+        { id: "amount", t: "text", l: "Reached the account", half: true, mono: true, right: true, inputMode: "decimal", opt: true, schema: z.string().refine((value) => !value || decimal.safeParse(value).success, "Dollars and cents."), h: "Leave it blank when nothing has come in: it stays Complete, on account." },
+        { id: "account", t: "text", l: "Money account", half: true, o: (values) => labels(values, "account"), needed: "Choose the account." },
+      ],
+    },
+  ],
+  note: "",
+  primary: "Confirm",
+  done: "Payment confirmed",
+  submit: (values, ctx) => ({ method: "POST", url: `/api/milling/awaiting-close/${ctx.id}`, body: { kind: values._kind, amount: text(values.amount) ? numberOf(values.amount) : null, bankAccountId: idOf(values, "account") } }),
+  invalidate: INVALIDATE,
+  requires: [["ext:milling", "order.close"]],
+};
+
 export const TRIP_SHEETS: Record<string, SheetKind> = {
+  "mill-trip-assign": assign,
+  "mill-trip-spares": spares,
   "mill-trip-load": load,
-  "mill-trip-dispatch": dispatch,
-  "mill-trip-proof": proof,
-  "mill-trip-close": close,
+  "mill-trip-driver-out": readings("out"),
+  "mill-trip-driver-in": readings("in"),
+  "mill-trip-count": count,
+  "mill-trip-settle": settle,
+  "mill-trip-cancel": cancel,
+  "mill-trip-confirm": confirm,
 };

@@ -3,7 +3,8 @@ import type { PrismaClient } from "@prisma/client";
 import { createCustomerRoute, placeCustomer, RouteRefusal, updateCustomerRoute, type RouteInput } from "@/lib/customers/routes";
 
 import { millRefusal } from "../errors";
-import { planDelivery } from "./deliveries";
+import type { OrderActor } from "./customer-orders";
+import { planTrip } from "./trips-flow";
 
 /**
  * Trips and routes (canvas DS-B1 to DS-B3).
@@ -15,7 +16,8 @@ import { planDelivery } from "./deliveries";
  */
 
 type Db = PrismaClient;
-const ON_THE_ROAD = ["DISPATCHED", "DELIVERED", "CLOSED"];
+const ON_THE_ROAD = ["OUT", "RETURNED", "BALANCED", "CLOSED"];
+const OUT_NOW = ["OUT", "RETURNED", "BALANCED"];
 const DAY = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export function visitDaysLabel(days: readonly number[]): string {
@@ -45,12 +47,12 @@ export async function vehicleLabels(db: Db, companyId: string, ids: string[]) {
 
 /** Trips: deliveries that have left, newest first, with what each delivered and its fuel. */
 export async function listTrips(db: Db, companyId: string, args: { status?: "OUT" | "CLOSED" | null; routeId?: string | null; take?: number } = {}) {
-  const status = args.status === "OUT" ? { in: ["DISPATCHED", "DELIVERED"] } : args.status === "CLOSED" ? "CLOSED" : { in: ON_THE_ROAD };
+  const status = args.status === "OUT" ? { in: OUT_NOW } : args.status === "CLOSED" ? "CLOSED" : { in: ON_THE_ROAD };
   const rows = await db.millingDelivery.findMany({
     where: { companyId, status, ...(args.routeId ? { routeId: args.routeId } : {}) },
     orderBy: [{ dispatchedAt: "desc" }, { createdAt: "desc" }],
     take: args.take ?? 200,
-    include: { lines: { select: { orderId: true, bags: true, deliveredBags: true } } },
+    include: { lines: { select: { bags: true } }, deliveries: { where: { status: { not: "CANCELLED" } }, select: { status: true } } },
   });
   const [vehicle, drivers, routes, counts] = await Promise.all([
     vehicleLabels(db, companyId, [...new Set(rows.map((row) => row.vehicleId))]),
@@ -60,13 +62,6 @@ export async function listTrips(db: Db, companyId: string, args: { status?: "OUT
   ]);
   const count = (statuses: string[]) => counts.filter((row) => statuses.includes(row.status)).reduce((sum, row) => sum + row._count._all, 0);
   const trips = rows.map((row) => {
-    const orders = new Map<string, { bags: number; delivered: number }>();
-    for (const line of row.lines) {
-      const entry = orders.get(line.orderId) ?? { bags: 0, delivered: 0 };
-      entry.bags += line.bags;
-      entry.delivered += line.deliveredBags ?? 0;
-      orders.set(line.orderId, entry);
-    }
     const route = routes.find((entry) => entry.id === row.routeId) ?? null;
     return {
       id: row.id,
@@ -76,17 +71,17 @@ export async function listTrips(db: Db, companyId: string, args: { status?: "OUT
       vehicle: vehicle(row.vehicleId),
       driver: drivers.find((entry) => entry.id === row.driverId)?.name ?? null,
       date: row.dispatchedAt ?? row.createdAt,
-      stops: orders.size,
-      // A stop counts as delivered once any of its bags were taken; before proof of delivery, none are.
-      delivered: [...orders.values()].filter((entry) => entry.delivered > 0).length,
-      bags: [...orders.values()].reduce((sum, entry) => sum + entry.bags, 0),
+      stops: row.deliveries.length,
+      // A stop counts as delivered once the rep has recorded it.
+      delivered: row.deliveries.filter((entry) => entry.status !== "ASSIGNED").length,
+      bags: row.lines.reduce((sum, line) => sum + line.bags, 0),
       ...runFigures(row),
     };
   });
   const km = trips.reduce((sum, trip) => sum + (trip.km ?? 0), 0);
   const litres = trips.reduce((sum, trip) => sum + (trip.litres ?? 0), 0);
   return {
-    counts: { ALL: count(ON_THE_ROAD), OUT: count(["DISPATCHED", "DELIVERED"]), CLOSED: count(["CLOSED"]) },
+    counts: { ALL: count(ON_THE_ROAD), OUT: count(OUT_NOW), CLOSED: count(["CLOSED"]) },
     trips,
     totals: { trips: trips.length, km, litres, kmPerLitre: litres ? Math.round((km / litres) * 100) / 100 : null },
   };
@@ -180,12 +175,13 @@ export async function setRouteStops(db: Db, companyId: string, routeId: string, 
   }
 }
 
-/** Plan a trip on a route: a delivery with the route's usual vehicle unless another is chosen. */
-export async function planRouteTrip(db: Db, args: { companyId: string; userId: string; routeId: string; vehicleId?: string | null; driverId?: string | null }) {
-  const route = await db.customerRoute.findFirst({ where: { id: args.routeId, companyId: args.companyId, isActive: true }, select: { id: true, code: true, vehicleId: true } });
+/** Plan a trip on a route: its usual vehicle and rep unless others are chosen, and a driver. */
+export async function planRouteTrip(db: Db, args: { actor: OrderActor; routeId: string; vehicleId?: string | null; driverId: string; salesRepId?: string | null; dispatchDate: string }) {
+  const route = await db.customerRoute.findFirst({ where: { id: args.routeId, companyId: args.actor.companyId, isActive: true }, select: { id: true, code: true, vehicleId: true, repUserId: true } });
   if (!route) throw millRefusal("That route is not running.");
   const vehicleId = args.vehicleId ?? route.vehicleId;
   if (!vehicleId) throw millRefusal(`${route.code} has no usual vehicle; choose one.`);
-  const delivery = await planDelivery(db, { companyId: args.companyId, userId: args.userId, vehicleId, driverId: args.driverId ?? null, notes: `Route ${route.code}` });
-  return db.millingDelivery.update({ where: { id: delivery.id }, data: { routeId: route.id } });
+  const salesRepId = args.salesRepId ?? route.repUserId;
+  if (!salesRepId) throw millRefusal(`${route.code} has no usual rep; choose one.`);
+  return planTrip(db, { actor: args.actor, vehicleId, driverId: args.driverId, salesRepId, routeId: route.id, dispatchDate: args.dispatchDate });
 }
