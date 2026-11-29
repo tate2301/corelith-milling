@@ -24,6 +24,7 @@ export async function removeMill(companyId: string) {
     "millingVoucher",
     "millingProductionRun",
     "millingCostTreatment",
+    "millingSaleReturn",
     "millingSale",
     "millingSellerPayment",
     "millingSellerTrip",

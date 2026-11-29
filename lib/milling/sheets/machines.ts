@@ -112,7 +112,7 @@ const fuelIssue: SheetKind = {
     {
       fields: [
         { id: "machine", t: "text", l: "Machine", o: (values) => labels(values, "machine"), needed: "Choose the machine the fuel went into." },
-        { id: "fuel", t: "text", l: "Fuel", o: (values) => labels(values, "fuel"), needed: "Choose the fuel issued." },
+        { id: "fuel", t: "text", l: "Fuel", o: (values) => labels(values, "fuel"), h: (values) => (labels(values, "fuel").length ? "" : "No fuel in stock. Receive it into a lot first."), needed: "Choose the fuel issued." },
         { id: "litres", t: "text", l: "Litres", half: true, mono: true, right: true, inputMode: "decimal", needed: "Enter the litres issued." },
         { id: "meter", t: "text", l: "Meter reading", half: true, mono: true, right: true, inputMode: "decimal", opt: true },
       ],

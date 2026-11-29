@@ -19,6 +19,8 @@ import { fuelTreatment, treatmentsOf } from "./cost-treatment";
  *                        rep: owed back by staff, finished goods down.
  *   Fuel to a machine    a truck: fuel, an operating expense. The mill or the
  *                        generator: cost of sales.
+ *   Bags given back      cost of sales reversed: into stock, or to write-offs.
+ *                        The credit note itself is Books' own (returns.ts).
  *
  * Each posts through core's posting engine, once per source: posting again is
  * a no-op, and one that fails (a closed period, a missing account) is listed
@@ -39,14 +41,19 @@ export const MILL_POSTINGS = {
   FUEL_PLANT: { sourceType: "STOCK_ISSUE", name: "Mill: fuel to the mill or generator", debit: "5000" },
   WRITE_OFF: { sourceType: "STOCK_ADJUSTMENT", name: "Mill: bags written off", debit: "5410" },
   CHARGED: { sourceType: "STOCK_ADJUSTMENT", name: "Mill: bags charged to staff", debit: "1150" },
-} as const satisfies Record<string, { sourceType: AccountingSourceType; name: string; debit: string }>;
+  // Bags given back after a sale: their cost comes off cost of sales, into stock or to write-offs.
+  RETURN_BACK: { sourceType: "STOCK_RECEIPT", name: "Mill: bags back after a sale", debit: "1200", credit: "5000" },
+  RETURN_WRITE_OFF: { sourceType: "STOCK_ADJUSTMENT", name: "Mill: bags given back and written off", debit: "5410", credit: "5000" },
+} as const satisfies Record<string, { sourceType: AccountingSourceType; name: string; debit: string; credit?: string }>;
 export type MillPosting = keyof typeof MILL_POSTINGS;
 const subtype = (kind: MillPosting) => `MILL_${kind}`;
 
-/** The mill's rules, made once per company: each debits its account and credits stock (1200). */
+const creditOf = (rule: (typeof MILL_POSTINGS)[MillPosting]) => ("credit" in rule ? rule.credit : "1200");
+
+/** The mill's rules, made once per company: each debits its account and credits stock (1200), or the account it names. */
 export async function ensureMillPostingRules(db: Db, companyId: string) {
   await ensureAccountingDefaults(companyId);
-  const accounts = await db.chartOfAccount.findMany({ where: { companyId, code: { in: [...new Set([...Object.values(MILL_POSTINGS).map((rule) => rule.debit), "1200"])] } }, select: { id: true, code: true } });
+  const accounts = await db.chartOfAccount.findMany({ where: { companyId, code: { in: [...new Set(Object.values(MILL_POSTINGS).flatMap((rule) => [rule.debit, creditOf(rule)]))] } }, select: { id: true, code: true } });
   const account = (code: string) => accounts.find((row) => row.code === code)?.id ?? null;
   const existing = await db.postingRule.findMany({ where: { companyId, name: { in: Object.values(MILL_POSTINGS).map((rule) => rule.name) } }, select: { name: true } });
   for (const [kind, rule] of Object.entries(MILL_POSTINGS) as Array<[MillPosting, (typeof MILL_POSTINGS)[MillPosting]]>) {
@@ -62,7 +69,7 @@ export async function ensureMillPostingRules(db: Db, companyId: string) {
         lines: {
           create: [
             { accountId: account(rule.debit), direction: "DEBIT", basis: "AMOUNT", allocationValue: 100, sortOrder: 0 },
-            { accountId: account("1200"), direction: "CREDIT", basis: "AMOUNT", allocationValue: 100, sortOrder: 1 },
+            { accountId: account(creditOf(rule)), direction: "CREDIT", basis: "AMOUNT", allocationValue: 100, sortOrder: 1 },
           ],
         },
       },
@@ -99,7 +106,7 @@ async function post(
   return result.entryId ? { posted: true, entryId: result.entryId } : { posted: false, error: result.error ?? "Not posted" };
 }
 
-const postMill = (db: Db, kind: MillPosting, args: { companyId: string; userId: string; sourceId: string; date: Date; description: string; amount: Prisma.Decimal }) =>
+export const postMill = (db: Db, kind: MillPosting, args: { companyId: string; userId: string; sourceId: string; date: Date; description: string; amount: Prisma.Decimal }) =>
   post(db, { ...args, sourceType: MILL_POSTINGS[kind].sourceType, subtype: subtype(kind) });
 
 /** A product's moving average cost at a site, or nothing when it has none. */
@@ -108,7 +115,7 @@ async function unitCostAt(db: Db, siteId: string, productId: string) {
   return line?.unitCost ?? null;
 }
 
-async function valueOf(db: Db, siteId: string, lines: Array<{ productId: string; quantity: Prisma.Decimal.Value }>) {
+export async function valueOf(db: Db, siteId: string, lines: Array<{ productId: string; quantity: Prisma.Decimal.Value }>) {
   let total = ZERO;
   for (const line of lines) {
     const cost = await unitCostAt(db, siteId, line.productId);

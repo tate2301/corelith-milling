@@ -32,7 +32,10 @@ const awaiting: ListSpec = {
     { key: "books", label: "In Books", kind: "status", cell: "dot", tones: { Yes: "ok", No: "bad" }, width: "100px", align: "start", priority: 3 },
   ],
   rowHref: "/milling/close-out?sheet=mill-trip-confirm&id={id}",
-  rowMenu: [{ key: "confirm", label: "Confirm the money", requires: mill("order.close"), do: { sheet: "mill-trip-confirm" } }],
+  rowMenu: [
+    { key: "confirm", label: "Confirm the money", requires: mill("order.close"), do: { sheet: "mill-trip-confirm" } },
+    { key: "return", label: "Take bags back", requires: mill("order.close"), do: { sheet: "mill-sale-return" } },
+  ],
   bulk: [{ key: "export" }],
   card: { title: "customer", badge: "kindWord", figure: "open", meta: "{code} · {rep}", metaMono: ["code"] },
   empty: { icon: "Receipt", title: "Nothing to close", line: "Completed deliveries and route sales wait here until the money is confirmed." },

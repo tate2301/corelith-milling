@@ -15,6 +15,9 @@ export const GET = millRoute("stock.move", async ({ companyId }) => {
   const lots = await prisma.millingLot.findMany({ where: { id: { in: balances.map((row) => row.lotId) } }, select: { id: true, productId: true } });
   const free = (productId: string) =>
     balances.filter((row) => lots.find((lot) => lot.id === row.lotId)?.productId === productId).reduce((sum, row) => sum + Number(row._sum.quantity ?? 0) - Number(row._sum.reserved ?? 0), 0);
+  // What drinks fuel first: trucks, then generators, then the rest.
+  const rank = (category: string) => (category === "VEHICLE" ? 0 : /GENERATOR|POWER/.test(category) ? 1 : 2);
+  machines.sort((a, b) => rank(a.category) - rank(b.category) || a.equipmentCode.localeCompare(b.equipmentCode));
   return { machines, fuels: ids.map((id) => ({ id, name: fuelLines.find((line) => line.productId === id)!.name, litres: free(id) })) };
 });
 

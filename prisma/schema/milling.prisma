@@ -1334,3 +1334,41 @@ model MillingCustomerOrigin {
 
   @@index([companyId, tripId])
 }
+
+/// Bags a customer gives back after a sale (Grandmeal spec, What each event posts): a
+/// credit note in Books for them; each line's bags come back into stock on hold for QC,
+/// or are written off. Accounting raises it.
+model MillingSaleReturn {
+  id           String   @id @default(uuid())
+  companyId    String
+  code         String
+  /// DELIVERY (a trip delivery) or SALE (a route or office sale).
+  sourceType   String
+  sourceId     String
+  invoiceId    String
+  creditNoteId String?
+  reason       String
+  createdById  String
+  createdAt    DateTime @default(now())
+
+  lines MillingSaleReturnLine[]
+
+  @@unique([companyId, code])
+  @@index([companyId, sourceType, sourceId])
+}
+
+model MillingSaleReturnLine {
+  id          String  @id @default(uuid())
+  returnId    String
+  productId   String
+  bags        Int
+  /// What a bag was billed at, tax out and after its discount.
+  unitPrice   Decimal @db.Decimal(12, 4)
+  /// BACK into stock, on hold for QC, or WRITE_OFF.
+  disposition String
+  lotId       String?
+
+  saleReturn MillingSaleReturn @relation(fields: [returnId], references: [id], onDelete: Cascade)
+
+  @@index([returnId])
+}

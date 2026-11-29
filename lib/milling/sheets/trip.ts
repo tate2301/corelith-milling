@@ -266,7 +266,61 @@ const confirm: SheetKind = {
   requires: [["ext:milling", "order.close"]],
 };
 
+type Returnable = { sourceType: "DELIVERY" | "SALE"; code: string; customer: string; products: Array<{ id: string; name: string; sold: number; left: number }>; stores: Array<{ id: string; code: string; name: string }> };
+
+/** Accounting takes bags back after a sale: a credit note in Books at the price billed; bags back go on hold for QC, the rest are written off. */
+const takeBack: SheetKind = {
+  title: (_ctx, values) => `Take bags back on ${String(values._code ?? "the sale")}`,
+  sub: (_ctx, values) => `${String(values._customer ?? "")} is credited at the price billed. Bags back go into the store on hold until QC releases them; bags written off do not come back.`.trim(),
+  wide: true,
+  cur: "US$",
+  load: async (ctx) => {
+    const source = await fetchJson<Returnable>(`/api/milling/returns/${ctx.id}`);
+    const _store = source.stores.map((store) => ({ id: store.id, label: `${store.code} · ${store.name}` }));
+    return {
+      _code: source.code,
+      _customer: source.customer,
+      _products: source.products.slice(0, SLOTS).map((product) => ({ id: product.id, name: product.name, sub: `${product.left} of ${product.sold} can come back` })),
+      _store,
+      store: _store.find((store) => store.label.startsWith("FG"))?.label ?? _store[0]?.label ?? "",
+      ...Object.fromEntries(source.products.slice(0, SLOTS).flatMap((_, index) => [[`back${index}`, "0"], [`off${index}`, "0"]])),
+    };
+  },
+  sections: [
+    {
+      fields: slotFields("products", SLOTS, (index, item) => [
+        { id: `back${index}`, t: "text", l: "Back into stock", lw: (values) => `${item(values)?.name ?? ""}: back into stock`, h: (values) => item(values)?.sub ?? "", half: true, mono: true, right: true, inputMode: "numeric", schema: whole },
+        { id: `off${index}`, t: "text", l: "Written off", half: true, mono: true, right: true, inputMode: "numeric", schema: whole },
+      ]),
+    },
+    {
+      fields: [
+        { id: "store", t: "text", l: "Store", o: (values) => labels(values, "store"), show: (values) => slotItems(values, "products").some((_, index) => at(values, `back${index}`) > 0), needed: "Choose the store the bags come back into." },
+        { id: "reason", t: "area", l: "Why they came back", rows: 2, needed: "Say why the bags came back." },
+      ],
+    },
+  ],
+  note: "",
+  primary: "Credit and take back",
+  done: (_result, values) => `Credit note raised on ${String(values._code ?? "the sale")}`,
+  submit: (values, ctx) => ({
+    method: "POST",
+    url: `/api/milling/returns/${ctx.id}`,
+    body: {
+      reason: text(values.reason),
+      stockLocationId: idOf(values, "store"),
+      lines: slotItems(values, "products").flatMap((product, index) => [
+        { productId: product.id, bags: at(values, `back${index}`), disposition: "BACK" },
+        { productId: product.id, bags: at(values, `off${index}`), disposition: "WRITE_OFF" },
+      ]),
+    },
+  }),
+  invalidate: INVALIDATE,
+  requires: [["ext:milling", "order.close"]],
+};
+
 export const TRIP_SHEETS: Record<string, SheetKind> = {
+  "mill-sale-return": takeBack,
   "mill-trip-assign": assign,
   "mill-trip-spares": spares,
   "mill-trip-load": load,
