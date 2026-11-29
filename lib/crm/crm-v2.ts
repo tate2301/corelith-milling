@@ -13,6 +13,7 @@ import type {
   CrmTaskType,
 } from "@prisma/client";
 import type { CollabEntity } from "@/lib/crm/collaboration";
+import type { FeedItemRef, FeedItemType, ReactionKind, ReactionRecord } from "@/lib/crm/feed";
 import type { TaskQueue } from "@/lib/crm/tasks";
 import type { ImportEntity, ImportPlan } from "@/lib/crm/import";
 import type { FieldChoice, MergeFieldPlan } from "@/lib/crm/merge";
@@ -631,6 +632,9 @@ export type CrmCommentRecord = {
   resolvedBy?: CrmCommentAuthor | null;
   mentions: { userId: string }[];
   replies?: CrmCommentRecord[];
+  /** Set when the comment is in one feed item's thread rather than a post. */
+  anchorType?: FeedItemType | null;
+  anchorId?: string | null;
 };
 
 export function fetchCrmComments(entity: CollabEntity, recordId: string) {
@@ -644,8 +648,27 @@ export function createCrmComment(body: {
   recordId: string;
   body: string;
   parentId?: string | null;
+  anchor?: FeedItemRef | null;
 }) {
   return fetchJson<CrmCommentRecord>(`/api/v2/crm/comments`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+/** Every reaction on a record's feed, for the feed to group by item. */
+export function fetchCrmReactions(entity: CollabEntity, recordId: string) {
+  return fetchJson<ReactionRecord[]>(`/api/v2/crm/reactions${qs({ entity, recordId })}`);
+}
+
+/** React to a feed item, or take the reaction back if it is already there. */
+export function toggleCrmReaction(body: {
+  entity: CollabEntity;
+  recordId: string;
+  item: FeedItemRef;
+  kind: ReactionKind;
+}) {
+  return fetchJson<{ reacted: boolean }>(`/api/v2/crm/reactions`, {
     method: "POST",
     body: JSON.stringify(body),
   });

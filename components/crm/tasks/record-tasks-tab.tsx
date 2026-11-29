@@ -4,13 +4,18 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
-import { SplitView } from "@/components/records/split-view";
-import { fetchCrmTasks, type CrmTaskRecordRef } from "@/lib/crm/crm-v2";
-import { Plus } from "@/lib/icons";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TabEmpty, TabGroupRow, TabHeading } from "@/components/records/tab-page";
+import { Face } from "@/components/crm/records/feed-social";
+import { dueText } from "@/components/crm/records/next-action-card";
+import { fetchCrmTasks, type CrmTaskRecord, type CrmTaskRecordRef } from "@/lib/crm/crm-v2";
+import { CRM_TASK_TYPE_LABELS } from "@/lib/crm/tasks";
+import { Check, Checklist, Plus } from "@/lib/icons";
+import { cn } from "@/lib/utils";
 
 import { TaskDetail } from "./task-detail";
 import { TaskFormSheet } from "./task-form-sheet";
-import { TaskList } from "./task-list";
 import { useTaskCompletion } from "./use-task-completion";
 
 /**
@@ -57,45 +62,107 @@ export function RecordTasksTab({
   // tick.
   const completion = useTaskCompletion({ currentUserId });
 
-  return (
-    <div className="space-y-3">
-      <div className="flex justify-end">
-        <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setCreating(true)}>
-          <Plus className="size-4" />
-          New task
-        </Button>
-      </div>
+  const open = tasks.filter((task) => task.status === "OPEN");
+  const done = tasks.filter((task) => task.status !== "OPEN");
 
-      <SplitView
-        // No `detailTitle`: the panel opens with the task's name as an editable
-        // heading, and the drilled-in header would have printed it again
-        // directly above it.
-        onClose={() => setSelectedId(null)}
-        placeholder="Pick a task to see and change it here."
-        list={
-          <TaskList
-            tasks={tasks}
-            isLoading={isLoading}
-            showRecord={false}
-            grouped
-            emptyMessage="No tasks on this record yet."
-            currentUserId={currentUserId}
-            onToggle={completion.toggle}
-            selectedId={selectedId}
-            onSelect={(task) => setSelectedId(task.id)}
-          />
-        }
-        detail={
-          selected ? (
+  const newTask = (
+    <Button size="sm" variant="primary" className="gap-1.5" onClick={() => setCreating(true)}>
+      <Plus className="size-4" aria-hidden="true" />
+      New task
+    </Button>
+  );
+
+  const row = (task: CrmTaskRecord) => {
+    const isDone = task.status === "COMPLETED";
+    const due = dueText(task.dueAt);
+    return (
+      <tr key={task.id} className={cn("rec-row-in", isDone && "rec-task-done")}>
+        <td style={{ width: 36 }}>
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={isDone}
+            aria-label={isDone ? `Reopen ${task.title}` : `Mark ${task.title} done`}
+            className={cn("rec-check rec-check-cell", isDone && "is-done")}
+            onClick={() => completion.toggle(task)}
+          >
+            <span className="rec-check-bx" aria-hidden="true">
+              <Check />
+            </span>
+          </button>
+        </td>
+        <td>
+          <button type="button" className="rec-task-t" onClick={() => setSelectedId(task.id)}>
+            {task.title}
+          </button>
+        </td>
+        <td className="is-wide">{CRM_TASK_TYPE_LABELS[task.type] ?? task.type}</td>
+        <td className={cn("is-mono", !isDone && due.late && "is-warn")}>
+          <ClockDue task={task} />
+        </td>
+        <td className="is-wide">
+          {task.assignedTo ? (
+            <span className="inline-flex items-center gap-2">
+              <Face name={task.assignedTo.name} size={20} />
+              {task.assignedTo.name?.split(/\s+/)[0]}
+            </span>
+          ) : (
+            <span className="is-muted">Nobody</span>
+          )}
+        </td>
+      </tr>
+    );
+  };
+
+  return (
+    <div>
+      <TabHeading title="Tasks" count={open.length} actions={newTask} />
+
+      {isLoading ? (
+        <Skeleton className="h-24 w-full" />
+      ) : tasks.length === 0 ? (
+        <TabEmpty icon={<Checklist />} title="No tasks" action={newTask} />
+      ) : (
+        <div style={{ overflowX: "auto" }}>
+          <table className="rec-tt" aria-label="Tasks">
+            <thead>
+              <tr>
+                <th aria-label="Done" />
+                <th>Task</th>
+                <th className="is-wide">Category</th>
+                <th>Due</th>
+                <th className="is-wide">Assignee</th>
+              </tr>
+            </thead>
+            <tbody>
+              <TabGroupRow label="To do" count={open.length} columns={5} />
+              {open.map(row)}
+              {done.length > 0 ? (
+                <>
+                  <TabGroupRow label="Done" count={done.length} columns={5} />
+                  {done.map(row)}
+                </>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* A task opens beside the record rather than in a pane that sits
+          empty until one is picked. */}
+      <Sheet open={Boolean(selected)} onOpenChange={(next) => (!next ? setSelectedId(null) : undefined)}>
+        <SheetContent side="right" className="w-full sm:max-w-md">
+          <SheetTitle className="sr-only">{selected?.title ?? "Task"}</SheetTitle>
+          {selected ? (
             <TaskDetail
               task={selected}
               currentUserId={currentUserId}
               onToggle={completion.toggle}
               onDeleted={() => setSelectedId(null)}
             />
-          ) : null
-        }
-      />
+          ) : null}
+        </SheetContent>
+      </Sheet>
 
       {completion.dialogs}
 
@@ -106,5 +173,20 @@ export function RecordTasksTab({
         currentUserId={currentUserId}
       />
     </div>
+  );
+}
+
+/** When a task is due, with its time when it has one. */
+function ClockDue({ task }: { task: CrmTaskRecord }) {
+  const date = new Date(task.dueAt);
+  const day = date.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  const time = task.hasDueTime
+    ? `, ${date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`
+    : "";
+  return (
+    <span suppressHydrationWarning>
+      {day}
+      {time}
+    </span>
   );
 }

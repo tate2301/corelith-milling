@@ -556,7 +556,6 @@ export function CompanyDetailPage({ companyId }: { companyId: string }) {
         automationTab({ ref: { kind: "company", id: companyId } }),
         historyTab({
           ref: { kind: "company", id: companyId },
-          entity: "CLIENT",
           activities: company.activities,
         }),
       ]}

@@ -554,6 +554,7 @@ const CORE_API_FEATURE_ROUTES: FeatureRouteEntry[] = [
   { scope: "api", prefix: "/api/v2/crm/tasks", featureKey: "crm.core" },
   { scope: "api", prefix: "/api/v2/crm/import", featureKey: "crm.core" },
   { scope: "api", prefix: "/api/v2/crm/comments", featureKey: "crm.core" },
+  { scope: "api", prefix: "/api/v2/crm/reactions", featureKey: "crm.core" },
   { scope: "api", prefix: "/api/v2/crm/followers", featureKey: "crm.core" },
   { scope: "api", prefix: "/api/v2/crm/lists", featureKey: "crm.core" },
   { scope: "api", prefix: "/api/v2/crm/uploads", featureKey: "crm.core" },

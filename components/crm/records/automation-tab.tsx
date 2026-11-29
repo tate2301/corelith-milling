@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 
 import { Alert, Badge, EmptyState, Stack } from "@corelithzw/react";
+import { Button } from "@/components/ui/button";
+import { TabHeading } from "@/components/records/tab-page";
 import { ClientDate } from "@/components/ui/client-date";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchJson, getApiErrorMessage } from "@/lib/api-client";
@@ -99,9 +101,17 @@ export function AutomationTab({
   const armed = query.data?.armed ?? [];
 
   return (
-    <div className="space-y-6">
+    <div>
+      <TabHeading
+        title="Workflows"
+        actions={
+          <Button asChild size="sm" variant="secondary">
+            <Link href="/crm/workflows/new">New workflow</Link>
+          </Button>
+        }
+      />
       <section>
-        <h3 className="text-base font-semibold text-[var(--text-strong)]">What has run</h3>
+        <TabHeading level={2} className="mt-0" title="Runs" count={runs.length} />
 
         {runs.length === 0 ? (
           <EmptyState
@@ -166,9 +176,7 @@ export function AutomationTab({
       </section>
 
       <section>
-        <h3 className="text-base font-semibold text-[var(--text-strong)]">
-          What could still fire
-        </h3>
+        <TabHeading level={2} title="Watching this record" count={armed.length} />
         <p className="mt-0.5 text-sm text-[var(--text-muted)]">
           Enabled workflows pointed at this kind of record. Nothing is queued — each one runs
           the moment the thing it watches for happens.

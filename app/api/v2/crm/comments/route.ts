@@ -120,6 +120,8 @@ export async function POST(request: NextRequest) {
           companyId,
           body: data.body,
           parentId: data.parentId ?? undefined,
+          anchorType: data.anchor?.type,
+          anchorId: data.anchor?.id,
           createdById: session.user.id,
           // Dual-write: the pair always, the legacy column where one exists.
           ...subjectData("comment", writeSubject),

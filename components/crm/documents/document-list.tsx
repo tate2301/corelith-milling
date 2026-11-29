@@ -1,12 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 
-import { Button, ButtonLink, Empty, Kit, Pill, type PillTone } from "@/components/core";
+import { Button, ButtonLink, Kit, Pill, type PillTone } from "@/components/core";
 import { MenuButton } from "@/components/core/menu";
 import { ClientDate } from "@/components/ui/client-date";
 import type { SupplierProfileItem } from "@/lib/books/crm-document-bridge";
-import { Check, Eye, X } from "@/lib/icons";
+import { Check, ChevronRight, Eye, FileText, Payments, Receipt, X, type LucideIcon } from "@/lib/icons";
+import { SlidingSegments } from "@/components/records/sliding-segments";
+import { TabEmpty, TabHeading } from "@/components/records/tab-page";
 import { cn } from "@/lib/utils";
 
 import type { CanonicalUiStatus } from "@/lib/ui/status-map";
@@ -115,6 +118,168 @@ export function ApprovalFeedback({ approval }: { approval: LeadDocument["approva
   );
 }
 
+const DOC_ICON: Record<LeadDocument["type"], LucideIcon> = {
+  QUOTATION: FileText,
+  INVOICE: Receipt,
+  RECEIPT: Payments,
+};
+
+type DocChange = { who: string | null; what: string; at: string };
+
+/**
+ * What has happened to one document, newest first, from what the record
+ * already knows about it: raised, opened by the customer, answered, paid.
+ */
+export function documentChanges(doc: LeadDocument): DocChange[] {
+  const kind = DOCUMENT_KIND_LABELS[doc.type].toLowerCase();
+  const changes: DocChange[] = [{ who: null, what: `The ${kind} was raised`, at: doc.createdAt }];
+  if (doc.approval?.firstViewedAt) {
+    changes.push({ who: null, what: `The customer opened the ${kind}`, at: doc.approval.firstViewedAt });
+  }
+  if (doc.approval?.respondedAt) {
+    const answer =
+      doc.approval.status === "DECLINED" ? "declined" : doc.approval.status === "APPROVED" ? "accepted" : "answered";
+    changes.push({
+      who: doc.approval.responderName?.trim() || "The customer",
+      what: `${answer} the ${kind}`,
+      at: doc.approval.respondedAt,
+    });
+  }
+  if (doc.receipt?.receivedAt) {
+    changes.push({ who: null, what: `Paid by ${doc.receipt.method.toLowerCase()}`, at: doc.receipt.receivedAt });
+  }
+  return changes.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
+}
+
+type DocFilter = "all" | LeadDocument["type"];
+
+/** One document, and the changes it opens to. */
+function DocumentRow({
+  doc,
+  actions,
+}: {
+  doc: LeadDocument;
+  actions: ReturnType<typeof useDocumentActions>;
+}) {
+  const [open, setOpen] = useState(false);
+  const status = documentStatus(doc);
+  const pdfUrl = `/api/v2/crm/documents/${doc.id}/pdf`;
+  const changes = documentChanges(doc);
+  const latest = changes[0];
+  const Icon = DOC_ICON[doc.type];
+  const number = documentNumber(doc);
+
+  return (
+    <>
+      <tr>
+        <td style={{ width: 32 }}>
+          <button
+            type="button"
+            className="rec-tt-xbtn"
+            aria-expanded={open}
+            aria-label={`Show changes to ${number}`}
+            onClick={() => setOpen(!open)}
+          >
+            <ChevronRight aria-hidden="true" />
+          </button>
+        </td>
+        <td>
+          <span className="rec-cellid">
+            <Icon aria-hidden="true" />
+            <span className="rec-cellid-t">
+              <Link className="font-mono" href={documentHref(doc)}>
+                {number}
+                {doc.version > 1 ? ` v${doc.version}` : ""}
+              </Link>
+              <span className="sub">
+                {DOCUMENT_KIND_LABELS[doc.type]} · <ClientDate value={doc.createdAt} mode="date" />
+              </span>
+            </span>
+          </span>
+        </td>
+        <td className="is-wide">
+          {latest ? (
+            <span className="rec-cellid-t">
+              <span>
+                {latest.who ? <b>{latest.who} </b> : null}
+                {latest.what}
+              </span>
+              <span className="sub font-mono">
+                <ClientDate value={latest.at} />
+              </span>
+            </span>
+          ) : null}
+        </td>
+        <td>
+          <Pill tone={toPillTone(status.status)}>{status.label}</Pill>
+        </td>
+        <td className="is-num">{formatMoney(doc.amount, doc.currency)}</td>
+        <td className="rec-tt-acts">
+          <span>
+            <ButtonLink
+              variant="quiet"
+              size="sm"
+              iconOnly
+              icon="eye"
+              href={pdfUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Preview ${number}`}
+              title="Preview"
+            />
+            <ButtonLink
+              variant="quiet"
+              size="sm"
+              iconOnly
+              icon="export"
+              href={`${pdfUrl}?download=1`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Download ${number}`}
+              title="Download"
+            />
+            <MenuButton
+              variant="quiet"
+              size="sm"
+              iconOnly
+              icon="more"
+              iconEnd={undefined}
+              align="end"
+              label={`Actions for ${number}`}
+              aria-label={`Actions for ${number}`}
+              items={actions.menuEntriesFor(doc)}
+            />
+          </span>
+        </td>
+      </tr>
+      <tr className={cn("rec-tt-x", open && "is-open")}>
+        <td colSpan={6}>
+          <div className={cn("rec-chg", open && "is-open")} inert={!open}>
+            <div>
+              <div>
+                <ol className="rec-hch">
+                  {changes.map((change, index) => (
+                    <li key={index}>
+                      <span>
+                        {change.who ? <b>{change.who} </b> : null}
+                        {change.what}
+                      </span>
+                      <time>
+                        <ClientDate value={change.at} />
+                      </time>
+                    </li>
+                  ))}
+                </ol>
+                <ApprovalFeedback approval={doc.approval} />
+              </div>
+            </div>
+          </div>
+        </td>
+      </tr>
+    </>
+  );
+}
+
 export function DocumentList({
   basePath,
   currency,
@@ -122,7 +287,7 @@ export function DocumentList({
   canCreate,
   prefillLines,
   onPrefillConsumed,
-  heading = "Money on this record",
+  heading = "Money",
   booksHref,
   supplierItems = [],
 }: {
@@ -138,6 +303,7 @@ export function DocumentList({
   supplierItems?: SupplierProfileItem[];
 }) {
   const actions = useDocumentActions({ basePath, currency, prefillLines, onPrefillConsumed });
+  const [filter, setFilter] = useState<DocFilter>("all");
 
   const quotes = documents.filter((d) => d.type === "QUOTATION");
   const invoices = documents.filter((d) => d.type === "INVOICE" && d.invoice?.status !== "VOIDED");
@@ -151,363 +317,262 @@ export function DocumentList({
   const totalInvoiced = invoices.reduce((sum, d) => sum + d.amount, 0);
   const totalPaid = receipts.reduce((sum, d) => sum + d.amount, 0);
   const totalOutstanding = invoices.reduce((sum, d) => sum + (d.invoice ? invoiceOutstanding(d.invoice) : 0), 0);
+  const settled = totalOutstanding <= 0.005 && totalInvoiced > 0.005;
 
   const quoteState = latestQuote ? documentStatus(latestQuote) : null;
   const invoiceState = latestInvoice ? documentStatus(latestInvoice) : null;
+  const booksLink = booksHref ?? (latestInvoice ? documentHref(latestInvoice) : latestQuote ? documentHref(latestQuote) : null);
+  const shown = filter === "all" ? documents : documents.filter((doc) => doc.type === filter);
 
   return (
     <Kit className="sc-bk-a">
-      <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-        {/* Books CRM Money summary block (bk-x-crm-deal .k-money) */}
-        <section className="k-money" aria-label={heading}>
-          <header>
-            <b>{heading}</b>
-            <span className="end">
-              {canCreate ? (
-                <>
-                  <Button size="sm" icon="plus" onClick={() => actions.create("quotation")}>
-                    New quote
+      <TabHeading
+        title={heading}
+        actions={
+          <>
+            {canCreate ? (
+              <>
+                <Button size="sm" icon="plus" onClick={() => actions.create("quotation")}>
+                  New quote
+                </Button>
+                <Button size="sm" icon="plus" onClick={() => actions.create("invoice")}>
+                  New invoice
+                </Button>
+                {openInvoice ? (
+                  <Button size="sm" variant="primary" icon="payments" onClick={() => actions.openPayment(openInvoice)}>
+                    Record payment
                   </Button>
-                  <Button size="sm" icon="plus" onClick={() => actions.create("invoice")}>
-                    New invoice
-                  </Button>
-                  {openInvoice ? (
-                    <Button size="sm" variant="primary" icon="payments" onClick={() => actions.openPayment(openInvoice)}>
-                      Record payment
-                    </Button>
-                  ) : null}
-                </>
-              ) : null}
-              {booksHref ? (
-                <ButtonLink size="sm" variant="quiet" icon="arrow" href={booksHref}>
-                  Open in Books
-                </ButtonLink>
-              ) : latestInvoice ? (
-                <ButtonLink size="sm" variant="quiet" icon="arrow" href={documentHref(latestInvoice)}>
-                  Open in Books
-                </ButtonLink>
-              ) : latestQuote ? (
-                <ButtonLink size="sm" variant="quiet" icon="arrow" href={documentHref(latestQuote)}>
-                  Open in Books
-                </ButtonLink>
-              ) : null}
-            </span>
-          </header>
+                ) : null}
+              </>
+            ) : null}
+            {booksLink ? (
+              <ButtonLink size="sm" variant="quiet" icon="arrow" href={booksLink}>
+                Open in Books
+              </ButtonLink>
+            ) : null}
+          </>
+        }
+      />
 
-          {!canCreate && documents.length === 0 ? (
-            <div className="k-mrow">
-              <span className="muted">Billing</span>
-              <span className="muted" style={{ gridColumn: "2 / -1" }}>
-                Give this record somebody to bill — a contact name or a company — before quoting or invoicing.
-              </span>
-            </div>
-          ) : null}
+      {!canCreate && documents.length === 0 ? (
+        <p className="mb-4 text-sm text-[var(--color-ink-3)]">
+          Give this record somebody to bill — a contact name or a company — before quoting or invoicing.
+        </p>
+      ) : null}
 
-          <div className="k-mrow">
-            <span className="muted">Quote</span>
-            <span>
+      <table className="rec-tt" aria-label="Summary">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Reference</th>
+            <th>State</th>
+            <th className="is-num">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td className="font-semibold">Quoted</td>
+            <td>
               {latestQuote ? (
                 <>
-                  <Link className="ref" href={documentHref(latestQuote)}>
+                  <Link className="rec-lk font-mono" href={documentHref(latestQuote)}>
                     {documentNumber(latestQuote)}
                   </Link>
-                  {latestQuote.version > 1 ? <span className="muted"> · v{latestQuote.version}</span> : null}
-                  {quotes.length > 1 ? <span className="muted"> · {quotes.length} quotes</span> : null}
+                  {quotes.length > 1 ? <span className="is-muted"> · {quotes.length} quotes</span> : null}
                 </>
               ) : (
-                <span className="muted">No quote yet</span>
+                <span className="is-muted">No quote yet</span>
               )}
-            </span>
-            <span>
+            </td>
+            <td>
               {quoteState ? (
                 <Pill tone={toPillTone(quoteState.status)}>{quoteState.label}</Pill>
               ) : (
                 <Pill tone="plain">None</Pill>
               )}
-            </span>
-            <span className="amt">{latestQuote ? formatMoney(totalQuoted, latestQuote.currency) : formatMoney(0, currency)}</span>
-          </div>
-
-          <div className="k-mrow">
-            <span className="muted">Invoice</span>
-            <span>
+            </td>
+            <td className="is-num">
+              {latestQuote ? formatMoney(totalQuoted, latestQuote.currency) : formatMoney(0, currency)}
+            </td>
+          </tr>
+          <tr>
+            <td className="font-semibold">Invoiced</td>
+            <td>
               {latestInvoice ? (
                 <>
-                  <Link className="ref" href={documentHref(latestInvoice)}>
+                  <Link className="rec-lk font-mono" href={documentHref(latestInvoice)}>
                     {documentNumber(latestInvoice)}
                   </Link>
-                  {invoices.length > 1 ? <span className="muted"> · {invoices.length} invoices</span> : null}
+                  {invoices.length > 1 ? <span className="is-muted"> · {invoices.length} invoices</span> : null}
                 </>
               ) : (
-                <span className="muted">No invoice yet</span>
+                <span className="is-muted">No invoice yet</span>
               )}
-            </span>
-            <span>
+            </td>
+            <td>
               {invoiceState ? (
                 <Pill tone={toPillTone(invoiceState.status)}>{invoiceState.label}</Pill>
               ) : (
                 <Pill tone="plain">None</Pill>
               )}
-            </span>
-            <span className="amt">{formatMoney(totalInvoiced, latestInvoice?.currency ?? currency)}</span>
-          </div>
-
-          <div className="k-mrow">
-            <span className="muted">Paid</span>
-            <span>
+            </td>
+            <td className="is-num">{formatMoney(totalInvoiced, latestInvoice?.currency ?? currency)}</td>
+          </tr>
+          <tr>
+            <td className="font-semibold">Paid</td>
+            <td>
               {receipts.length > 0 ? (
                 <>
-                  <Link className="ref" href={documentHref(receipts[0])}>
+                  <Link className="rec-lk font-mono" href={documentHref(receipts[0])}>
                     {documentNumber(receipts[0])}
                   </Link>
-                  {receipts.length > 1 ? <span className="muted"> · {receipts.length} receipts</span> : null}
+                  {receipts.length > 1 ? <span className="is-muted"> · {receipts.length} receipts</span> : null}
                 </>
               ) : (
-                <span className="muted">No payments recorded</span>
+                <span className="is-muted">No payments recorded</span>
               )}
-            </span>
-            <span>
+            </td>
+            <td>
               {totalPaid > 0.005 ? (
-                <Pill tone={totalOutstanding <= 0.005 && totalInvoiced > 0.005 ? "ok" : "info"}>
-                  {totalOutstanding <= 0.005 && totalInvoiced > 0.005 ? "Settled" : "Part paid"}
-                </Pill>
+                <Pill tone={settled ? "ok" : "info"}>{settled ? "Settled" : "Part paid"}</Pill>
               ) : (
                 <Pill tone="plain">Unpaid</Pill>
               )}
-            </span>
-            <span className="amt">{formatMoney(totalPaid, receipts[0]?.currency ?? currency)}</span>
-          </div>
+            </td>
+            <td className="is-num">{formatMoney(totalPaid, receipts[0]?.currency ?? currency)}</td>
+          </tr>
+          <tr className="is-total">
+            <td>Outstanding</td>
+            <td className="font-normal">
+              {openInvoice ? (
+                <span>
+                  Balance on <span className="font-mono">{documentNumber(openInvoice)}</span>
+                </span>
+              ) : (
+                <span className="is-muted">Nothing owed</span>
+              )}
+            </td>
+            <td>
+              {totalOutstanding > 0.005 ? <Pill tone="warn">Owing</Pill> : <Pill tone="ok">Settled</Pill>}
+            </td>
+            <td className={cn("is-num", totalOutstanding > 0.005 && "is-warn")}>
+              {formatMoney(totalOutstanding, openInvoice?.currency ?? currency)}
+            </td>
+          </tr>
+        </tbody>
+      </table>
 
-          {totalOutstanding > 0.005 ? (
-            <div className="k-mrow">
-              <span className="muted">Outstanding</span>
-              <span className="muted">
-                {openInvoice ? `Balance on ${documentNumber(openInvoice)}` : "Balance due"}
-              </span>
-              <span>
-                <Pill tone="warn">Owing</Pill>
-              </span>
-              <span className="amt">{formatMoney(totalOutstanding, openInvoice?.currency ?? currency)}</span>
-            </div>
-          ) : null}
-        </section>
+      <TabHeading
+        level={2}
+        title="Quotes, invoices and receipts"
+        count={documents.length}
+        actions={
+          documents.length > 0 ? (
+            <SlidingSegments
+              ariaLabel="Show"
+              value={filter}
+              onValueChange={setFilter}
+              options={[
+                { value: "all", label: "All", count: documents.length },
+                { value: "QUOTATION", label: "Quotes", count: quotes.length },
+                { value: "INVOICE", label: "Invoices", count: documents.filter((d) => d.type === "INVOICE").length },
+                { value: "RECEIPT", label: "Receipts", count: documents.filter((d) => d.type === "RECEIPT").length },
+              ]}
+            />
+          ) : null
+        }
+      />
 
-        {/* Issued Quotes, Invoices & Receipts Table */}
-        {documents.length === 0 && supplierItems.length === 0 ? (
-          <Empty icon="docs" title="No quotes, invoices, or receipts yet">
-            Every quote, invoice, and payment receipt issued for this record appears here and in Books.
-          </Empty>
-        ) : null}
+      {documents.length === 0 ? (
+        <TabEmpty
+          icon={<FileText />}
+          title="No quotes, invoices or receipts yet"
+          action={
+            canCreate ? (
+              <Button size="sm" icon="plus" onClick={() => actions.create("quotation")}>
+                New quote
+              </Button>
+            ) : null
+          }
+        />
+      ) : shown.length === 0 ? (
+        <TabEmpty icon={<FileText />} title="None of this kind yet" />
+      ) : (
+        <div style={{ overflowX: "auto" }}>
+          <table className="rec-tt" aria-label="Quotes, invoices and receipts">
+            <thead>
+              <tr>
+                <th aria-label="Open" />
+                <th>Document</th>
+                <th className="is-wide">Latest change</th>
+                <th>State</th>
+                <th className="is-num">Amount</th>
+                <th aria-label="Actions" />
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((doc) => (
+                <DocumentRow key={doc.id} doc={doc} actions={actions} />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
-        {documents.length > 0 ? (
-          <div className="kpanel">
-            <div className="kpanel-h">
-              <h2>Quotes, invoices &amp; receipts</h2>
-              <span className="muted" style={{ fontSize: 13 }}>
-                {documents.length}
-              </span>
-            </div>
-            <div style={{ overflowX: "auto" }}>
-              <table className="table" aria-label="Quotes, invoices and receipts">
-                <colgroup>
-                  <col style={{ width: 136 }} />
-                  <col style={{ width: 100 }} />
-                  <col style={{ width: 110 }} />
-                  <col />
-                  <col style={{ width: 120 }} />
-                  <col style={{ width: 130 }} />
-                  <col style={{ width: 116 }} />
-                </colgroup>
-                <thead>
-                  <tr>
-                    <th>Document</th>
-                    <th>Kind</th>
-                    <th>Date</th>
-                    <th>Details</th>
-                    <th>State</th>
-                    <th className="num">Amount</th>
-                    <th className="num">Actions</th>
+      {/* Supplier bills, orders and payments, when this profile also supplies us. */}
+      {supplierItems.length > 0 ? (
+        <>
+          <TabHeading level={2} title="Supplier bills, orders and payments" count={supplierItems.length} />
+          <div style={{ overflowX: "auto" }}>
+            <table className="rec-tt" aria-label="Supplier bills, orders and payments">
+              <thead>
+                <tr>
+                  <th>Document</th>
+                  <th>Kind</th>
+                  <th>Date</th>
+                  <th className="is-wide">Details</th>
+                  <th>State</th>
+                  <th className="is-num">Amount</th>
+                  <th className="is-num">Balance</th>
+                </tr>
+              </thead>
+              <tbody>
+                {supplierItems.map((item) => (
+                  <tr key={`${item.kind}-${item.id}`}>
+                    <td>
+                      <Link className="rec-lk font-mono" href={item.href}>
+                        {item.number}
+                      </Link>
+                    </td>
+                    <td className="is-muted">
+                      {item.kind === "BILL"
+                        ? "Bill"
+                        : item.kind === "PURCHASE_ORDER"
+                          ? "Purchase order"
+                          : "Supplier payment"}
+                    </td>
+                    <td className="is-mono">
+                      <ClientDate value={item.date} mode="date" />
+                    </td>
+                    <td className="is-muted is-wide truncate">{item.detail ?? "—"}</td>
+                    <td>
+                      <Pill tone={SUPPLIER_TONE[item.status] ?? "plain"}>{item.status}</Pill>
+                    </td>
+                    <td className="is-num">{formatMoney(item.amount, item.currency)}</td>
+                    <td className="is-num">
+                      {item.balance !== null && item.balance > 0.005 ? (
+                        formatMoney(item.balance, item.currency)
+                      ) : (
+                        <span className="is-muted">—</span>
+                      )}
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {documents.map((doc) => {
-                    const status = documentStatus(doc);
-                    const outstanding = doc.invoice ? invoiceOutstanding(doc.invoice) : 0;
-                    const canPay = doc.type === "INVOICE" && outstanding > 0.005;
-                    const pdfUrl = `/api/v2/crm/documents/${doc.id}/pdf`;
-
-                    return (
-                      <tr key={doc.id}>
-                        <td>
-                          <Link className="ref" href={documentHref(doc)}>
-                            {documentNumber(doc)}
-                          </Link>
-                          {doc.version > 1 ? (
-                            <span className="muted" style={{ marginLeft: 6, fontSize: 12 }}>
-                              v{doc.version}
-                            </span>
-                          ) : null}
-                        </td>
-                        <td className="muted">{DOCUMENT_KIND_LABELS[doc.type]}</td>
-                        <td className="muted">
-                          <ClientDate value={doc.createdAt} mode="date" />
-                        </td>
-                        <td className="wrap">
-                          <span className="cell-lead">
-                            {canPay ? (
-                              <span className="muted">
-                                {formatMoney(outstanding, doc.currency)} outstanding
-                              </span>
-                            ) : doc.type === "QUOTATION" && doc.quotation ? (
-                              <span className="muted">
-                                {doc.quotation.validUntil ? (
-                                  <>
-                                    Valid until <ClientDate value={doc.quotation.validUntil} mode="date" />
-                                  </>
-                                ) : (
-                                  "Sales quotation"
-                                )}
-                              </span>
-                            ) : doc.type === "INVOICE" && doc.invoice ? (
-                              <span className="muted">
-                                {doc.invoice.dueDate ? (
-                                  <>
-                                    Due <ClientDate value={doc.invoice.dueDate} mode="date" />
-                                  </>
-                                ) : (
-                                  "Sales invoice"
-                                )}
-                              </span>
-                            ) : doc.type === "RECEIPT" && doc.receipt ? (
-                              <span className="muted">{doc.receipt.method}</span>
-                            ) : (
-                              <span className="muted">—</span>
-                            )}
-                            {doc.revisionNote ? (
-                              <span className="muted"> · {doc.revisionNote}</span>
-                            ) : null}
-                          </span>
-                          <ApprovalFeedback approval={doc.approval} />
-                        </td>
-                        <td>
-                          <Pill tone={toPillTone(status.status)}>{status.label}</Pill>
-                        </td>
-                        <td className="num">{formatMoney(doc.amount, doc.currency)}</td>
-                        <td className="num">
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, justifyContent: "flex-end" }}>
-                            <ButtonLink
-                              variant="quiet"
-                              size="sm"
-                              iconOnly
-                              icon="docs"
-                              href={pdfUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label={`View PDF for ${documentNumber(doc)}`}
-                              title="View PDF"
-                            />
-                            <ButtonLink
-                              variant="quiet"
-                              size="sm"
-                              iconOnly
-                              icon="export"
-                              href={`${pdfUrl}?download=1`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label={`Download PDF for ${documentNumber(doc)}`}
-                              title="Download PDF"
-                            />
-                            <MenuButton
-                              variant="quiet"
-                              size="sm"
-                              iconOnly
-                              icon="more"
-                              iconEnd={undefined}
-                              align="end"
-                              label={`Actions for ${documentNumber(doc)}`}
-                              aria-label={`Actions for ${documentNumber(doc)}`}
-                              items={actions.menuEntriesFor(doc)}
-                            />
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
           </div>
-        ) : null}
-
-        {/* Supplier Bills, Orders & Payments when this profile also supplies us */}
-        {supplierItems.length > 0 ? (
-          <div className="kpanel">
-            <div className="kpanel-h">
-              <h2>Supplier bills, orders &amp; payments</h2>
-              <span className="muted" style={{ fontSize: 13 }}>
-                {supplierItems.length}
-              </span>
-            </div>
-            <div style={{ overflowX: "auto" }}>
-              <table className="table" aria-label="Supplier bills, orders and payments">
-                <colgroup>
-                  <col style={{ width: 136 }} />
-                  <col style={{ width: 130 }} />
-                  <col style={{ width: 110 }} />
-                  <col />
-                  <col style={{ width: 120 }} />
-                  <col style={{ width: 130 }} />
-                  <col style={{ width: 130 }} />
-                </colgroup>
-                <thead>
-                  <tr>
-                    <th>Document</th>
-                    <th>Kind</th>
-                    <th>Date</th>
-                    <th>Details</th>
-                    <th>State</th>
-                    <th className="num">Amount</th>
-                    <th className="num">Balance</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {supplierItems.map((item) => (
-                    <tr key={`${item.kind}-${item.id}`}>
-                      <td>
-                        <Link className="ref" href={item.href}>
-                          {item.number}
-                        </Link>
-                      </td>
-                      <td className="muted">
-                        {item.kind === "BILL"
-                          ? "Bill"
-                          : item.kind === "PURCHASE_ORDER"
-                            ? "Purchase order"
-                            : "Supplier payment"}
-                      </td>
-                      <td className="muted">
-                        <ClientDate value={item.date} mode="date" />
-                      </td>
-                      <td className="muted truncate">{item.detail ?? "—"}</td>
-                      <td>
-                        <Pill tone={SUPPLIER_TONE[item.status] ?? "plain"}>{item.status}</Pill>
-                      </td>
-                      <td className="num">{formatMoney(item.amount, item.currency)}</td>
-                      <td className="num">
-                        {item.balance !== null && item.balance > 0.005 ? (
-                          formatMoney(item.balance, item.currency)
-                        ) : (
-                          <span className="muted">—</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        ) : null}
-      </div>
+        </>
+      ) : null}
 
       {actions.surfaces}
     </Kit>

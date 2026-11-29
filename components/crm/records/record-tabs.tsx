@@ -10,11 +10,9 @@ import {
 } from "@/components/crm/collaboration/conversation-composer";
 import { SubSections } from "@/components/records/sub-sections";
 import { RecordStory, type StoryEvent } from "./record-story";
-import { MentionsTab } from "./mentions-tab";
 import { AutomationTab } from "./automation-tab";
-import { FieldHistoryTab } from "./field-history-tab";
 import { FilesTab } from "./files-tab";
-import { RecordHistoryTab } from "./record-history-tab";
+import { RecordHistory } from "./record-history";
 import type { FileOwnerKind } from "@/lib/crm/record-files";
 import type { CollabEntity } from "@/lib/crm/collaboration";
 import { fetchCrmComments, type CrmTaskRecordRef } from "@/lib/crm/crm-v2";
@@ -40,7 +38,7 @@ export type RecordKind = "lead" | "deal" | "company" | "person" | "site";
 export type RecordRef = { kind: RecordKind; id: string };
 
 /** The collaboration layer's name for the same record. */
-const COLLAB: Record<RecordKind, CollabEntity> = {
+export const COLLAB: Record<RecordKind, CollabEntity> = {
   lead: "LEAD",
   deal: "DEAL",
   company: "COMPANY",
@@ -100,12 +98,16 @@ export function useRecordComments(ref: RecordRef) {
 
   return useMemo(
     () =>
-      (data ?? []).map((comment) => ({
-        id: comment.id,
-        body: comment.body,
-        createdAt: comment.createdAt,
-        author: { id: comment.createdBy.id, name: comment.createdBy.name },
-      })),
+      (data ?? [])
+        // A comment about one item in the feed belongs to that item's thread,
+        // not to the feed as a post of its own.
+        .filter((comment) => !comment.anchorType)
+        .map((comment) => ({
+          id: comment.id,
+          body: comment.body,
+          createdAt: comment.createdAt,
+          author: { id: comment.createdBy.id, name: comment.createdBy.name },
+        })),
     [data],
   );
 }
@@ -173,45 +175,26 @@ export function tasksTab({
  */
 export function historyTab({
   ref,
-  entity,
   activities,
+  fieldHistoryEntity,
 }: {
   ref: RecordRef;
-  /** The field-history layer's name for this record. */
-  entity: string;
-  /** Omitted where the record has no activity feed of its own — a site. */
-  activities?: Parameters<typeof RecordHistoryTab>[0]["activities"];
+  /** The record's activity log, where its stage moves and field changes are kept. */
+  activities?: Parameters<typeof RecordHistory>[0]["activities"];
+  /** For a record with no activity log: the field-history layer's name for it. */
+  fieldHistoryEntity?: string;
 }): RecordTab {
   return {
     value: "history",
     label: "History",
     icon: History,
+    titled: true,
     content: (
-      <SubSections
-        label="History"
-        sections={[
-          ...(activities
-            ? [
-                {
-                  value: "activity",
-                  label: "Activity",
-                  content: <RecordHistoryTab activities={activities} />,
-                },
-              ]
-            : []),
-          {
-            value: "changes",
-            label: "Field changes",
-            content: <FieldHistoryTab entity={entity} recordId={ref.id} />,
-          },
-          {
-            // The other half of a link: a reference to this site in a note on
-            // a deal is exactly the connection that was invisible before.
-            value: "mentions",
-            label: "Mentions",
-            content: <MentionsTab recordId={ref.id} />,
-          },
-        ]}
+      <RecordHistory
+        recordId={ref.id}
+        activities={activities}
+        fieldHistoryEntity={fieldHistoryEntity}
+        exportName={`${ref.kind}-history`}
       />
     ),
   };

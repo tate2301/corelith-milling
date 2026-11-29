@@ -92,6 +92,7 @@ export function activityEvents(activities: ActivityLike[]): StoryEvent[] {
     if (written) {
       return {
         id: activity.id,
+        item: { type: "ACTIVITY", id: activity.id },
         kind: ACTIVITY_KIND[activity.type] ?? "system",
         // "Call · No answer": how it went is part of what happened.
         title: outcome ? `${written} · ${CONTACT_OUTCOME_LABELS[outcome]}` : written,
@@ -105,6 +106,7 @@ export function activityEvents(activities: ActivityLike[]): StoryEvent[] {
     // written by the system, with nothing to render.
     return {
       id: activity.id,
+      item: { type: "ACTIVITY", id: activity.id },
       kind: ACTIVITY_KIND[activity.type] ?? "system",
       title: activity.subject,
       body,
@@ -125,6 +127,7 @@ export function taskEvents(tasks: TaskLike[]): StoryEvent[] {
     if (task.createdAt) {
       events.push({
         id: `${task.id}-created`,
+        item: { type: "TASK", id: `${task.id}-created` },
         kind: "task",
         title: `Task created — ${task.title}`,
         body: task.notes ?? null,
@@ -135,6 +138,7 @@ export function taskEvents(tasks: TaskLike[]): StoryEvent[] {
     if (task.completedAt) {
       events.push({
         id: `${task.id}-done`,
+        item: { type: "TASK", id: `${task.id}-done` },
         kind: "task",
         title: `Task completed — ${task.title}`,
         occurredAt: task.completedAt,
@@ -149,6 +153,7 @@ export function visitEvents(visits: VisitLike[]): StoryEvent[] {
     const photoCount = visit._count?.visitPhotos ?? 0;
     return {
       id: visit.id,
+      item: { type: "VISIT", id: visit.id },
       kind: "visit" as const,
       title:
         visit.status === "COMPLETED"
@@ -170,6 +175,7 @@ export function visitEvents(visits: VisitLike[]): StoryEvent[] {
 export function documentEvents(documents: DocumentLike[]): StoryEvent[] {
   return documents.map((document) => ({
     id: document.id,
+    item: { type: "DOCUMENT", id: document.id },
     kind: document.type === "RECEIPT" ? ("payment" as const) : ("document" as const),
     title: `${document.type.charAt(0)}${document.type.slice(1).toLowerCase()} raised${
       document.version && document.version > 1 ? ` (v${document.version})` : ""
@@ -189,6 +195,7 @@ export function documentEvents(documents: DocumentLike[]): StoryEvent[] {
 export function commentEvents(comments: CommentLike[]): StoryEvent[] {
   return comments.map((comment) => ({
     id: comment.id,
+    item: { type: "COMMENT", id: comment.id },
     kind: "comment" as const,
     // The body carries any @mentions as written; the renderer resolves them.
     // The kind, not a sentence: the feed's header line already prints the
@@ -225,6 +232,7 @@ export function buildStory(sources: {
   if (sources.createdAt) {
     events.push({
       id: "record-created",
+      item: { type: "RECORD", id: "record-created" },
       kind: "system",
       title: sources.createdLabel ?? "Record created",
       occurredAt: sources.createdAt,

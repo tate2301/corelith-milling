@@ -2947,3 +2947,1212 @@ a.crm-bk-share:hover {
     bottom: calc(56px + 16px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* ── The record feed ────────────────────────────────────────────────────
+   One rail down the left at 11px, each item's mark sitting on it: an
+   outlined disc in the kind's hue for something that happened, the author's
+   face for something somebody wrote. Day headings stay under the tabs as the
+   feed scrolls past them. */
+.rec-feed {
+  position: relative;
+}
+
+.rec-feed::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: 0;
+  left: 11px;
+  width: 1px;
+  background: var(--color-line);
+}
+
+.rec-fsec {
+  position: sticky;
+  top: 40px;
+  z-index: 4;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 16px 0 8px 24px;
+  padding: 6px 0 6px 10px;
+  background: var(--color-surface);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.rec-story-day:first-child .rec-fsec {
+  margin-top: 0;
+}
+
+.rec-fsec span {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-ink-3);
+}
+
+.rec-fi {
+  position: relative;
+  padding-left: 34px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  transition: background-color var(--dur-base) ease;
+}
+
+.rec-fi.is-post {
+  margin-bottom: 16px;
+}
+
+/* The item whose thread is open in the Details panel. */
+.rec-fi.is-side > .rec-fcard,
+.rec-fi.is-side.is-event {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-action) 30%, transparent);
+}
+
+.rec-fi.is-side.is-event {
+  background: color-mix(in srgb, var(--color-action) 5%, transparent);
+}
+
+.rec-badge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--color-line);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--accent-fg, var(--color-ink-3));
+}
+
+.rec-badge svg {
+  width: 12px;
+  height: 12px;
+}
+
+.rec-badge.is-dash {
+  border-style: dashed;
+  color: var(--color-ink-3);
+}
+
+.rec-badge.is-face {
+  border: 0;
+  background: none;
+  box-shadow: 0 0 0 3px var(--color-surface);
+}
+
+.rec-fface {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 999px;
+  background: var(--color-ground);
+  color: var(--color-ink-2);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.rec-ev-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 22px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--color-ink-2);
+}
+
+.rec-ev-text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.rec-ev-text b {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.rec-ev-title {
+  color: var(--color-ink);
+}
+
+.rec-ev-text.is-quiet .rec-ev-title {
+  color: var(--color-ink-2);
+}
+
+.rec-ev-meta {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--color-ink);
+}
+
+.rec-ev-body {
+  margin-top: 2px;
+  font-size: 13.5px;
+  color: var(--color-ink-3);
+}
+
+.rec-ev-side {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.rec-ev-side time,
+.rec-fc-h time,
+.rec-cm-h time {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-ink-3);
+}
+
+/* React and comment on a line appear when the line is hovered or focused. */
+.rec-ev-tools {
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transform: translateX(6px);
+  transition:
+    opacity var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-snap);
+}
+
+.rec-fi:hover > .rec-ev-row .rec-ev-tools,
+.rec-fi:focus-within > .rec-ev-row .rec-ev-tools {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: none) {
+  .rec-ev-tools {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rec-fcard {
+  padding: 12px 16px 0;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.rec-fc-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 13.5px;
+  color: var(--color-ink-3);
+}
+
+.rec-fc-h b {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.rec-fc-h time {
+  margin-left: auto;
+}
+
+.rec-fc-b {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--color-ink);
+}
+
+.rec-fc-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--color-ink-3);
+}
+
+/* Reactions, the smile, and the thread's count. */
+.rec-ffoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.rec-fi.is-event:not(.has-social) > .rec-ffoot {
+  display: none;
+}
+
+.rec-fcard .rec-ffoot {
+  min-height: 40px;
+  margin: 12px -16px 0;
+  padding: 8px 12px;
+  border-top: 1px solid var(--color-line-soft, var(--color-line));
+}
+
+.rec-fcard .rec-cb {
+  margin-left: auto;
+}
+
+.rec-gh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--color-ink-3);
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast) var(--ease-snap),
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+
+.rec-gh:hover {
+  background: var(--color-hover);
+  color: var(--color-ink);
+}
+
+.rec-gh:active {
+  transform: scale(0.93);
+}
+
+.rec-gh svg {
+  width: 15px;
+  height: 15px;
+}
+
+.rec-gh.is-on {
+  color: var(--accent-fg);
+}
+
+.rec-rxc {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-surface);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-ink-2);
+  cursor: pointer;
+  animation: rec-pop var(--dur-base) var(--ease-spring);
+  transition:
+    transform var(--dur-fast) var(--ease-snap),
+    background-color var(--dur-fast) ease;
+}
+
+.rec-rxc svg {
+  width: 14px;
+  height: 14px;
+  color: var(--accent-fg);
+}
+
+.rec-rxc:hover {
+  background: var(--color-hover);
+}
+
+.rec-rxc:active {
+  transform: scale(0.92);
+}
+
+.rec-rxc.is-mine {
+  border-color: var(--color-ink-3);
+  background: var(--color-ground);
+  color: var(--color-ink);
+}
+
+@keyframes rec-pop {
+  from {
+    transform: scale(0.7);
+  }
+}
+
+.rec-rxp {
+  display: flex;
+  gap: 2px;
+}
+
+.rec-rxp button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--accent-fg);
+  cursor: pointer;
+  transition:
+    transform var(--dur-base) var(--ease-spring),
+    background-color var(--dur-fast) ease;
+}
+
+.rec-rxp button:hover {
+  background: var(--color-hover);
+  transform: translateY(-3px) scale(1.15);
+}
+
+.rec-rxp button:active {
+  transform: scale(0.9);
+}
+
+.rec-rxp svg {
+  width: 20px;
+  height: 20px;
+}
+
+.rec-fstack {
+  display: inline-flex;
+}
+
+.rec-fstack .rec-fface {
+  box-shadow: 0 0 0 1.5px var(--color-surface);
+}
+
+.rec-fstack .rec-fface + .rec-fface {
+  margin-left: -5px;
+}
+
+/* A thread, open under its item: a grid row growing from nothing. */
+.rec-thr {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--dur-base) var(--ease-out);
+}
+
+.rec-thr.is-open {
+  grid-template-rows: 1fr;
+}
+
+.rec-thr:not(.is-open) {
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--dur-base) var(--ease-out),
+    visibility 0s linear var(--dur-base);
+}
+
+.rec-thr > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.rec-thr-box {
+  margin-top: 8px;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.rec-thr-h {
+  display: flex;
+  align-items: center;
+  padding: 6px 8px 6px 12px;
+  border-bottom: 1px solid var(--color-line-soft, var(--color-line));
+  font-size: 13px;
+}
+
+.rec-cm-list {
+  padding: 12px 12px 0;
+}
+
+.rec-cm {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.rec-cm-enter {
+  animation: crm-bk-section-in var(--dur-base) var(--ease-out);
+}
+
+.rec-cm-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.rec-cm-h {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.rec-cm-h b {
+  font-weight: 600;
+}
+
+.rec-cm-h time {
+  margin-left: auto;
+  font-size: 11.5px;
+}
+
+.rec-cm-b {
+  margin: 1px 0 2px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.rec-cm-a {
+  display: flex;
+  gap: 4px;
+}
+
+.rec-cm-a .rec-gh {
+  height: 24px;
+  padding: 0 6px;
+  font-size: 12px;
+}
+
+.rec-cm-rep {
+  margin-top: 8px;
+  padding-left: 12px;
+  border-left: 1px solid var(--color-line);
+}
+
+.rec-cm-rep .rec-cm {
+  margin-bottom: 8px;
+}
+
+.rec-cm-new {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rec-cm-box {
+  padding: 8px 12px;
+  border-top: 1px solid var(--color-line);
+  background: var(--color-ground);
+}
+
+.rec-cm-list:empty + .rec-cm-box,
+.rec-thr-h + .rec-cm-box {
+  border-top: 0;
+}
+
+.rec-inp {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: var(--color-surface);
+  font-size: 14px;
+  color: var(--color-ink);
+  outline: none;
+  transition:
+    border-color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease;
+}
+
+.rec-inp:focus {
+  border-color: color-mix(in srgb, var(--color-action) 55%, var(--color-line));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-action) 14%, transparent);
+}
+
+.rec-send {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-ink-2);
+  cursor: pointer;
+}
+
+.rec-send:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.rec-send svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* "View N changes": the run opens in place. */
+.rec-fold-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  font-size: 14px;
+  color: var(--color-ink-2);
+  cursor: pointer;
+}
+
+.rec-fold-btn:hover {
+  background: var(--color-hover);
+}
+
+.rec-chg {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--dur-base) var(--ease-out);
+}
+
+.rec-chg.is-open {
+  grid-template-rows: 1fr;
+}
+
+.rec-chg > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.rec-chg-in {
+  padding-top: 8px;
+  margin-left: -34px;
+}
+
+/* A thread, moved into the Details panel. */
+.rec-tp-src {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--color-line);
+  font-size: 14px;
+}
+
+.rec-tp-src .rec-badge {
+  position: static;
+  flex: none;
+}
+
+.rec-tp-box {
+  margin: 0 16px 16px;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+}
+
+/* The panel's two faces — details, or a thread — arrive from the side they
+   lead to. */
+.rec-pview {
+  animation: rec-pview-in var(--dur-base) var(--ease-out);
+}
+
+@keyframes rec-pview-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+/* ── A record section: heading, then its table ─────────────────────────
+   Tables are not boxed: they run the width of the section with a rule under
+   the header and one under each row, the way every list in the app does. */
+.rec-pgh {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.rec-pgh.is-sub {
+  margin-top: 40px;
+  margin-bottom: 12px;
+}
+
+.rec-pgh-t {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+}
+
+.rec-pgh.is-sub .rec-pgh-t {
+  font-size: 15px;
+}
+
+.rec-pgh-a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.rec-chip {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--color-ground);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--color-ink-3);
+}
+
+.rec-tt {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.rec-tt thead th {
+  height: 36px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--color-ink-3);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.rec-tt td {
+  height: 52px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--color-line);
+  vertical-align: middle;
+  color: var(--color-ink);
+}
+
+.rec-tt tbody tr {
+  transition: background-color var(--dur-fast) ease;
+}
+
+.rec-tt tbody tr:not(.rec-tt-g):not(.rec-tt-x):hover {
+  background: var(--color-hover);
+}
+
+.rec-tt .is-num,
+.rec-tt th.is-num {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.rec-tt .is-mono {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--color-ink-2);
+}
+
+.rec-tt .is-muted {
+  color: var(--color-ink-3);
+}
+
+.rec-tt .is-total td {
+  background: var(--color-ground);
+  font-weight: 600;
+}
+
+.rec-tt .is-warn {
+  color: var(--color-warn);
+}
+
+.rec-tt-g th {
+  height: 34px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-ground);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-ink);
+  text-align: left;
+}
+
+.rec-tt-g .rec-chip {
+  margin-left: 8px;
+  background: var(--color-surface);
+}
+
+/* The row's own verbs, at its end: quiet until the row is pointed at. */
+.rec-tt-acts {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.rec-tt-acts > span {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.rec-ic-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--color-ink-3);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+
+.rec-ic-btn:hover {
+  background: var(--color-hover);
+  color: var(--color-ink);
+}
+
+.rec-ic-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* A thing in a cell: its mark, its name, and a line under it. */
+.rec-cellid {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.rec-cellid > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--color-ink-3);
+}
+
+.rec-cellid-t {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rec-cellid-t a,
+.rec-lk {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-faint);
+  text-underline-offset: 3px;
+}
+
+.rec-cellid-t a:hover,
+.rec-lk:hover {
+  text-decoration-color: var(--color-ink);
+}
+
+.rec-cellid-t .sub {
+  font-size: 12.5px;
+  color: var(--color-ink-3);
+}
+
+.rec-cellid-t b {
+  font-weight: 600;
+}
+
+/* A row that opens to show what happened to it. */
+.rec-tt-xbtn {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--color-ink-3);
+  cursor: pointer;
+}
+
+.rec-tt-xbtn:hover {
+  background: var(--color-hover);
+}
+
+.rec-tt-xbtn svg {
+  width: 14px;
+  height: 14px;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.rec-tt-xbtn[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
+.rec-tt-x td {
+  height: auto;
+  padding: 0;
+  border-bottom: 0;
+}
+
+.rec-tt-x .rec-chg > div > div {
+  padding: 4px 8px 12px 48px;
+}
+
+.rec-tt-x.is-open td {
+  border-bottom: 1px solid var(--color-line);
+}
+
+.rec-hch {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rec-hch li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  font-size: 13px;
+  color: var(--color-ink-2);
+}
+
+.rec-hch li b {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.rec-hch li time {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-ink-3);
+}
+
+/* Nothing here yet. */
+.rec-es {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 56px 16px;
+  text-align: center;
+  color: var(--color-ink-2);
+}
+
+.rec-es-i {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  color: var(--color-ink-3);
+}
+
+.rec-es-i svg {
+  width: 20px;
+  height: 20px;
+}
+
+.rec-es b {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+@media (max-width: 760px) {
+  .rec-tt .is-wide {
+    display: none;
+  }
+}
+
+/* A section that takes a dropped file says so while one is over it. */
+.rec-fz {
+  border-radius: 12px;
+  transition:
+    box-shadow var(--dur-fast) ease,
+    background-color var(--dur-fast) ease;
+}
+
+.rec-fz.is-drag {
+  background: color-mix(in srgb, var(--color-action) 5%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-action) 40%, transparent);
+}
+
+.rec-row-in {
+  animation: crm-bk-section-in var(--dur-base) var(--ease-out);
+}
+
+/* A task's checkbox in its table row, and a done task's line struck. */
+.rec-check-cell {
+  width: auto;
+  min-height: 28px;
+  margin: 0;
+  padding: 0 4px;
+}
+
+.rec-task-t {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--color-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.rec-task-t:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rec-task-done .rec-task-t {
+  color: var(--color-ink-3);
+  text-decoration: line-through;
+}
+
+/* History: each day's rows under its heading, changes struck through on the
+   way to their new value. */
+.rec-hist .rec-fsec {
+  margin-left: 0;
+  padding-left: 0;
+}
+
+.rec-chl {
+  margin: 0;
+  padding: 0 8px 12px 48px;
+  list-style: none;
+}
+
+.rec-chl li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  font-size: 13px;
+  color: var(--color-ink-2);
+}
+
+.rec-chl li > b:first-child {
+  flex: none;
+  width: 120px;
+  font-weight: 500;
+  color: var(--color-ink-3);
+}
+
+.rec-chl li b {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.rec-chl .from {
+  color: var(--color-ink-3);
+  text-decoration: line-through;
+  text-decoration-color: var(--color-faint);
+}
+
+.rec-chl svg {
+  width: 12px;
+  height: 12px;
+  color: var(--color-ink-3);
+}
+
+/* Tables moving onto the section style still name their cells the old way. */
+.rec-tt .num,
+.rec-tt th.num {
+  text-align: right;
+}
+
+.rec-tt td.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.rec-tt .muted {
+  color: var(--color-ink-3);
+}
+
+.rec-pgh.is-sub.mt-0 {
+  margin-top: 0;
+}
+
+/* The record's figures: a quiet mark, the figure with its cents in a
+   lighter ink, a line under it, and a drawing at the foot. */
+.rec-has-panel .crm-bk-kt {
+  padding: 12px 24px 14px;
+}
+
+.rec-has-panel .crm-bk-kt-v {
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.rec-cts {
+  color: var(--color-ink-3);
+}
+
+.crm-bk-kt-v.warn .rec-cts {
+  color: inherit;
+  opacity: 0.6;
+}
+
+.rec-has-panel .crm-bk-kt-l .crm-bk-kt-i {
+  color: var(--color-ink-3);
+}
+
+.rec-has-panel .crm-bk-kt:has(.crm-bk-kt-v.warn) .crm-bk-kt-i {
+  color: var(--color-warn);
+}
+
+.rec-sg {
+  display: block;
+  width: 100%;
+  height: 24px;
+  margin-top: 12px;
+}
+
+.rec-sg path.l {
+  fill: none;
+  stroke: var(--color-ink-3);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.rec-sg path.a {
+  fill: var(--color-ground);
+  stroke: none;
+}
+
+.rec-trk {
+  display: flex;
+  align-items: center;
+}
+
+.rec-trk i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--color-ink-3);
+  border-radius: 50%;
+  background: var(--color-surface);
+  transition: background-color var(--dur-base) ease;
+}
+
+.rec-trk i[data-on] {
+  border-color: var(--color-ink-2);
+  background: var(--color-ink-2);
+}
+
+.rec-trk b {
+  flex: 1;
+  height: 1px;
+  background: var(--color-faint);
+}
+
+.rec-mbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.rec-mbar::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-ground);
+}
+
+.rec-mbar i {
+  position: relative;
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-ink);
+  transition: width var(--dur-slow) var(--ease-out);
+}
+
+.rec-vbars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.rec-vbars i {
+  flex: 1;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-faint);
+  transition: height var(--dur-slow) var(--ease-spring);
+}
+
+.rec-vbars i[data-on] {
+  height: 100%;
+  background: var(--color-ink-2);
+}
+
+/* Tab marks in the quiet ink, a shade up on the open one. */
+.rec-has-panel .crm-bk-tab svg {
+  color: var(--color-ink-3);
+  transition: color var(--dur-fast) ease;
+}
+
+.rec-has-panel .crm-bk-tab[data-active] svg {
+  color: var(--color-ink-2);
+}
+
+/* The drawing sits on the foot of its cell, whatever the lines above it. */
+.rec-has-panel .crm-bk-kt > .rec-sg {
+  margin-top: auto;
+}
+
+.rec-has-panel .crm-bk-kt:has(> .rec-sg) .crm-bk-kt-n {
+  margin-bottom: 12px;
+}
+
+/* Faces beside the owner's name, under the title. */
+.crm-bk-ml .rec-faces {
+  vertical-align: middle;
+  margin-right: 6px;
+}
+
+.crm-bk-ml .rec-face {
+  width: 20px;
+  height: 20px;
+  font-size: 9px;
+  border-width: 1.5px;
+}
+
+/* A phone: one figure to a row, so no money figure is cut short. */
+@container (max-width: 480px) {
+  .rec-has-panel .crm-bk-kstrip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rec-has-panel .crm-bk-kt,
+  .rec-has-panel .crm-bk-kt:nth-child(odd) {
+    box-shadow: none;
+  }
+
+  .rec-has-panel .crm-bk-kt + .crm-bk-kt {
+    border-top: 1px solid var(--color-line);
+  }
+
+  .rec-has-panel .crm-bk-kt-v {
+    font-size: 20px;
+  }
+}

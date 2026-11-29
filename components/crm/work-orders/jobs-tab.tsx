@@ -4,7 +4,8 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 
-import { EmptyState, Skeleton } from "@corelithzw/react";
+import { Skeleton } from "@corelithzw/react";
+import { TabEmpty, TabHeading } from "@/components/records/tab-page";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { StatusChip } from "@/components/ui/status-chip";
@@ -114,20 +115,30 @@ export function useJobsTab({
     count: summary?.total ?? jobs.length,
     attention,
     content: (
-      <div className="space-y-3">
+      <div>
+        <TabHeading
+          title="Jobs"
+          count={summary?.total ?? jobs.length}
+          actions={
+            <Button size="sm" variant="primary" onClick={() => setRaiseOpen(true)}>
+              <Plus className="size-4" aria-hidden="true" />
+              New job
+            </Button>
+          }
+        />
         {jobsQuery.isLoading ? (
           <div className="space-y-2" aria-busy="true">
             <Skeleton height={56} />
             <Skeleton height={56} />
           </div>
         ) : jobs.length === 0 ? (
-          <EmptyState
-            title="No work has been raised here"
-            body="A job is one piece of the work — the checklist, the crew, the address and the sign-off."
+          <TabEmpty
+            icon={<Wrench />}
+            title="No jobs"
             action={
-              <Button size="sm" onClick={() => setRaiseOpen(true)}>
+              <Button size="sm" variant="secondary" onClick={() => setRaiseOpen(true)}>
                 <Plus className="size-4" aria-hidden="true" />
-                Raise a job
+                New job
               </Button>
             }
           />
@@ -191,10 +202,6 @@ export function useJobsTab({
               ))}
             </ul>
 
-            <Button variant="outline" size="sm" onClick={() => setRaiseOpen(true)}>
-              <Plus className="size-4" aria-hidden="true" />
-              Raise a job
-            </Button>
           </>
         )}
       </div>

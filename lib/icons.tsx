@@ -117,6 +117,8 @@ import {
   Kanban as PhosphorKanban,
   Key as PhosphorKey,
   Keyboard as PhosphorKeyboard,
+  Heart as PhosphorHeart,
+  Image as PhosphorImage,
   Lifebuoy as PhosphorLifebuoy,
   Lightbulb as PhosphorLightbulb,
   Lightning as PhosphorLightning,
@@ -192,6 +194,7 @@ import {
   Storefront as PhosphorStorefront,
   Sun as PhosphorSun,
   Tag as PhosphorTag,
+  ThumbsUp as PhosphorThumbsUp,
   TextAlignLeft as PhosphorTextAlignLeft,
   TextT as PhosphorTextT,
   Ticket as PhosphorTicket,
@@ -377,6 +380,8 @@ const iconRegistry = {
   Kanban: PhosphorKanban,
   Key: PhosphorKey,
   Keyboard: PhosphorKeyboard,
+  Heart: PhosphorHeart,
+  Image: PhosphorImage,
   Lifebuoy: PhosphorLifebuoy,
   Lightbulb: PhosphorLightbulb,
   Lightning: PhosphorLightning,
@@ -452,6 +457,7 @@ const iconRegistry = {
   Storefront: PhosphorStorefront,
   Sun: PhosphorSun,
   Tag: PhosphorTag,
+  ThumbsUp: PhosphorThumbsUp,
   TextAlignLeft: PhosphorTextAlignLeft,
   TextT: PhosphorTextT,
   Ticket: PhosphorTicket,
@@ -922,6 +928,9 @@ export const X = createPhosphorIcon("X", "X");
 export const XCircle = createPhosphorIcon("XCircle", "XCircle");
 export const XIcon = createPhosphorIcon("X", "XIcon");
 export const Lightbulb = createPhosphorIcon("Lightbulb", "Lightbulb");
+export const Heart = createPhosphorIcon("Heart", "Heart");
+export const ImageFile = createPhosphorIcon("Image", "ImageFile");
+export const ThumbsUp = createPhosphorIcon("ThumbsUp", "ThumbsUp");
 export const Zap = createPhosphorIcon("Lightning", "Zap");
 
 export const Badge = createPhosphorIcon("IdentificationBadge", "Badge");
