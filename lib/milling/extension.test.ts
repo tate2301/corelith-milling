@@ -76,7 +76,7 @@ describe("the milling vertical", () => {
     const production = mill?.items.find((item) => item.label === "Production");
     expect(production?.kids?.map((kid) => kid.label)).toEqual(["Production runs", "Mill batches", "Plan", "Shifts", "Packing", "Downtime", "Generator log"]);
     const despatch = mill?.items.find((item) => item.label === "Despatch");
-    expect(despatch?.kids?.map((kid) => kid.label)).toEqual(["Trips", "My trip", "Gate", "Awaiting close", "Shortfalls and returns", "Distance and fuel", "Routes", "Orders", "Sellers", "Seller trips"]);
+    expect(despatch?.kids?.map((kid) => kid.label)).toEqual(["My buyers", "Sales desk", "Trips", "My trip", "Gate", "Awaiting close", "Shortfalls and returns", "Distance and fuel", "Routes", "Orders", "Sellers", "Seller trips"]);
 
     // The mill comes first, then the shared modules under the canvas's names.
     const named = groups.filter((group) => group.id !== "top").map((group) => group.label);

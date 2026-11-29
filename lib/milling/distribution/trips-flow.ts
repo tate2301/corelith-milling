@@ -134,7 +134,7 @@ export function requiredBags(trip: { deliveries: Array<{ status: string; lines: 
 /** The manager plans a trip: the truck, its driver, the sales rep, the route and the dispatch date. */
 export async function planTrip(
   db: Db,
-  args: { actor: OrderActor; vehicleId: string; driverId: string; salesRepId: string; routeId?: string | null; dispatchDate: string; storeLocationId?: string | null; notes?: string | null },
+  args: { actor: OrderActor; vehicleId: string; driverId?: string | null; salesRepId?: string | null; routeId?: string | null; dispatchDate: string; storeLocationId?: string | null; notes?: string | null },
 ) {
   const { actor } = args;
   need(actor, "delivery.manage", "Only the manager plans trips.");
@@ -143,8 +143,10 @@ export async function planTrip(
   return db.$transaction(async (tx) => {
     const vehicle = await tx.equipment.findFirst({ where: { id: args.vehicleId, site: { companyId: actor.companyId }, category: "VEHICLE", isActive: true }, select: { id: true, equipmentCode: true, name: true, siteId: true } });
     if (!vehicle) throw millRefusal("That is not one of the mill's trucks.");
-    if (!(await inGroup(tx, actor.companyId, args.driverId, "DRIVER"))) throw millRefusal("Choose someone in the Driver group.");
-    if (!(await inGroup(tx, actor.companyId, args.salesRepId, "SALES_REP"))) throw millRefusal("Choose someone in the Sales rep group.");
+    // The driver and the rep are independent, and either may go alone: a rep who drives, or a driver delivering with no rep.
+    if (!args.driverId && !args.salesRepId) throw millRefusal("Name the driver, the sales rep, or both.");
+    if (args.driverId && !(await inGroup(tx, actor.companyId, args.driverId, "DRIVER"))) throw millRefusal("Choose someone in the Driver group.");
+    if (args.salesRepId && !(await inGroup(tx, actor.companyId, args.salesRepId, "SALES_REP"))) throw millRefusal("Choose someone in the Sales rep group.");
     if (args.routeId && !(await tx.customerRoute.findFirst({ where: { id: args.routeId, companyId: actor.companyId }, select: { id: true } }))) throw millRefusal("That route is not in this workspace.");
     const store = args.storeLocationId
       ? await tx.stockLocation.findFirst({ where: { id: args.storeLocationId, siteId: vehicle.siteId, isActive: true }, select: { id: true } })
@@ -158,8 +160,8 @@ export async function planTrip(
         companyId: actor.companyId,
         code,
         vehicleId: vehicle.id,
-        driverId: args.driverId,
-        salesRepId: args.salesRepId,
+        driverId: args.driverId ?? null,
+        salesRepId: args.salesRepId ?? null,
         routeId: args.routeId ?? null,
         dispatchDate,
         storeLocationId: store.id,
@@ -168,7 +170,7 @@ export async function planTrip(
         createdById: actor.userId,
       },
     });
-    await tripAudit(tx, actor.companyId, actor.userId, trip.id, "planned", { code, vehicle: vehicle.equipmentCode, driverId: args.driverId, salesRepId: args.salesRepId, routeId: args.routeId ?? null, dispatchDate: args.dispatchDate });
+    await tripAudit(tx, actor.companyId, actor.userId, trip.id, "planned", { code, vehicle: vehicle.equipmentCode, driverId: args.driverId ?? null, salesRepId: args.salesRepId ?? null, routeId: args.routeId ?? null, dispatchDate: args.dispatchDate });
     return trip;
   });
 }
@@ -188,10 +190,14 @@ async function linesLeft(tx: Tx, order: { id: string; lines: Array<{ id: string;
   });
 }
 
-/** The accountant assigns an Ongoing order to a planned trip: one delivery with all the order's bags left. */
+/**
+ * The accountant or a manager puts an Ongoing order on a planned trip: one
+ * delivery with all the order's bags left. A trip with no driver or no rep yet
+ * takes the order's.
+ */
 export async function assignOrderToTrip(db: Db, args: { actor: OrderActor; tripId: string; orderId: string }) {
   const { actor } = args;
-  need(actor, "order.assign", "Only the accountant assigns orders to trips.");
+  need(actor, "order.assign", "Only the accountant or a manager assigns orders to trips.");
   return db.$transaction(async (tx) => {
     const trip = await tripOrThrow(tx, actor.companyId, args.tripId);
     if (trip.status !== "PLANNED") throw millRefusal(`${trip.code} is ${trip.status.toLowerCase()}; orders go on before it is loaded.`);
@@ -226,6 +232,8 @@ export async function assignOrderToTrip(db: Db, args: { actor: OrderActor; tripI
       },
       include: { lines: true },
     });
+    const people = { ...(!trip.driverId && order.driverId ? { driverId: order.driverId } : {}), ...(!trip.salesRepId && order.salesRepId ? { salesRepId: order.salesRepId } : {}) };
+    if (Object.keys(people).length) await tx.millingDelivery.update({ where: { id: trip.id }, data: people });
     for (const line of delivery.lines) {
       await keepBags(tx, { companyId: actor.companyId, userId: actor.userId, storeId: trip.storeLocationId!, productId: line.productId, bags: line.bags, sourceType: "MillingTripDeliveryLine", sourceId: line.id });
     }
@@ -237,7 +245,7 @@ export async function assignOrderToTrip(db: Db, args: { actor: OrderActor; tripI
 /** Take a delivery off a trip that is not loaded yet: its bags go back to the store. */
 export async function removeTripDelivery(db: Db, args: { actor: OrderActor; tripId: string; deliveryId: string }) {
   const { actor } = args;
-  need(actor, "order.assign", "Only the accountant takes orders off trips.");
+  need(actor, "order.assign", "Only the accountant or a manager takes orders off trips.");
   return db.$transaction(async (tx) => {
     const trip = await tripOrThrow(tx, actor.companyId, args.tripId);
     if (trip.status !== "PLANNED") throw millRefusal(`${trip.code} is ${trip.status.toLowerCase()}; reopen the load first.`);
@@ -403,6 +411,9 @@ function checkReading(value: number, words: string) {
   if (!Number.isFinite(value) || value < 0) throw millRefusal(words);
 }
 
+/** Who drives: the trip's driver, or its rep when it has none. */
+const driverOf = (trip: { driverId: string | null; salesRepId: string | null }) => trip.driverId ?? trip.salesRepId;
+
 /** The trip's driver records fuel and odometer as it leaves; the time is the system's. Security approves it at the gate. */
 export async function recordDriverOut(db: Db, args: { actor: OrderActor; tripId: string; fuelLitres: number; odometer: number }) {
   const { actor } = args;
@@ -410,7 +421,7 @@ export async function recordDriverOut(db: Db, args: { actor: OrderActor; tripId:
   checkReading(args.odometer, "The odometer is kilometres.");
   return db.$transaction(async (tx) => {
     const trip = await tripOrThrow(tx, actor.companyId, args.tripId);
-    if (trip.driverId !== actor.userId) throw millRefusal(`Only ${trip.code}'s driver records its readings.`);
+    if (driverOf(trip) !== actor.userId) throw millRefusal(`Only ${trip.code}'s driver records its readings.`);
     if (trip.status !== "LOADED") throw millRefusal(trip.status === "PLANNED" ? `${trip.code} is not loaded yet.` : `${trip.code} has left.`);
     const updated = await tx.millingDelivery.update({ where: { id: trip.id }, data: { fuelOutLitres: D(args.fuelLitres), odometerOut: D(args.odometer), driverOutAt: new Date() } });
     await tripAudit(tx, actor.companyId, actor.userId, trip.id, "driver-out", { fuelLitres: args.fuelLitres, odometer: args.odometer });
@@ -490,7 +501,7 @@ export async function recordDriverIn(db: Db, args: { actor: OrderActor; tripId: 
   checkReading(args.odometer, "The odometer is kilometres.");
   return db.$transaction(async (tx) => {
     const trip = await tripOrThrow(tx, actor.companyId, args.tripId);
-    if (trip.driverId !== actor.userId) throw millRefusal(`Only ${trip.code}'s driver records its readings.`);
+    if (driverOf(trip) !== actor.userId) throw millRefusal(`Only ${trip.code}'s driver records its readings.`);
     if (trip.status !== "OUT") throw millRefusal(`${trip.code} is not out.`);
     if (trip.odometerOut && D(args.odometer).lt(trip.odometerOut)) throw millRefusal("The odometer back is below the reading out.");
     const updated = await tx.millingDelivery.update({ where: { id: trip.id }, data: { fuelInLitres: D(args.fuelLitres), odometerIn: D(args.odometer), driverInAt: new Date() } });

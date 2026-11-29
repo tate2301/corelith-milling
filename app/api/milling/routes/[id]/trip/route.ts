@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 
 const body = z.object({
   vehicleId: z.string().uuid().nullable().optional(),
-  driverId: z.string().uuid("Choose the driver."),
+  driverId: z.string().uuid().nullable().optional(),
   salesRepId: z.string().uuid().nullable().optional(),
   dispatchDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the dispatch date."),
 });

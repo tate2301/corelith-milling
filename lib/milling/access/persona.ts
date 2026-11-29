@@ -11,7 +11,7 @@ import type { MillAccess, MillGroupCode } from "./groups";
  * holds the rest.
  */
 const PERSONAS: ReadonlyArray<{ group: MillGroupCode; persona: Required<ExtensionPersona> }> = [
-  { group: "MANAGEMENT", persona: { home: "/milling", phone: ["milling.home", "milling.intake", "milling.runs", "milling.quality"] } },
+  { group: "MANAGEMENT", persona: { home: "/milling", phone: ["milling.home", "milling.sales-desk", "milling.deliveries", "milling.runs"] } },
   { group: "SUPERVISOR", persona: { home: "/milling/production", phone: ["milling.runs", "milling.packing", "milling.downtime", "attendance"] } },
   { group: "QUALITY", persona: { home: "/milling/quality", phone: ["milling.quality", "milling.runs", "milling.intake"] } },
   { group: "DISPATCH", persona: { home: "/milling/deliveries", phone: ["milling.deliveries", "milling.trips", "milling.sell", "milling.sellers"] } },
@@ -19,10 +19,10 @@ const PERSONAS: ReadonlyArray<{ group: MillGroupCode; persona: Required<Extensio
   { group: "OPERATOR", persona: { home: "/milling/production/runs", phone: ["milling.production-runs", "milling.runs", "milling.downtime"] } },
   { group: "DRIVER", persona: { home: "/milling/deliveries", phone: ["milling.deliveries"] } },
   { group: "SALES_REP", persona: { home: "/milling/rep/trip", phone: ["milling.my-trip", "milling.orders", "milling.rep", "milling.collections"] } },
-  { group: "ACCOUNTANT", persona: { home: "/milling/close-out", phone: ["milling.close-out", "milling.orders", "milling.shortfalls", "money"] } },
-  { group: "MARKETING", persona: { home: "/milling/orders", phone: ["milling.orders", "milling.collections"] } },
+  { group: "ACCOUNTANT", persona: { home: "/milling/sales-desk", phone: ["milling.sales-desk", "milling.close-out", "bsp-claims", "money"] } },
+  { group: "MARKETING", persona: { home: "/milling/marketing", phone: ["milling.marketing", "milling.orders"] } },
   { group: "SECURITY", persona: { home: "/milling/gate", phone: ["milling.gate"] } },
-  { group: "AUDITOR", persona: { home: "/books", phone: ["money", "milling.reports"] } },
+  { group: "AUDITOR", persona: { home: "/milling/audit", phone: ["milling.audit", "money", "milling.reports"] } },
   { group: "DIRECTOR", persona: { home: "/milling/director", phone: ["milling.director", "milling.reports"] } },
   { group: "ADMIN", persona: { home: "/milling/settings/general", phone: ["milling.home", "milling.settings"] } },
 ];

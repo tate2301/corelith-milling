@@ -21,6 +21,7 @@ import { waitingFor } from "@/lib/milling/reports/home";
 import { MILL_GROUPS } from "@/lib/milling/access/groups";
 import { COST_TREATMENT_WORDS, needsTreatment, type CostTreatment } from "@/lib/milling/books/cost-treatment";
 import { awaitingClose } from "@/lib/milling/distribution/awaiting-close";
+import { auditLog } from "@/lib/milling/audit/log";
 import { TRIP_STATE_WORDS, tripScope, type TripState } from "@/lib/milling/distribution/trips-flow";
 import { ORDER_STATE_WORDS, orderScope, type OrderState } from "@/lib/milling/distribution/customer-orders";
 import { listMillMembers } from "@/lib/milling/access/membership";
@@ -312,6 +313,16 @@ const awaitingCloseList: ReportLoader = {
     );
   },
   options: async (ctx) => ({ rep: distinct((await awaitingClose(prisma, ctx.companyId)).map((row) => row.rep).filter((rep): rep is string => Boolean(rep))) }),
+};
+
+/** The audit log: owner and accounting only. */
+const auditList: ReportLoader = {
+  load: async (ctx) => {
+    const access = await loadMillAccess({ id: ctx.userId, companyId: ctx.companyId, role: ctx.role });
+    if (!access.capabilities.includes("audit.read")) return result([]);
+    return result((await auditLog(prisma, ctx.companyId)).map((row): ReportRow => row));
+  },
+  options: async (ctx) => ({ who: distinct((await auditLog(prisma, ctx.companyId)).map((row) => row.who)) }),
 };
 
 /** Shortfalls and returns (Grandmeal Stage 5): short deliveries, and batches back, damaged or missing. */
@@ -1469,6 +1480,7 @@ export const MILLING_LIST_LOADERS: Record<string, ReportLoader> = {
   "milling-packing-list": packing,
   "milling-production-run-list": productionRuns,
   "milling-awaiting-close": awaitingCloseList,
+  "milling-audit": auditList,
   "milling-shortfalls": shortfallList,
   "milling-gate": gateList,
   "milling-cost-treatment-list": costTreatments,

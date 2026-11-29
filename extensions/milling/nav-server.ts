@@ -1,8 +1,11 @@
 import type { ExtensionNavContext, ExtensionNavServer } from "@/lib/extensions/server-types";
 import { can } from "@/lib/milling/access/groups";
 import { millPersonaFor } from "@/lib/milling/access/persona";
+import { rowsLeftOut } from "@/lib/milling/access/rows";
 import { loadMillAccess } from "@/lib/milling/access/server";
 import { prisma } from "@/lib/prisma";
+
+import { milling } from "./index";
 
 /**
  * The mill's sidebar, server side: counts of things waiting for this person
@@ -35,8 +38,21 @@ async function badges(context: ExtensionNavContext): Promise<Record<string, stri
   return result;
 }
 
-export const MILLING_NAV: ExtensionNavServer = {
+/** Every address the mill puts in the sidebar: its own groups, their rows and kids, and rows added into core's groups. */
+type Row = { href: string; kids?: Array<{ href: string }> };
+const flat = (rows: readonly Row[]): string[] => rows.flatMap((row) => [row.href, ...(row.kids ?? []).map((kid) => kid.href)]);
+export const MILL_ROW_HREFS: string[] = [
+  ...new Set([...flat(milling.nav?.nodes ?? []), ...(milling.nav?.groups ?? []).flatMap((group) => flat(group.nodes)), ...flat(milling.nav?.additions ?? [])]),
+];
+
+/**
+ * The mill's sidebar server, with the rows each person does not work with
+ * (lib/milling/access/rows.ts). Typed apart from `ExtensionNavServer` so the
+ * hook reads the same before and after core learns `hidden`.
+ */
+export const MILLING_NAV: ExtensionNavServer & { hidden: (context: ExtensionNavContext) => Promise<string[]> } = {
   id: "milling",
   badges,
   persona: async (context) => millPersonaFor(context.role, await access(context)),
+  hidden: async (context) => rowsLeftOut(await access(context), MILL_ROW_HREFS),
 };

@@ -19,13 +19,13 @@ export const GET = millRoute(null, async (context, request) => {
 
 const body = z.object({
   vehicleId: z.string().uuid("Choose the truck."),
-  driverId: z.string().uuid("Choose the driver."),
-  salesRepId: z.string().uuid("Choose the sales rep."),
+  driverId: z.string().uuid().nullable().optional(),
+  salesRepId: z.string().uuid().nullable().optional(),
   routeId: z.string().uuid().nullable().optional(),
   dispatchDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the dispatch date."),
   storeLocationId: z.string().uuid().nullable().optional(),
   notes: z.string().max(2000).nullable().optional(),
 });
 
-/** The manager plans a trip. */
+/** The manager plans a trip: a driver, a sales rep, or both. */
 export const POST = millRoute("delivery.manage", async (context, request) => planTrip(prisma, { actor: orderActor(context), ...(await readBody(request, body)) }));

@@ -64,7 +64,8 @@ service that changes the record; screens only show what the service allows.
 | D | Done (corelith-milling#18): the rep's own trip, deliveries with close-short or deliver-later, route sales with the credit block and voucher, new customers with origin, offline queue made once per request id |
 | E | Done (corelith-milling#18): count back, the trip balance, damaged and missing bags settled to driver, rep or write-off, Awaiting close, accounting confirms payment, order and trip close |
 | F | Done (`lib/milling/books/stock-postings.ts`, `returns.ts`): production run through work in progress at bag cost, operating-expense inputs expensed; cost of sales on every sale (delivery, route, office) at the bag's moving average cost; damaged bags written off; missing bags written off or owed back by staff; fuel issued by Stores on the mill's own sheet, by machine (truck to fuel expense, mill and generator to cost of sales); delivery invoices with the voucher as a line discount; bags given back after a sale credited in Books at the price billed, back on hold for QC or written off, their cost reversed. Each posts once through core's posting engine; a failure waits in Books under Needs posting |
-| G | Not started |
+| G | In progress: the audit log (`/milling/audit`, owner and accounting only) over every mill and Books event. Reports to come |
+| Sales desk | Done: marketing's own board (`/milling/marketing`); the sales desk (`/milling/sales-desk`) where the accountant or a manager assigns a rep and an optional driver; a trip with a driver, a rep or both; bags a buyer did not take are sold to another customer on the trip or sent back to the store; each person's sidebar holds only their rows (needs core's `hidden` nav hook, huchu#271) |
 
 ## Configuration, not code
 

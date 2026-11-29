@@ -26,7 +26,7 @@ const stops: ListSpec = {
   ],
   rowHref: "/milling/collections/{customerId}",
   card: { title: "customer", badge: "state", figure: "bags", meta: "{order}", metaMono: ["order"] },
-  empty: { icon: "Truck", title: "No deliveries on this trip", line: "The accountant assigns Ongoing orders on the route; each becomes a stop." },
+  empty: { icon: "Truck", title: "No deliveries on this trip", line: "The accountant or a manager puts Ongoing orders on the route on it; each becomes a stop." },
 };
 
 export const STOPS_LIST: ReportDefinition = {

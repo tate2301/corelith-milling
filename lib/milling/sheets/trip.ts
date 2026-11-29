@@ -22,7 +22,7 @@ const post = (id: string | null, action: string, body: unknown) => ({ method: "P
 const INVALIDATE = [["list"], ["reports"], ["milling"], ["milling-trip"]];
 const at = (values: SheetValues, key: string) => numberOf(values[key]) ?? 0;
 
-/** The accountant assigns an Ongoing order on the trip's route to it, as one delivery. */
+/** The accountant or a manager puts an Ongoing order on the trip's route on it, as one delivery. */
 const assign: SheetKind = {
   title: (_ctx, values) => `Assign an order to ${String(values._code ?? "the trip")}`,
   sub: "All the order's bags left go on as one delivery. They are kept in the store, oldest batch first.",

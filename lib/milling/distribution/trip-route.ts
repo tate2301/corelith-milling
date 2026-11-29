@@ -27,11 +27,20 @@ const D = (value: Prisma.Decimal.Value) => new Prisma.Decimal(value);
 const ZERO = D(0);
 export const ROUTE_PAYMENTS = ["CASH", "ECOCASH", "BANK", "ON_ACCOUNT"] as const;
 export type RoutePayment = (typeof ROUTE_PAYMENTS)[number];
-export const SHORT_ACTIONS = ["CLOSE_SHORT", "DELIVER_LATER"] as const;
+/**
+ * When a buyer takes fewer bags than ordered, the rep says what happens to the
+ * rest: sell them to another customer on this trip, send them back to the
+ * store (counted back in at the end of the trip), or deliver them to this
+ * buyer later. The first two close the order at what was taken.
+ */
+export const SHORT_ACTIONS = ["SELL_ELSEWHERE", "CLOSE_SHORT", "DELIVER_LATER"] as const;
 export type ShortAction = (typeof SHORT_ACTIONS)[number];
 
-function repOf(trip: { code: string; salesRepId: string | null; status: string }, actor: OrderActor) {
-  if (trip.salesRepId !== actor.userId) throw millRefusal(`${trip.code} is another rep's trip.`);
+/** Who works the route: the trip's rep, or its driver when it goes out with no rep. */
+const workerOf = (trip: { driverId: string | null; salesRepId: string | null }) => trip.salesRepId ?? trip.driverId;
+
+function repOf(trip: { code: string; driverId: string | null; salesRepId: string | null; status: string }, actor: OrderActor) {
+  if (workerOf(trip) !== actor.userId) throw millRefusal(`${trip.code} is another rep's trip.`);
   if (trip.status !== "OUT") throw millRefusal(trip.status === "RETURNED" || trip.status === "BALANCED" || trip.status === "CLOSED" ? `${trip.code} is back.` : `${trip.code} has not left yet.`);
 }
 
@@ -99,7 +108,7 @@ export async function deliverOnTrip(
       if (!Number.isInteger(entry.deliveredBags) || entry.deliveredBags < 0 || entry.deliveredBags > line.bags) throw millRefusal(`Between 0 and ${line.bags} bags were handed over.`);
     }
     const short = delivery.lines.some((line) => args.lines.find((row) => row.lineId === line.id)!.deliveredBags < line.bags);
-    if (short && !args.shortAction) throw millRefusal("Fewer bags were taken: close the order short, or deliver the balance later.");
+    if (short && (!args.shortAction || !SHORT_ACTIONS.includes(args.shortAction))) throw millRefusal("Fewer bags were taken: sell the rest to another customer, send them back to the store, or deliver them later.");
 
     let gross = ZERO;
     let discount = ZERO;
@@ -160,7 +169,7 @@ async function settleOrder(tx: Tx, args: { companyId: string; userId: string; or
   if (order.status !== "ONGOING") return;
   const deliveries = await tx.millingTripDelivery.findMany({ where: { orderId: order.id, status: { not: "CANCELLED" } }, include: { lines: true } });
   if (deliveries.some((delivery) => delivery.status === "ASSIGNED")) return;
-  const closedShort = deliveries.some((delivery) => delivery.shortAction === "CLOSE_SHORT");
+  const closedShort = deliveries.some((delivery) => delivery.shortAction === "CLOSE_SHORT" || delivery.shortAction === "SELL_ELSEWHERE");
   const handed = (lineId: string) => deliveries.flatMap((delivery) => delivery.lines).filter((line) => line.orderLineId === lineId).reduce((sum, line) => sum + (line.deliveredBags ?? 0), 0);
   const done = closedShort || order.lines.every((line) => handed(line.id) >= line.bags);
   if (!done) return;
@@ -168,13 +177,24 @@ async function settleOrder(tx: Tx, args: { companyId: string; userId: string; or
   await writePlatformAuditEvent({ companyId: args.companyId, actorId: args.userId, eventType: "milling.customer-order.complete", entityType: "MillingCustomerOrder", entityId: order.id, payload: { from: "ONGOING", to: "COMPLETE", closedShort } }, tx);
 }
 
-/** Spare bags still on the truck, by product: the spares less what route sales took. */
+/**
+ * Bags free to sell on the truck, by product: the spare bags, and what buyers
+ * did not take where the rep chose to sell the rest elsewhere, less what route
+ * sales took. Bags sent back to the store are not here; they come back with
+ * the truck.
+ */
 export async function sparesLeft(db: Db | Tx, tripId: string) {
-  const [spares, sold] = await Promise.all([
+  const [spares, freed, sold] = await Promise.all([
     db.millingTripSpare.findMany({ where: { tripId } }),
+    db.millingTripDeliveryLine.findMany({ where: { delivery: { tripId, status: { not: "CANCELLED" }, shortAction: "SELL_ELSEWHERE" } }, select: { productId: true, bags: true, deliveredBags: true } }),
     db.millingSaleLine.findMany({ where: { sale: { routeTripId: tripId, status: "SOLD" } }, select: { productId: true, bags: true } }),
   ]);
-  return new Map(spares.map((spare) => [spare.productId, spare.bags - sold.filter((line) => line.productId === spare.productId).reduce((sum, line) => sum + line.bags, 0)]));
+  const free = new Map<string, number>();
+  for (const spare of spares) free.set(spare.productId, (free.get(spare.productId) ?? 0) + spare.bags);
+  for (const line of freed) free.set(line.productId, (free.get(line.productId) ?? 0) + line.bags - (line.deliveredBags ?? 0));
+  for (const line of sold) free.set(line.productId, (free.get(line.productId) ?? 0) - line.bags);
+  // A planned spare stays listed at nothing left; freed bags only while some are.
+  return new Map([...free].filter(([productId, bags]) => bags > 0 || spares.some((spare) => spare.productId === productId)));
 }
 
 /** A new customer the rep meets on the route: saved as added by that rep on that trip, and sold to at once. */
@@ -240,7 +260,7 @@ export async function routeSale(
       const product = products.find((entry) => entry.id === line.productId);
       if (!product) throw millRefusal("A line names a product that is not in this workspace.");
       const spare = left.get(product.id) ?? 0;
-      if (line.bags > spare) throw millRefusal(`Only ${spare} spare bags of ${product.name} are left on the truck.`);
+      if (line.bags > spare) throw millRefusal(`Only ${spare} bags of ${product.name} are free to sell on the truck.`);
       if (product.standardPrice.lte(0)) throw millRefusal(`${product.name} has no price.`);
     }
     const code = await nextDailyCode(tx, "millingSale", actor.companyId, "SL");
@@ -297,7 +317,7 @@ export async function routeSale(
  */
 export async function repBoard(db: Db, actor: OrderActor) {
   const trip = await db.millingDelivery.findFirst({
-    where: { companyId: actor.companyId, salesRepId: actor.userId, status: { in: ["OUT", "LOADED"] } },
+    where: { companyId: actor.companyId, status: { in: ["OUT", "LOADED"] }, OR: [{ salesRepId: actor.userId }, { salesRepId: null, driverId: actor.userId }] },
     orderBy: [{ status: "desc" }, { dispatchDate: "desc" }],
     include: { deliveries: { include: { lines: true }, orderBy: { stop: "asc" } }, spares: true },
   });

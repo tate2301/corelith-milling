@@ -10,7 +10,7 @@ import { slotFields, slotItems, type Slot } from "./slots";
 
 /**
  * The order pipeline's sheets (Grandmeal spec, Stage 2): marketing logs an
- * order; the accountant assigns a rep; the rep cancels or applies the
+ * order; the accountant or a manager assigns a rep; the rep cancels or applies the
  * customer's voucher to a line; a rep issues a customer's voucher.
  */
 
@@ -42,7 +42,7 @@ function orderLines(values: SheetValues) {
 /** Log an order (marketing): the customer, existing or new, products in bags or tonnes, and the date wanted. */
 const orderNew: SheetKind = {
   title: "Log an order",
-  sub: "It lands as Pending. The accountant assigns it to a sales rep, who confirms it with the customer.",
+  sub: "It lands as Pending. The accountant or a manager assigns it to a sales rep, who confirms it with the customer.",
   wide: true,
   cur: "US$",
   load: async () => {
@@ -120,22 +120,29 @@ const orderNew: SheetKind = {
   requires: [["ext:milling", "order.log"]],
 };
 
-/** The accountant assigns the ticked orders to a sales rep. */
+/** The accountant or a manager assigns the ticked orders to a sales rep and, if wanted, a driver. */
 const orderAssign: SheetKind = {
   title: (ctx) => (ids(ctx).length === 1 ? "Assign a sales rep" : `Assign ${ids(ctx).length} orders to a rep`),
-  sub: "The rep confirms each order with the customer and takes it through to delivery.",
+  sub: "The rep confirms each order with the customer and takes it through to delivery. A driver is optional: the rep may drive, or the buyer collect.",
   cur: "US$",
   load: async () => {
-    const reps = await fetchJson<{ rows: Array<{ id: string; name: string }> }>("/api/milling/customer-orders/assign-many");
-    return { _rep: reps.rows.map((row) => ({ id: row.id, label: row.name })), rep: "" };
+    const people = await fetchJson<{ rows: Array<{ id: string; name: string }>; drivers: Array<{ id: string; name: string }> }>("/api/milling/customer-orders/assign-many");
+    return { _rep: people.rows.map((row) => ({ id: row.id, label: row.name })), rep: "", _driver: people.drivers.map((row) => ({ id: row.id, label: row.name })), driver: "None" };
   },
-  sections: [{ fields: [{ id: "rep", t: "text", l: "Sales rep", o: (values) => labels(values, "rep"), needed: "Choose the sales rep.", h: (values) => (labels(values, "rep").length ? "" : "Nobody is in the Sales rep group yet: add them in Who does what.") }] }],
+  sections: [
+    {
+      fields: [
+        { id: "rep", t: "text", l: "Sales rep", half: true, o: (values) => labels(values, "rep"), needed: "Choose the sales rep.", h: (values) => (labels(values, "rep").length ? "" : "Nobody is in the Sales rep group yet: add them in Who does what.") },
+        { id: "driver", t: "text", l: "Driver", half: true, opt: true, o: (values) => labels(values, "driver", true) },
+      ],
+    },
+  ],
   note: "",
   primary: "Assign",
   secondary: "Cancel",
   done: (result) => decidedWords(result, "assigned"),
   doneWarn: (result) => someRefused(result),
-  submit: (values, ctx) => ({ method: "POST", url: "/api/milling/customer-orders/assign-many", body: { ids: ids(ctx), salesRepId: idOf(values, "rep") } }),
+  submit: (values, ctx) => ({ method: "POST", url: "/api/milling/customer-orders/assign-many", body: { ids: ids(ctx), salesRepId: idOf(values, "rep"), driverId: idOf(values, "driver") } }),
   invalidate: [["list"], ["milling"]],
   requires: [["ext:milling", "order.assign"]],
 };

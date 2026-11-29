@@ -161,6 +161,8 @@ export const milling: CorelithExtension = {
         icon: "dispatch",
         href: "/milling/deliveries",
         kids: [
+          { id: "milling.marketing", label: "My buyers", icon: "people", href: "/milling/marketing" },
+          { id: "milling.sales-desk", label: "Sales desk", icon: "purchase-order-check", href: "/milling/sales-desk" },
           { id: "milling.deliveries", label: "Trips", icon: "dispatch", href: "/milling/deliveries" },
           { id: "milling.my-trip", label: "My trip", icon: "dispatch", href: "/milling/rep/trip" },
           { id: "milling.gate", label: "Gate", icon: "checks", href: "/milling/gate" },
@@ -189,6 +191,7 @@ export const milling: CorelithExtension = {
           { id: "milling.r-stock", label: "Stock", icon: "chart-bar", href: "/milling/reports/milling-stock" },
           { id: "milling.r-intake", label: "Intake and deductions", icon: "chart-bar", href: "/milling/reports/milling-intake" },
           { id: "milling.trace", label: "Trace", icon: "link", href: "/milling/trace" },
+          { id: "milling.audit", label: "Audit log", icon: "audit-clock", href: "/milling/audit" },
           { id: "milling.r-all", label: "All mill reports", icon: "rows", href: "/milling/reports" },
         ],
       },

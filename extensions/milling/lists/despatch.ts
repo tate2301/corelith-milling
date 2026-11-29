@@ -94,7 +94,7 @@ const routes: ListSpec = {
 
 /**
  * Despatch › Orders (Grandmeal spec, Stage 2): Pending → Ongoing → Complete
- * → Closed, or Cancelled. Marketing logs; the accountant assigns a rep; the
+ * → Closed, or Cancelled. Marketing logs; the accountant or a manager assigns a rep; the
  * rep moves an order to Ongoing, applies the customer's voucher and cancels;
  * accounting closes. A rep sees their orders; marketing what it logged.
  */
@@ -146,7 +146,7 @@ const orders: ListSpec = {
   empty: {
     icon: "ClipboardText",
     title: "No orders yet",
-    line: "Marketing logs the orders it wins. The accountant assigns each to a sales rep, who confirms it with the customer and puts it on a trip.",
+    line: "Marketing logs the orders it wins. The accountant or a manager assigns each to a sales rep, who confirms it with the customer and puts it on a trip.",
     primary: { label: "Log an order", sheet: "mill-order-new", requires: mill("order.log") },
   },
 };

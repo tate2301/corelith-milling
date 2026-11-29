@@ -43,7 +43,8 @@ describe("routes and trips", () => {
 
   it("plans a trip on the route's usual vehicle and counts it as a trip once it leaves", async () => {
     for (const groupCode of ["DRIVER", "SALES_REP"]) await prisma.millingGroupMember.create({ data: { companyId: mill.companyId, userId: mill.userId, groupCode } });
-    await expect(planRouteTrip(prisma, { actor: ownerActor(mill), routeId, driverId: mill.userId, dispatchDate: "2026-11-13" })).rejects.toThrow("no usual rep");
+    // The driver and the rep are each optional, but someone goes with the truck.
+    await expect(planRouteTrip(prisma, { actor: ownerActor(mill), routeId, dispatchDate: "2026-11-13" })).rejects.toThrow("Name the driver, the sales rep, or both");
     const trip = await planRouteTrip(prisma, { actor: ownerActor(mill), routeId, driverId: mill.userId, salesRepId: mill.userId, dispatchDate: "2026-11-13" });
     expect([trip.routeId, trip.vehicleId]).toEqual([routeId, truckId]);
     expect((await listTrips(prisma, mill.companyId)).trips).toHaveLength(0);

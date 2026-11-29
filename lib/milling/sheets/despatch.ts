@@ -10,7 +10,7 @@ const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Harare"
 /** Plan a trip (Grandmeal Stage 3): the manager names the truck, driver, sales rep, route and dispatch date. */
 const tripNew: SheetKind = {
   title: "Plan a trip",
-  sub: "The accountant assigns orders on the route to it; you add spare bags; stores loads it.",
+  sub: "The accountant or a manager puts orders on the route on it; you add spare bags; stores loads it.",
   cur: "US$",
   load: async () => {
     const [lookups, drivers, reps, routes] = await Promise.all([
@@ -36,8 +36,8 @@ const tripNew: SheetKind = {
       _rep: reps.rows.map((user) => ({ id: user.id, label: user.name })),
       _route: routeRows.map((route) => ({ id: route.id, label: `${route.code} · ${route.name}` })),
       truck: _truck[0]?.label ?? "",
-      driver: _truck[0] ? usual(_truck[0].label) : "",
-      rep: "",
+      driver: (_truck[0] ? usual(_truck[0].label) : "") || "None",
+      rep: "None",
       route: "None",
       date: today(),
     };
@@ -53,8 +53,8 @@ const tripNew: SheetKind = {
           needed: "Choose the truck.",
           follow: async (value, values) => ({ driver: ((values._usual as Record<string, string> | undefined) ?? {})[String(value)] || values.driver }),
         },
-        { id: "driver", t: "text", l: "Driver", half: true, o: (values) => labels(values, "driver"), needed: "Choose the driver.", h: (values) => (labels(values, "driver").length ? "" : "Nobody is in the Driver group yet.") },
-        { id: "rep", t: "text", l: "Sales rep", half: true, o: (values) => labels(values, "rep"), needed: "Choose the sales rep.", h: (values) => (labels(values, "rep").length ? "" : "Nobody is in the Sales rep group yet.") },
+        { id: "driver", t: "text", l: "Driver", half: true, opt: true, o: (values) => labels(values, "driver", true), h: "The rep drives when there is none." },
+        { id: "rep", t: "text", l: "Sales rep", half: true, opt: true, o: (values) => labels(values, "rep", true), h: "The driver delivers when there is none." },
         { id: "route", t: "text", l: "Route", half: true, o: (values) => labels(values, "route", true) },
         { id: "date", t: "date", l: "Dispatch date", half: true, earliest: "today", needed: "Choose the dispatch date." },
       ],

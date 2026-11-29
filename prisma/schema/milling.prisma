@@ -721,6 +721,8 @@ model MillingCustomerOrder {
   marketingAgentId String?
   /// The sales rep (core User) the accountant assigned it to.
   salesRepId    String?
+  /// The driver taking it out, when the order is assigned with one. Optional: a rep may drive, or the buyer collect.
+  driverId      String?
   assignedById  String?
   assignedAt    DateTime?
   ongoingAt     DateTime?
@@ -742,6 +744,7 @@ model MillingCustomerOrder {
   @@unique([companyId, code])
   @@index([companyId, status])
   @@index([salesRepId, status])
+  @@index([driverId, status])
   @@index([marketingAgentId])
 }
 

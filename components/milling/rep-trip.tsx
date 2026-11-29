@@ -113,7 +113,7 @@ export function RepTrip() {
                   ))}
                 </div>
               </Panel>
-              <Panel span={5} title="Spare bags" empty={board.spares?.length ? null : "No spare bags on this trip."}>
+              <Panel span={5} title="Bags free to sell" empty={board.spares?.length ? null : "No bags free to sell: spare bags and bags a customer did not take show here."}>
                 <SellForm board={board} onDone={after} />
               </Panel>
             </>
@@ -124,18 +124,25 @@ export function RepTrip() {
   );
 }
 
+const SHORT_HINT: Record<string, string> = {
+  SELL_ELSEWHERE: "The order closes at what they took. The rest go under Bags free to sell, for another customer on this trip.",
+  CLOSE_SHORT: "The order closes at what they took. The rest come back with the truck, and stores counts them into the store.",
+  DELIVER_LATER: "The order stays open for the rest, for this customer on a later trip.",
+};
+
 function StopCard({ stop, tripId, canDeliver, voucher, onDone }: { stop: Stop; tripId: string; canDeliver: boolean; voucher: Voucher | null; onDone: (outcome: Awaited<ReturnType<typeof sendOrQueue>>, what: string) => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [bags, setBags] = useState<Record<string, string>>(Object.fromEntries(stop.lines.map((line) => [line.id, String(line.bags)])));
   const [payment, setPayment] = useState<string>("CASH");
   const [paid, setPaid] = useState("");
-  const [short, setShort] = useState<string>("DELIVER_LATER");
+  const [short, setShort] = useState<string>("SELL_ELSEWHERE");
   const [busy, setBusy] = useState(false);
   const due = stop.lines.reduce((sum, line) => {
     const delivered = whole(bags[line.id] ?? "") ?? 0;
     return sum + line.price * delivered - (line.bags ? (line.discount * delivered) / line.bags : 0);
   }, 0);
   const isShort = stop.lines.some((line) => (whole(bags[line.id] ?? "") ?? 0) < line.bags);
+  const notTaken = stop.lines.reduce((sum, line) => sum + Math.max(0, line.bags - (whole(bags[line.id] ?? "") ?? 0)), 0);
   const done = stop.status !== "ASSIGNED";
   return (
     <div className="rounded-md border p-3">
@@ -155,7 +162,23 @@ function StopCard({ stop, tripId, canDeliver, voucher, onDone }: { stop: Stop; t
               {(props) => <TextInput {...props} mono right inputMode="numeric" value={bags[line.id] ?? ""} onChange={(event) => setBags({ ...bags, [line.id]: event.target.value })} />}
             </Field>
           ))}
-          {isShort ? <Segmented aria-label="Fewer bags" block value={short} onValueChange={setShort} items={[{ value: "DELIVER_LATER", label: "Deliver the balance later" }, { value: "CLOSE_SHORT", label: "Close the order short" }]} /> : null}
+          {isShort ? (
+            <Field label={`${notTaken} ${notTaken === 1 ? "bag" : "bags"} not taken`} hint={SHORT_HINT[short] ?? ""}>
+              {() => (
+                <Segmented
+                  aria-label="Bags not taken"
+                  block
+                  value={short}
+                  onValueChange={setShort}
+                  items={[
+                    { value: "SELL_ELSEWHERE", label: "Sell to another customer" },
+                    { value: "CLOSE_SHORT", label: "Back to the store" },
+                    { value: "DELIVER_LATER", label: "Deliver later" },
+                  ]}
+                />
+              )}
+            </Field>
+          ) : null}
           <Segmented aria-label="Pays" block value={payment} onValueChange={setPayment} items={PAY} />
           {payment !== "ON_ACCOUNT" ? (
             <Field label="Taken" hint={`${usd(due)} due${voucher ? ` · ${voucher.code} ${voucherWords(voucher)} applies on the order` : ""}`} optional>

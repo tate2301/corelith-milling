@@ -122,7 +122,7 @@ describe("a trip, plan to close", () => {
     shortOrder = (await ongoingOrder(prisma, { companyId: mill.companyId, userId: mill.userId, customerId: shops[1]!, lines: [{ productId: MEAL(), bags: 40 }] })).id;
     const offRoute = await prisma.customer.create({ data: { companyId: mill.companyId, name: "Elsewhere" } });
     const stray = (await ongoingOrder(prisma, { companyId: mill.companyId, userId: mill.userId, customerId: offRoute.id, lines: [{ productId: MEAL(), bags: 5 }] })).id;
-    await expect(assignOrderToTrip(prisma, { actor: people.manager!, tripId, orderId: fullOrder })).rejects.toThrow("Only the accountant");
+    await expect(assignOrderToTrip(prisma, { actor: people.stores!, tripId, orderId: fullOrder })).rejects.toThrow("Only the accountant or a manager");
     await expect(assignOrderToTrip(prisma, { actor: people.accountant!, tripId, orderId: stray })).rejects.toThrow("not on this trip's route");
     await assignOrderToTrip(prisma, { actor: people.accountant!, tripId, orderId: fullOrder });
     await assignOrderToTrip(prisma, { actor: people.accountant!, tripId, orderId: shortOrder });
@@ -166,7 +166,7 @@ describe("a trip, plan to close", () => {
     // Queued twice offline: made once.
     await deliverOnTrip(prisma, { actor: people.rep!, tripId, deliveryId: first!.id, lines: [{ lineId: first!.lines[0]!.id, deliveredBags: 60 }], payment: "CASH", clientRequestId: "dev-1" });
     expect((await prisma.millingCustomerOrder.findUniqueOrThrow({ where: { id: fullOrder } })).status).toBe("COMPLETE");
-    await expect(deliverOnTrip(prisma, { actor: people.rep!, tripId, deliveryId: second!.id, lines: [{ lineId: second!.lines[0]!.id, deliveredBags: 30 }], payment: "ECOCASH" })).rejects.toThrow("close the order short, or deliver the balance later");
+    await expect(deliverOnTrip(prisma, { actor: people.rep!, tripId, deliveryId: second!.id, lines: [{ lineId: second!.lines[0]!.id, deliveredBags: 30 }], payment: "ECOCASH" })).rejects.toThrow("sell the rest to another customer, send them back to the store, or deliver them later");
     await deliverOnTrip(prisma, { actor: people.rep!, tripId, deliveryId: second!.id, lines: [{ lineId: second!.lines[0]!.id, deliveredBags: 30 }], payment: "ECOCASH", paidAmount: 240, shortAction: "DELIVER_LATER" });
     expect((await prisma.millingCustomerOrder.findUniqueOrThrow({ where: { id: shortOrder } })).status).toBe("ONGOING");
   });
@@ -175,7 +175,7 @@ describe("a trip, plan to close", () => {
     const sale = await routeSale(prisma, { actor: people.rep!, tripId, newCustomer: { name: "Glendale Tuck Shop", phone: "+263772111222" }, lines: [{ productId: MEAL(), bags: 15 }], payment: "CASH", clientRequestId: "dev-2" });
     expect([sale.source, Number(sale.totalAmount)]).toEqual(["ROUTE", 120]);
     expect(await prisma.millingCustomerOrigin.count({ where: { companyId: mill.companyId, tripId, addedById: people.rep!.userId } })).toBe(1);
-    await expect(routeSale(prisma, { actor: people.rep!, tripId, lines: [{ productId: MEAL(), bags: 10 }], payment: "CASH" })).rejects.toThrow("Only 5 spare bags");
+    await expect(routeSale(prisma, { actor: people.rep!, tripId, lines: [{ productId: MEAL(), bags: 10 }], payment: "CASH" })).rejects.toThrow("Only 5 bags of Mealie meal 10 kg are free to sell");
   });
 
   it("comes back in after the driver's readings and security's approval, with the fuel it used", async () => {

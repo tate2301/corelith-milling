@@ -8,7 +8,7 @@ import { orderActor } from "@/lib/milling/distribution/order-many";
 import { prisma } from "@/lib/prisma";
 
 const reason = z.object({ reason: z.string().max(2000).optional() }).nullable().transform((value) => value ?? {});
-const assign = z.object({ salesRepId: z.string().uuid("Choose the sales rep.") });
+const assign = z.object({ salesRepId: z.string().uuid("Choose the sales rep."), driverId: z.string().uuid().nullable().optional() });
 const voucher = z.object({ orderLineId: z.string().uuid("Choose the line."), voucherId: z.string().uuid("Choose the voucher.") });
 
 /** ongoing · assign · voucher · cancel. Each service checks who may. A delivery invoices itself when it is Complete. */

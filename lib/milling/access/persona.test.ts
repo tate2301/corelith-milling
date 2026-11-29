@@ -7,11 +7,17 @@ import { millPersonaFor } from "./persona";
 const ROWS = new Set(NAV_NODES.flatMap((node) => [node.id, ...(node.kids ?? []).map((kid) => kid.id)]));
 
 describe("where each person starts (NV03)", () => {
-  it("opens the Mill Manager on Overview with Intake, Runs and Quality on the phone", () => {
+  it("opens the Mill Manager on Overview with the sales desk, trips and runs on the phone", () => {
     expect(millPersonaFor("CLERK", { groups: ["MANAGEMENT"] })).toEqual({
       home: "/milling",
-      phone: ["milling.home", "milling.intake", "milling.runs", "milling.quality"],
+      phone: ["milling.home", "milling.sales-desk", "milling.deliveries", "milling.runs"],
     });
+  });
+
+  it("opens marketing on its own buyers, the accountant on the sales desk and the outside accountant on the audit log", () => {
+    expect(millPersonaFor("CLERK", { groups: ["MARKETING"] })?.home).toBe("/milling/marketing");
+    expect(millPersonaFor("FINANCE_OFFICER", { groups: ["ACCOUNTANT"] })).toEqual({ home: "/milling/sales-desk", phone: ["milling.sales-desk", "milling.close-out", "bsp-claims", "money"] });
+    expect(millPersonaFor("CLERK", { groups: ["AUDITOR"] })?.home).toBe("/milling/audit");
   });
 
   it("opens a supervisor on Runs, a QC technician on Quality and stores on Intake", () => {
@@ -36,7 +42,7 @@ describe("where each person starts (NV03)", () => {
   });
 
   it("names only rows the sidebar has, at most four", () => {
-    for (const groups of [["MANAGEMENT"], ["SUPERVISOR"], ["QUALITY"], ["DISPATCH"], ["STORES"], ["OPERATOR"], ["DRIVER"], ["SALES_REP"], ["DIRECTOR"], ["ADMIN"]] as const) {
+    for (const groups of [["MANAGEMENT"], ["SUPERVISOR"], ["QUALITY"], ["DISPATCH"], ["STORES"], ["OPERATOR"], ["DRIVER"], ["SALES_REP"], ["DIRECTOR"], ["ADMIN"], ["ACCOUNTANT"], ["MARKETING"], ["SECURITY"], ["AUDITOR"]] as const) {
       const phone = millPersonaFor("CLERK", { groups: [...groups] })?.phone ?? [];
       expect(phone.length).toBeLessThanOrEqual(4);
       for (const id of phone) expect(ROWS.has(id), `${groups[0]}: ${id}`).toBe(true);

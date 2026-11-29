@@ -175,13 +175,12 @@ export async function setRouteStops(db: Db, companyId: string, routeId: string, 
   }
 }
 
-/** Plan a trip on a route: its usual vehicle and rep unless others are chosen, and a driver. */
-export async function planRouteTrip(db: Db, args: { actor: OrderActor; routeId: string; vehicleId?: string | null; driverId: string; salesRepId?: string | null; dispatchDate: string }) {
+/** Plan a trip on a route: its usual vehicle and rep unless others are chosen, and a driver if wanted. */
+export async function planRouteTrip(db: Db, args: { actor: OrderActor; routeId: string; vehicleId?: string | null; driverId?: string | null; salesRepId?: string | null; dispatchDate: string }) {
   const route = await db.customerRoute.findFirst({ where: { id: args.routeId, companyId: args.actor.companyId, isActive: true }, select: { id: true, code: true, vehicleId: true, repUserId: true } });
   if (!route) throw millRefusal("That route is not running.");
   const vehicleId = args.vehicleId ?? route.vehicleId;
   if (!vehicleId) throw millRefusal(`${route.code} has no usual vehicle; choose one.`);
   const salesRepId = args.salesRepId ?? route.repUserId;
-  if (!salesRepId) throw millRefusal(`${route.code} has no usual rep; choose one.`);
-  return planTrip(db, { actor: args.actor, vehicleId, driverId: args.driverId, salesRepId, routeId: route.id, dispatchDate: args.dispatchDate });
+  return planTrip(db, { actor: args.actor, vehicleId, driverId: args.driverId ?? null, salesRepId, routeId: route.id, dispatchDate: args.dispatchDate });
 }
