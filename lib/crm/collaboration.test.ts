@@ -6,6 +6,7 @@ import {
   commentAudience,
   commentRecordColumns,
   commentRecordWhere,
+  createCommentSchema,
   isValidParent,
 } from "./collaboration";
 
@@ -117,5 +118,30 @@ describe("commentAudience", () => {
         authorId: "a",
       }),
     ).toEqual([]);
+  });
+});
+
+describe("createCommentSchema — a comment about one feed item", () => {
+  const base = { entity: "DEAL", recordId: "4b3c5e0a-2f1d-4a7e-9c1b-1f2e3d4c5b6a", body: "Paid in cash" };
+
+  it("takes the feed item it is about", () => {
+    expect(createCommentSchema.parse({ ...base, anchor: { type: "DOCUMENT", id: "doc-1" } }).anchor).toEqual({
+      type: "DOCUMENT",
+      id: "doc-1",
+    });
+  });
+
+  it("refuses a reply that names a feed item of its own", () => {
+    expect(
+      createCommentSchema.safeParse({
+        ...base,
+        parentId: "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+        anchor: { type: "ACTIVITY", id: "a1" },
+      }).success,
+    ).toBe(false);
+  });
+
+  it("refuses a feed item of a kind the feed does not have", () => {
+    expect(createCommentSchema.safeParse({ ...base, anchor: { type: "INVOICE", id: "x" } }).success).toBe(false);
   });
 });

@@ -588,7 +588,6 @@ export function PersonDetailPage({ personId }: { personId: string }) {
         automationTab({ ref: { kind: "person", id: personId } }),
         historyTab({
           ref: { kind: "person", id: personId },
-          entity: "PERSON",
           activities: person.activities,
         }),
       ]}

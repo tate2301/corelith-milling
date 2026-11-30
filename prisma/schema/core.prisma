@@ -324,6 +324,7 @@ model Company {
   crmListMembers                CrmListMember[]
   crmTasks                      CrmTask[]
   crmComments                   CrmComment[]
+  crmReactions                  CrmReaction[]
   crmRecordFiles                CrmRecordFile[]
   crmResources                  CrmResource[]
   crmKnowledgeDocs              CrmKnowledgeDoc[]
@@ -1627,6 +1628,7 @@ model User {
   crmTasksCreated                   CrmTask[]                      @relation("CrmTaskCreatedBy")
   crmCommentsCreated                CrmComment[]                   @relation("CrmCommentCreatedBy")
   crmCommentsResolved               CrmComment[]                   @relation("CrmCommentResolvedBy")
+  crmReactions                      CrmReaction[]
   crmRecordFilesUploaded            CrmRecordFile[]                @relation("CrmRecordFileUploadedBy")
   crmRecordFilesAbout               CrmRecordFile[]                @relation("CrmRecordFileSubject")
   crmMentions                       CrmMention[]                   @relation("CrmMentionUser")
@@ -15611,9 +15613,64 @@ model CrmComment {
   subjectType CrmFieldEntity?
   subjectId   String?
 
+  /// The one thing in the record's feed this comment is about — a call, an
+  /// invoice, a visit — when it is not about the record as a whole. Null for a
+  /// comment on the record itself, which is a post of its own; set, and the
+  /// comment is part of that item's thread rather than a post in the feed.
+  ///
+  /// A type and a key rather than a foreign key per kind: a feed item is
+  /// whichever row produced it, from five tables, and a task's "created" and
+  /// "done" are two items keyed `<taskId>-created` and `<taskId>-done`.
+  anchorType CrmFeedItemType?
+  anchorId   String?
+
   @@index([companyId, dealId, createdAt])
   @@index([companyId, leadId, createdAt])
   @@index([companyId, parentId])
+  @@index([companyId, subjectType, subjectId])
+  @@index([companyId, anchorType, anchorId])
+}
+
+/// What produced an item in a record's feed.
+enum CrmFeedItemType {
+  ACTIVITY
+  COMMENT
+  DOCUMENT
+  VISIT
+  TASK
+  /// The record's own "came in" / "opened" line.
+  RECORD
+}
+
+/// The five reactions a feed item takes.
+enum CrmReactionKind {
+  LIKE
+  LOVE
+  DONE
+  SEEN
+  IDEA
+}
+
+/// Somebody reacting to one item in a record's feed.
+///
+/// Filed under the record as well as the item (`subjectType`/`subjectId`), so
+/// a record's feed reads every reaction on it in one query. One of each kind
+/// per person per item: pressing it again takes it back.
+model CrmReaction {
+  id          String          @id @default(uuid())
+  companyId   String
+  userId      String
+  kind        CrmReactionKind
+  subjectType CrmFieldEntity
+  subjectId   String
+  itemType    CrmFeedItemType
+  itemId      String
+  createdAt   DateTime        @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([itemType, itemId, userId, kind])
   @@index([companyId, subjectType, subjectId])
 }
 

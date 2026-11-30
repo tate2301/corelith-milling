@@ -3,16 +3,24 @@
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { Alert, EmptyState } from "@corelithzw/react";
+import { Alert } from "@corelithzw/react";
 import { Button } from "@/components/ui/button";
-import { IconButton } from "@/components/ui/icon-button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TabEmpty, TabHeading } from "@/components/records/tab-page";
+import { Face } from "@/components/crm/records/feed-social";
+import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/use-toast";
 import { fetchJson, getApiErrorMessage } from "@/lib/api-client";
-import { fileMark, formatFileSize } from "@/lib/crm/panels";
+import { formatFileSize } from "@/lib/crm/panels";
 import type { FileOwnerKind } from "@/lib/crm/record-files";
 import { ClientDate } from "@/components/ui/client-date";
-import { Download, Plus, Trash2 } from "@/lib/icons";
+import { DotsThree, Download, FileText, ImageFile as ImageIcon, Trash2, Upload } from "@/lib/icons";
 
 type RecordFile = {
   id: string;
@@ -113,32 +121,49 @@ export function FilesTab({
   };
 
   const files = query.data?.data ?? [];
+  const [dragging, setDragging] = useState(false);
+
+  const uploadAll = async (list: FileList | File[]) => {
+    for (const file of Array.from(list)) await upload(file);
+  };
+
+  const attach = (
+    <Button size="sm" variant="primary" disabled={uploading} onClick={() => inputRef.current?.click()}>
+      <Upload className="size-4" aria-hidden="true" />
+      {uploading ? "Uploading…" : "Attach a file"}
+    </Button>
+  );
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-[var(--text-muted)]">
-          Contracts, certificates, scans — anything that arrived from outside.
-        </p>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={uploading}
-          onClick={() => inputRef.current?.click()}
-        >
-          <Plus className="size-4" />
-          {uploading ? "Uploading…" : "Attach a file"}
-        </Button>
-        <input
-          ref={inputRef}
-          type="file"
-          className="hidden"
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) void upload(file);
-          }}
-        />
-      </div>
+    // The whole section takes a drop: a file dragged from the desktop lands on
+    // the record without finding the button first.
+    <div
+      className={cn("rec-fz", dragging && "is-drag")}
+      onDragOver={(event) => {
+        if (!event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={(event) => {
+        if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+        setDragging(false);
+      }}
+      onDrop={(event) => {
+        event.preventDefault();
+        setDragging(false);
+        if (event.dataTransfer.files.length) void uploadAll(event.dataTransfer.files);
+      }}
+    >
+      <TabHeading title="Files" count={files.length} actions={attach} />
+      <input
+        ref={inputRef}
+        type="file"
+        multiple
+        className="hidden"
+        onChange={(event) => {
+          if (event.target.files?.length) void uploadAll(event.target.files);
+        }}
+      />
 
       {query.error ? (
         <Alert tone="danger" title="Couldn't load the files">
@@ -149,67 +174,83 @@ export function FilesTab({
       {query.isLoading ? (
         <Skeleton className="h-24 w-full" />
       ) : files.length === 0 ? (
-        <EmptyState
-          title="Nothing attached yet"
-          body="Anything filed here stays with the record rather than in somebody's inbox."
-        />
+        <TabEmpty icon={<Upload />} title="No files attached" action={attach} />
       ) : (
-        <ul className="space-y-1">
-          {files.map((file) => {
-            const mark = fileMark(file.name);
-            const size = formatFileSize(file.size);
-            return (
-              <li
-                key={file.id}
-                className="group flex items-center gap-3 rounded-[var(--radius-sm)] py-1.5 hover:bg-[var(--surface-hover)]"
-              >
-                <span
-                  data-accent={mark.accent}
-                  aria-hidden="true"
-                  className="solid-mark flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] font-mono text-sm font-semibold"
-                >
-                  {mark.label}
-                </span>
-
-                <span className="min-w-0 flex-1">
-                  <a
-                    href={file.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="block truncate text-sm font-medium text-[var(--text-strong)] underline decoration-[var(--border)] underline-offset-2 hover:decoration-[var(--text)]"
-                  >
-                    {file.name}
-                  </a>
-                  <span className="block truncate text-sm text-[var(--text-muted)]">
-                    {size ? `${size} · ` : ""}
-                    <ClientDate value={file.createdAt} />
-                    {file.uploadedBy?.name ? ` · ${file.uploadedBy.name}` : ""}
-                    {file.note ? ` · ${file.note}` : ""}
-                  </span>
-                </span>
-
-                <a
-                  href={file.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={`Download ${file.name}`}
-                  className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-subtle)] hover:bg-[var(--surface-subtle)]"
-                >
-                  <Download className="size-4" />
-                </a>
-
-                <IconButton
-                  size="sm"
-                  aria-label={`Remove ${file.name}`}
-                  disabled={remove.isPending}
-                  onClick={() => remove.mutate(file.id)}
-                >
-                  <Trash2 className="size-4 text-[var(--status-error-text)]" />
-                </IconButton>
-              </li>
-            );
-          })}
-        </ul>
+        <div style={{ overflowX: "auto" }}>
+          <table className="rec-tt" aria-label="Files">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th className="is-wide">Added by</th>
+                <th className="is-wide">Added</th>
+                <th className="is-num">Size</th>
+                <th aria-label="Actions" />
+              </tr>
+            </thead>
+            <tbody>
+              {files.map((file) => {
+                const image = /\.(png|jpe?g|gif|webp|svg|heic)$/i.test(file.name);
+                const Icon = image ? ImageIcon : FileText;
+                return (
+                  <tr key={file.id} className="rec-row-in">
+                    <td>
+                      <span className="rec-cellid">
+                        <Icon aria-hidden="true" />
+                        <span className="rec-cellid-t">
+                          <a href={file.url} target="_blank" rel="noreferrer">
+                            {file.name}
+                          </a>
+                          {file.note ? <span className="sub">{file.note}</span> : null}
+                        </span>
+                      </span>
+                    </td>
+                    <td className="is-wide">
+                      <span className="inline-flex items-center gap-2">
+                        <Face name={file.uploadedBy?.name} size={20} />
+                        {file.uploadedBy?.name?.split(/\s+/)[0] ?? "Someone"}
+                      </span>
+                    </td>
+                    <td className="is-mono is-wide">
+                      <ClientDate value={file.createdAt} />
+                    </td>
+                    <td className="is-num is-mono">{formatFileSize(file.size) ?? "—"}</td>
+                    <td className="rec-tt-acts">
+                      <span>
+                        <a
+                          href={file.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="rec-ic-btn"
+                          aria-label={`Download ${file.name}`}
+                          title="Download"
+                        >
+                          <Download aria-hidden="true" />
+                        </a>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <button type="button" className="rec-ic-btn" aria-label={`More for ${file.name}`}>
+                              <DotsThree aria-hidden="true" />
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              variant="destructive"
+                              disabled={remove.isPending}
+                              onClick={() => remove.mutate(file.id)}
+                            >
+                              <Trash2 className="size-4" aria-hidden="true" />
+                              Delete file
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

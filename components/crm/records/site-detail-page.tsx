@@ -550,7 +550,7 @@ export function SiteDetailPage({ siteId }: { siteId: string }) {
         automationTab({ ref: { kind: "site", id: siteId } }),
         // No activity list: a site has no activity foreign key, so its history
         // is the edits made to it and the places it gets referred to.
-        historyTab({ ref: { kind: "site", id: siteId }, entity: "SITE" }),
+        historyTab({ ref: { kind: "site", id: siteId }, fieldHistoryEntity: "SITE" }),
       ]}
       rail={rail}
       />

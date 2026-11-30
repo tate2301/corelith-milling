@@ -196,7 +196,7 @@ export function ShellNavProvider({
   const hasExtensions = registeredExtensions.length > 0;
   const extensionQuery = useQuery({
     queryKey: EXTENSION_NAV_KEY,
-    queryFn: () => fetchJson<{ badges: Record<string, string>; home: string | null; phone: string[] }>("/api/extensions/nav"),
+    queryFn: () => fetchJson<{ badges: Record<string, string>; home: string | null; phone: string[]; hidden?: string[] }>("/api/extensions/nav"),
     enabled: hasExtensions && sessionStatus === "authenticated",
     staleTime: 60_000,
     refetchOnWindowFocus: true,
@@ -221,6 +221,8 @@ export function ShellNavProvider({
   const buildBadges = mounted && onBuild ? buildQuery.data?.badges : undefined;
   const extensionNav = mounted ? extensionQuery.data : undefined;
   const extensionBadges = extensionNav?.badges;
+  // The extensions' rows this person does not work with (their pages keep their own gates).
+  const extensionHidden = extensionNav?.hidden;
   const badges = React.useMemo(
     () =>
       retailBadges || booksBadges || buildBadges || extensionBadges
@@ -244,7 +246,8 @@ export function ShellNavProvider({
     // (Model rule 05); the owner's one row adds it (`addHref`).
     const may = canOpenFor(modelArgs);
     const locks = lockedAddresses(modelArgs);
-    const allowed = (href: string) => may(href) && !locks.has(href.split("?")[0] ?? href);
+    const leftOut = new Set(extensionHidden ?? []);
+    const allowed = (href: string) => may(href) && !locks.has(href.split("?")[0] ?? href) && !leftOut.has(href);
     const unmet = hiddenRetailNavHrefs(conditions, badges);
     const layout = navLayoutFor(open, workspaceProfile);
     const here = activeNav(composeNav({ canOpen: allowed, ...layout }), pathname, searchParams);
@@ -253,7 +256,7 @@ export function ShellNavProvider({
       ...layout,
     });
     return { groups: composed, active: notFound ? null : activeNav(composed, pathname, searchParams) };
-  }, [badges, conditions, modelArgs, notFound, open, pathname, searchParams, workspaceProfile]);
+  }, [badges, conditions, extensionHidden, modelArgs, notFound, open, pathname, searchParams, workspaceProfile]);
   const activeHref = active?.href ?? null;
 
   const inManagement = isManagementPath(pathname, searchParams);
