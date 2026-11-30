@@ -20,6 +20,7 @@ import { loadMillAccess } from "@/lib/milling/access/server";
 import { waitingFor } from "@/lib/milling/reports/home";
 import { MILL_GROUPS } from "@/lib/milling/access/groups";
 import { COST_TREATMENT_WORDS, needsTreatment, type CostTreatment } from "@/lib/milling/books/cost-treatment";
+import { postCoreFuelIssues } from "@/lib/milling/books/core-fuel";
 import { awaitingClose } from "@/lib/milling/distribution/awaiting-close";
 import { auditLog } from "@/lib/milling/audit/log";
 import { TRIP_STATE_WORDS, tripScope, type TripState } from "@/lib/milling/distribution/trips-flow";
@@ -298,6 +299,8 @@ const awaitingCloseList: ReportLoader = {
   load: async (ctx) => {
     const access = await loadMillAccess({ id: ctx.userId, companyId: ctx.companyId, role: ctx.role });
     if (!access.capabilities.includes("money.view")) return result([]);
+    // Accounting opens this daily: fuel issued in core's Stores is put right by machine as it does. Never in the way of the list.
+    if (access.capabilities.includes("cost.set")) await postCoreFuelIssues(prisma, { companyId: ctx.companyId, userId: ctx.userId }).catch(() => undefined);
     const rows = await awaitingClose(prisma, ctx.companyId);
     return result(
       rows.map(
