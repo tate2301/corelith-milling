@@ -31,7 +31,7 @@ export async function matchGateSales(db: PrismaClient, args: { companyId: string
     const productId = items.find((item) => item.id === sale.itemId)?.productId;
     if (!productId) continue;
     const left = await db.$transaction((tx) =>
-      matchCoreIssue(tx, { companyId: args.companyId, userId: args.userId, productId, quantity: sale.quantity.abs(), stockMovementId: sale.id, reference: sale.reference }),
+      matchCoreIssue(tx, { companyId: args.companyId, userId: args.userId, productId, quantity: sale.quantity.abs(), stockMovementId: sale.id, reference: sale.reference, reason: "GATE_SALE", sourceType: "GateSale" }),
     );
     matched += 1;
     unmatched += left.toNumber();

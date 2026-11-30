@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 
 /**
  * Corrections that keep the original (DECISIONS.md, D8).
@@ -70,7 +70,7 @@ export async function recordAmendment(
       amendedById: args.actorId,
     })),
   });
-  await writePlatformAuditEvent(
+  await writeMillAuditEvent(
     {
       companyId: args.companyId,
       actorId: args.actorId,

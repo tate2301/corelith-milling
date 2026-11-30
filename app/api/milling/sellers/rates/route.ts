@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 import { millRefusal, millRoute, readBody } from "@/lib/milling/api";
 import { prisma } from "@/lib/prisma";
 
@@ -28,6 +28,6 @@ async function setRate(companyId: string, userId: string, input: z.infer<typeof 
     update: { commissionPerBag: input.commissionPerBag, commissionPct: input.commissionPct, updatedById: userId },
     create: { companyId, productId: product.id, commissionPerBag: input.commissionPerBag, commissionPct: input.commissionPct, updatedById: userId },
   });
-  await writePlatformAuditEvent({ companyId, actorId: userId, eventType: "milling.seller-rate.changed", entityType: "MillingSellerRate", entityId: rate.id, payload: input });
+  await writeMillAuditEvent({ companyId, actorId: userId, eventType: "milling.seller-rate.changed", entityType: "MillingSellerRate", entityId: rate.id, payload: input });
   return rate;
 }

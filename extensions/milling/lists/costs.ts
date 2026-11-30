@@ -6,7 +6,8 @@ import { LIST_BASE, mill } from "./shared";
  * Settings › Cost treatments (Grandmeal spec, Workspace setup): every raw
  * material, packaging item and consumable, and where its cost lands in profit
  * and loss. Only accounting reads and sets them; a production run will not use
- * an item without one.
+ * an item without one. Fuel issued on core's Stores screen lands in
+ * consumables; "Post Stores fuel" moves it to where its machine says.
  */
 const costs: ListSpec = {
   noun: "items",
@@ -29,6 +30,8 @@ const costs: ListSpec = {
   rowHref: "/milling/settings/costs?sheet=mill-cost-treatment&id={id}",
   rowMenu: [{ key: "set", label: "Set treatment", requires: mill("cost.set"), do: { sheet: "mill-cost-treatment" } }],
   bulk: [{ key: "set", label: "Set treatment", requires: mill("cost.set"), do: { sheet: "mill-cost-treatment" } }, { key: "export" }],
+  // Fuel issued on core's Stores screen sits in consumables until this runs; Awaiting close runs it too.
+  primary: { label: "Post Stores fuel", icon: "plus", requires: mill("cost.set"), sheet: "mill-stores-fuel" },
   card: { title: "item", badge: "treatment", figure: "code", meta: "{code} · {category}", metaMono: ["code"] },
   empty: { icon: "Calculator", title: "No items yet", line: "Raw materials, packaging and consumables appear here once they are in Stores." },
 };

@@ -128,7 +128,31 @@ const costTreatment: SheetKind = {
   requires: [["ext:milling", "cost.set"]],
 };
 
+/**
+ * Fuel issued from core's Stores screen lands in consumables (5100) and stays
+ * off the mill's lots until this runs (`books/core-fuel.ts`); Awaiting close
+ * runs it too each time it opens.
+ */
+const storesFuel: SheetKind = {
+  title: "Post Stores fuel",
+  sub: "Fuel issued to a machine on the Stores screen goes to consumables in Books. This moves each issue to where its machine says (a truck to fuel, the mill or generator to cost of sales) and takes its litres off the fuel's lots, oldest first.",
+  cur: "US$",
+  sections: [{ fields: [{ id: "_what", t: "read", l: "", nolabel: true, v: "Runs over every Stores fuel issue not yet put right. Issues already put right are left alone." }] }],
+  note: "",
+  primary: "Post them",
+  done: (result) => {
+    const posted = Number((result as { reclassified?: number } | null)?.reclassified ?? 0);
+    const failed = ((result as { failed?: unknown[] } | null)?.failed ?? []).length;
+    const said = posted ? `${posted} Stores fuel ${posted === 1 ? "issue" : "issues"} posted by machine` : "Nothing new to post";
+    return failed ? `${said}; ${failed} could not post and wait in Books under Needs posting` : said;
+  },
+  submit: () => ({ method: "POST", url: "/api/milling/stores-fuel", body: {} }),
+  invalidate: [["list"], ["milling"], ["reports"]],
+  requires: [["ext:milling", "cost.set"]],
+};
+
 export const PRODUCTION_RUN_SHEETS: Record<string, SheetKind> = {
   "mill-production-run": run,
   "mill-cost-treatment": costTreatment,
+  "mill-stores-fuel": storesFuel,
 };

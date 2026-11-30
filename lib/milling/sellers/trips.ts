@@ -1,6 +1,6 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 
 import { millRefusal } from "../errors";
 import { millDayStamp, nextDailyCode } from "../records/codes";
@@ -44,7 +44,7 @@ export function millDay(at: Date = new Date()): Date {
 }
 
 async function audit(tx: Tx, companyId: string, actorId: string, id: string, action: string, payload?: Record<string, unknown>, reason?: string) {
-  await writePlatformAuditEvent(
+  await writeMillAuditEvent(
     { companyId, actorId, eventType: `milling.seller-trip.${action}`, entityType: SELLER_TRIP_ENTITY, entityId: id, payload, reason },
     tx,
   );
@@ -439,7 +439,7 @@ export async function recordSellerPayment(db: Db, args: { companyId: string; use
     const payment = await tx.millingSellerPayment.create({
       data: { companyId: args.companyId, sellerId: seller.id, kind: "REPAYMENT", amount, receivedById: args.userId, notes: args.notes?.trim() || null },
     });
-    await writePlatformAuditEvent(
+    await writeMillAuditEvent(
       { companyId: args.companyId, actorId: args.userId, eventType: "milling.seller.paid", entityType: "MillingSeller", entityId: seller.id, payload: { amount: amount.toFixed(2), owedBefore: owed.toFixed(2) } },
       tx,
     );

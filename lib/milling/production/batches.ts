@@ -1,6 +1,6 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 
 import { millRefusal } from "../errors";
 import { assertNotBlocked, raiseException } from "../exceptions/exceptions";
@@ -57,7 +57,7 @@ function assertWorking(batch: { code: string; status: string }) {
 }
 
 async function audit(tx: Tx, companyId: string, actorId: string, id: string, action: string, payload?: Record<string, unknown>) {
-  await writePlatformAuditEvent({ companyId, actorId, eventType: `milling.batch.${action}`, entityType: BATCH_ENTITY, entityId: id, payload }, tx);
+  await writeMillAuditEvent({ companyId, actorId, eventType: `milling.batch.${action}`, entityType: BATCH_ENTITY, entityId: id, payload }, tx);
 }
 
 export async function startBatch(db: PrismaClient, args: { companyId: string; userId: string; orderId?: string | null; shiftId?: string | null }) {

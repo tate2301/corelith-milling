@@ -1375,3 +1375,22 @@ model MillingSaleReturnLine {
 
   @@index([returnId])
 }
+
+/// A browser a person has used the mill from, by its FingerprintJS visitor id
+/// (the `x-mill-device` header): when it was first and last seen, and from
+/// where. The audit log names an event's device from here and flags a device
+/// that is new for that person.
+model MillingDevice {
+  id        String   @id @default(uuid())
+  companyId String
+  userId    String
+  visitorId String
+  /// "Chrome on Android phone", as the browser last named itself.
+  label     String
+  lastIp    String?
+  firstSeen DateTime @default(now())
+  lastSeen  DateTime @default(now())
+
+  @@unique([companyId, userId, visitorId])
+  @@index([companyId, visitorId])
+}

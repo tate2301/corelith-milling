@@ -3,6 +3,8 @@
 import type { ReactNode } from "react";
 import { useSyncExternalStore } from "react";
 
+// Every call to the mill's API from these screens says which device it came from.
+import "@/components/milling/mill-device";
 import { MillSheetHost } from "@/components/milling/mill-sheet-host";
 import { NoMillAccess } from "@/components/milling/no-access";
 import { useMillAccess } from "@/components/milling/use-mill-access";

@@ -1,6 +1,6 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 
 import { millRefusal } from "../errors";
 import { nextDailyCode } from "../records/codes";
@@ -111,7 +111,7 @@ async function orderOrThrow(tx: Tx, companyId: string, orderId: string) {
 }
 
 async function audit(tx: Tx, companyId: string, actorId: string, id: string, action: string, payload?: Record<string, unknown>, reason?: string) {
-  await writePlatformAuditEvent({ companyId, actorId, eventType: `milling.order.${action}`, entityType: ORDER_ENTITY, entityId: id, payload, reason }, tx);
+  await writeMillAuditEvent({ companyId, actorId, eventType: `milling.order.${action}`, entityType: ORDER_ENTITY, entityId: id, payload, reason }, tx);
 }
 
 export async function createOrder(

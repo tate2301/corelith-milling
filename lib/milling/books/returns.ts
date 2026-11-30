@@ -1,7 +1,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 
 import { createSalesCreditNote, CreditNoteRefused } from "@/lib/accounting/credit-notes";
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 
 import { can, millAccessFor } from "../access/groups";
 import type { OrderActor } from "../distribution/customer-orders";
@@ -133,7 +133,7 @@ export async function returnAfterSale(
       }
       await tx.millingSaleReturnLine.create({ data: { returnId: created.id, productId: line.productId, bags: line.bags, unitPrice: prices.get(line.productId)!.unitPrice, disposition: line.disposition, lotId } });
     }
-    await writePlatformAuditEvent(
+    await writeMillAuditEvent(
       { companyId: actor.companyId, actorId: actor.userId, eventType: "milling.sale-return.raised", entityType: RETURN_ENTITY, entityId: created.id, payload: { code, from: sold.code, lines: lines.map((line) => ({ product: name(line.productId), bags: line.bags, disposition: line.disposition })) } },
       tx,
     );

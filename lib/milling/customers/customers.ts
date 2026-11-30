@@ -1,6 +1,6 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 import { daysPastDue } from "@/lib/ageing";
 
 import { millRefusal } from "../errors";
@@ -125,7 +125,7 @@ export async function setCustomerTerms(db: Db, args: { companyId: string; userId
     update: { creditLimit: args.creditLimit, termsDays: args.termsDays, updatedById: args.userId },
     create: { companyId: args.companyId, customerId: customer.id, creditLimit: args.creditLimit, termsDays: args.termsDays, updatedById: args.userId },
   });
-  await writePlatformAuditEvent({ companyId: args.companyId, actorId: args.userId, eventType: "milling.customer.terms-changed", entityType: "Customer", entityId: customer.id, payload: { creditLimit: args.creditLimit, termsDays: args.termsDays } });
+  await writeMillAuditEvent({ companyId: args.companyId, actorId: args.userId, eventType: "milling.customer.terms-changed", entityType: "Customer", entityId: customer.id, payload: { creditLimit: args.creditLimit, termsDays: args.termsDays } });
   return terms;
 }
 
@@ -142,7 +142,7 @@ export async function recordPromise(db: Db, args: { companyId: string; userId: s
   const promise = await db.millingPaymentPromise.create({
     data: { companyId: args.companyId, customerId: args.customerId, amount, promisedFor: day, note: args.note?.trim() || null, createdById: args.userId },
   });
-  await writePlatformAuditEvent({ companyId: args.companyId, actorId: args.userId, eventType: "milling.customer.promise", entityType: "Customer", entityId: args.customerId, payload: { amount: amount.toFixed(2), promisedFor: args.promisedFor } });
+  await writeMillAuditEvent({ companyId: args.companyId, actorId: args.userId, eventType: "milling.customer.promise", entityType: "Customer", entityId: args.customerId, payload: { amount: amount.toFixed(2), promisedFor: args.promisedFor } });
   return promise;
 }
 
