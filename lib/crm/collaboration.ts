@@ -7,6 +7,7 @@
  */
 import type { CrmFieldEntity, Prisma } from "@prisma/client";
 import { z } from "zod";
+import { FEED_ITEM_TYPES } from "@/lib/crm/feed";
 
 import { recordType } from "@/lib/records/registry";
 
@@ -118,10 +119,20 @@ export function asFieldEntity(entity: CollabEntity): CrmFieldEntity {
   return entity as CrmFieldEntity;
 }
 
-export const createCommentSchema = collabRecordSchema.extend({
-  body: z.string().trim().min(1).max(8000),
-  parentId: z.string().uuid().nullable().optional(),
-});
+export const createCommentSchema = collabRecordSchema
+  .extend({
+    body: z.string().trim().min(1).max(8000),
+    parentId: z.string().uuid().nullable().optional(),
+    /** The feed item this comment is about, when it is about one item. */
+    anchor: z
+      .object({ type: z.enum(FEED_ITEM_TYPES), id: z.string().trim().min(1).max(120) })
+      .nullable()
+      .optional(),
+  })
+  // A reply is about whatever its parent is about; it does not name its own.
+  .refine((value) => !(value.parentId && value.anchor), {
+    message: "A reply cannot name a feed item of its own",
+  });
 
 export const updateCommentSchema = z.object({
   body: z.string().trim().min(1).max(8000).optional(),

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMutation } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
+import { TabHeading } from "@/components/records/tab-page";
 import { StatusChip } from "@/components/ui/status-chip";
 import { ClientDate } from "@/components/ui/client-date";
 import { Plus, Share } from "@/lib/icons";
@@ -61,16 +62,20 @@ export function VisitsTab({
   });
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2">
-        <Button size="sm" className="gap-1.5" onClick={onSchedule}>
-          <Plus className="h-3.5 w-3.5" />
-          Schedule visit
-        </Button>
-      </div>
+    <div>
+      <TabHeading
+        title="Visits"
+        count={appointments.length}
+        actions={
+          <Button size="sm" variant="primary" className="gap-1.5" onClick={onSchedule}>
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            Schedule visit
+          </Button>
+        }
+      />
 
-      <div className="bk-bleed">
-        <table className="table" aria-label="Site visits">
+      <div style={{ overflowX: "auto" }}>
+        <table className="rec-tt" aria-label="Site visits">
           <thead>
             <tr>
               <th>Visit</th>
