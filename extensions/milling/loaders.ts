@@ -3,7 +3,10 @@ import { vehicleLabels } from "@/lib/milling/distribution/trips";
 import { dateRange } from "@/lib/reports/params";
 import { REPORT_ROW_LIMIT, type ReportLoader, type ReportParams, type ReportRow } from "@/lib/reports/types";
 
+import { loadMillAccess } from "@/lib/milling/access/server";
+import { awaitingClose } from "@/lib/milling/distribution/awaiting-close";
 import { dailyOperations } from "@/lib/milling/reports/daily";
+import { dailySummary, materialUsageRows, profitLossRows, salesLines, tripBalanceRows, voucherRows } from "@/lib/milling/reports/grandmeal";
 
 /**
  * Loaders for `./reports.ts`. Server-only: registered in `extensions/server.ts`.
@@ -20,7 +23,40 @@ function period(params: ReportParams) {
 
 const METHOD: Record<string, string> = { BAG_COUNT: "Bag count", EXTERNAL_TICKET: "Weighbridge ticket", SUPPLIER_DECLARED: "Supplier's weight" };
 
+/** Money reports show to accounting (and the owner) only: anyone else gets an empty report. */
+async function seesMoney(ctx: { userId: string; companyId: string; role: string }) {
+  const access = await loadMillAccess({ id: ctx.userId, companyId: ctx.companyId, role: ctx.role });
+  return access.capabilities.includes("money.view");
+}
+const none = { rows: [] as ReportRow[], truncated: false };
+const isoDay = (offset: number) => new Date(Date.now() + 2 * 3_600_000 + offset * 86_400_000).toISOString().slice(0, 10);
+
 export const MILLING_LOADERS: Record<string, ReportLoader> = {
+  "milling-daily-summary": {
+    load: async (ctx, params) => ({ rows: await dailySummary(prisma, ctx.companyId, params.day || isoDay(-1), await seesMoney(ctx)), truncated: false }),
+  },
+  "milling-material-usage": {
+    load: async (ctx, params) => capped(await materialUsageRows(prisma, ctx.companyId, period(params))),
+  },
+  "milling-trip-balance": {
+    load: async (ctx, params) => capped(await tripBalanceRows(prisma, ctx.companyId, period(params))),
+  },
+  "milling-sales": {
+    load: async (ctx, params) => ((await seesMoney(ctx)) ? capped(await salesLines(prisma, ctx.companyId, period(params))) : none),
+  },
+  "milling-vouchers": {
+    load: async (ctx, params) => ((await seesMoney(ctx)) ? capped(await voucherRows(prisma, ctx.companyId, period(params))) : none),
+  },
+  "milling-ageing": {
+    load: async (ctx) => {
+      if (!(await seesMoney(ctx))) return none;
+      const rows = await awaitingClose(prisma, ctx.companyId);
+      return capped(rows.map((row) => ({ ...row, kindWord: row.kind === "delivery" ? "Delivery" : "Route sale", ageBand: row.age <= 7 ? "Up to a week" : row.age <= 30 ? "Up to a month" : row.age <= 60 ? "One to two months" : "Over two months" })));
+    },
+  },
+  "milling-profit-loss": {
+    load: async (ctx, params) => ((await seesMoney(ctx)) ? capped(await profitLossRows(prisma, ctx.companyId, params.from || null, params.to || isoDay(0))) : none),
+  },
   "milling-daily-operations": {
     load: async (ctx, params) => {
       const when = params.day ? new Date(`${params.day}T00:00:00.000Z`) : new Date(Date.now() - 86_400_000);
@@ -214,6 +250,8 @@ export const MILLING_LOADERS: Record<string, ReportLoader> = {
             lot: balance.lot.code,
             location: locations.find((location) => location.id === balance.stockLocationId)?.code ?? "",
             status: balance.lot.status,
+            produced: day(balance.lot.producedAt),
+            ageDays: Math.max(0, Math.floor((Date.now() - balance.lot.producedAt.getTime()) / 86_400_000)),
             quantity,
             unit: product?.unit === "KILOGRAM" ? "kg" : product?.unit === "BAG" ? "bags" : product?.unit === "OTHER" ? product.unitLabel ?? "" : "each",
             kg: product?.unit === "KILOGRAM" ? quantity : product?.netWeightKg ? quantity * Number(product.netWeightKg) : null,
