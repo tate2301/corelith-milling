@@ -68,6 +68,8 @@ import { NextStepButton, STEP_ICON } from "./next-step-card";
 import { NextActionCard, dueText, type NextAction } from "./next-action-card";
 import { BillingSection, ContactCounts } from "./details-sections";
 import { RecordStory } from "@/components/crm/records/record-story";
+import { useFeedSocial, useSideThread } from "@/components/crm/records/feed-social";
+import { openRecordDetails } from "@/components/records/record-details-panel";
 import { VisitsTab } from "@/components/crm/lead-detail/visits-tab";
 import type { LeadActivity, LeadAppointment, LeadFollowUp } from "@/components/crm/lead-detail/lead-types";
 import { VisitReportSheet, type MeasurementDraft } from "@/components/crm/visits/visit-report-sheet";
@@ -86,6 +88,7 @@ import { RelationAttribute } from "./relation-attribute";
 import { useAttributeEditor } from "@/components/records/use-attribute-editor";
 import { EntityLink } from "@/components/records/entity-link";
 import { FaceStack } from "@/components/records/face-stack";
+import { KpiBar, KpiBars, KpiStep, KpiTrack } from "@/components/records/kpi-graphics";
 import { DealStageBar, StageChecklist } from "./deal-stage-bar";
 import { RailSection, RecordPageShell, RecordRelated } from "@/components/records/record-page-shell";
 
@@ -203,6 +206,10 @@ export function DealDetailPage({ dealId }: { dealId: string }) {
   const owners = useMemo(() => teamQuery.data?.data ?? [], [teamQuery.data]);
   // Comments join the story rather than sitting in a section of their own.
   const comments = useRecordComments({ kind: "deal", id: dealId });
+  // Reactions and threads on every item in the feed, and the one thread that
+  // has been moved into the Details panel.
+  const social = useFeedSocial({ kind: "deal", id: dealId });
+  const sideThread = useSideThread(social);
   const definitions: CrmFieldDefinitionRecord[] = fieldsQuery.data?.data ?? [];
   const deal = dealQuery.data;
   const project = deal?.projects?.[0] ?? null;
@@ -288,6 +295,10 @@ export function DealDetailPage({ dealId }: { dealId: string }) {
     (sum, doc) => sum + (doc.invoice ? invoiceOutstanding(doc.invoice) : 0),
     0,
   );
+  const invoicedTotal = deal.documents
+    .filter((doc) => doc.type === "INVOICE" && doc.invoice && doc.invoice.status !== "VOIDED")
+    .reduce((sum, doc) => sum + (doc.invoice?.total ?? 0), 0);
+  const paidShare = invoicedTotal > 0 ? ((invoicedTotal - totalOutstanding) / invoicedTotal) * 100 : 0;
   const stale = isDealStale(
     { stageEnteredAt: deal.stageEnteredAt, status: deal.status },
     { inactivityDays: deal.stage.inactivityDays, status: deal.stage.status },
@@ -411,7 +422,6 @@ export function DealDetailPage({ dealId }: { dealId: string }) {
         icon={ciNavIcon(ci_handshake)}
         toolbar={
           <>
-            {people.length > 0 ? <FaceStack people={people} /> : null}
             <span className="rec-bgroup-joined">
               <Button
                 size="sm"
@@ -501,12 +511,14 @@ export function DealDetailPage({ dealId }: { dealId: string }) {
               {deal.client?.name ?? "No company"}
             </EntityLink>
             {" · "}
+            {people.length > 0 ? <FaceStack people={people} /> : null}
             <EntityLink
               href={deal.assignedTo ? `/crm/reps/${deal.assignedTo.id}` : null}
               muted
             >
               {deal.assignedTo?.name ?? "Unassigned"}
             </EntityLink>
+            {people.length > 1 ? <span className="ml-1">+{people.length - 1}</span> : null}
             {stale ? " · going cold" : ""}
           </>
         }
@@ -519,12 +531,22 @@ export function DealDetailPage({ dealId }: { dealId: string }) {
               deal.probability != null
                 ? `${deal.probability}% probability · ${deal.forecastCategory.replace("_", " ").toLowerCase()}`
                 : deal.stage.name,
+            graphic: <KpiStep percent={deal.probability} />,
           },
           {
             label: "Latest quote",
             icon: <FileText />,
             value: latestQuote ? formatMoney(latestQuote.amount, latestQuote.currency) : "—",
             sub: latestQuote ? latestQuote.quotation?.quotationNumber ?? "Quotation sent" : "Not quoted yet",
+            graphic: (
+              <KpiTrack
+                reached={[
+                  Boolean(latestQuote),
+                  Boolean(latestQuote?.approval?.firstViewedAt || latestQuote?.approval?.respondedAt),
+                  Boolean(latestQuote?.approval?.respondedAt),
+                ]}
+              />
+            ),
           },
           {
             label: "Outstanding",
@@ -536,6 +558,7 @@ export function DealDetailPage({ dealId }: { dealId: string }) {
               openInvoices[0] != null
                 ? { label: "Record payment", onClick: () => money.openPayment(openInvoices[0]) }
                 : null,
+            graphic: <KpiBar share={paidShare} />,
           },
           {
             label: "Open tasks and visits",
@@ -544,6 +567,7 @@ export function DealDetailPage({ dealId }: { dealId: string }) {
             tone: openTasks.some((task) => dueText(task.dueAt).late) ? "warn" : "default",
             sub: `${deal.appointments.length} visit${deal.appointments.length === 1 ? "" : "s"} total`,
             action: { label: "Book visit", onClick: () => setScheduleOpen(true) },
+            graphic: <KpiBars count={openTasks.length + (nextVisit ? 1 : 0)} />,
           },
         ]}
         primaryAction={
@@ -567,6 +591,7 @@ export function DealDetailPage({ dealId }: { dealId: string }) {
           { label: "Open money", onSelect: () => setTab("documents") },
         ]}
         activeTab={tab}
+        panelView={sideThread.panelView}
         quickActions={QUICK_CONTACT.map((entry) => {
           const Icon = entry.icon;
           return (
@@ -745,6 +770,12 @@ export function DealDetailPage({ dealId }: { dealId: string }) {
                 <ConversationComposer target={{ kind: "deal", id: dealId }} request={compose} />
                 <RecordStory
                   filterable
+                  social={social}
+                  sideKey={sideThread.sideKey}
+                  onOpenThread={(source) => {
+                    sideThread.open(source);
+                    openRecordDetails();
+                  }}
                   events={buildStory({
                     activities: deal.activities,
                     tasks: deal.followUps,
@@ -780,8 +811,20 @@ export function DealDetailPage({ dealId }: { dealId: string }) {
             value: "people",
             label: "People",
             icon: Users,
-            count: deal.contacts.length,
-            content: <DealContactsTab dealId={dealId} contacts={deal.contacts} />,
+            count: deal.contacts.length + (deal.assignedTo ? 1 : 0),
+            content: (
+              <DealContactsTab
+                dealId={dealId}
+                contacts={deal.contacts}
+                companyName={deal.client?.name}
+                team={
+                  deal.assignedTo
+                    ? [{ id: deal.assignedTo.id, name: deal.assignedTo.name, role: "Owner" }]
+                    : []
+                }
+                onReach={(kind) => openComposer("CONTACT", kind)}
+              />
+            ),
           },
           {
             value: "visits",
@@ -808,7 +851,6 @@ export function DealDetailPage({ dealId }: { dealId: string }) {
           automationTab({ ref: { kind: "deal", id: dealId } }),
           historyTab({
             ref: { kind: "deal", id: dealId },
-            entity: "DEAL",
             activities: deal.activities,
           }),
         ]}

@@ -64,6 +64,7 @@ import { useDocumentActions } from "@/components/crm/documents/document-actions"
 import { TaskFormSheet } from "@/components/crm/tasks/task-form-sheet";
 import { useTaskCompletion } from "@/components/crm/tasks/use-task-completion";
 import { FaceStack } from "@/components/records/face-stack";
+import { KpiBar, KpiBars, KpiStep, KpiTrack } from "@/components/records/kpi-graphics";
 import { ConvertLeadSheet } from "@/components/crm/leads/convert-lead-sheet";
 import { VisitReportSheet, type MeasurementDraft } from "@/components/crm/visits/visit-report-sheet";
 import { VisitScheduleSheet } from "@/components/crm/visits/visit-schedule-sheet";
@@ -81,6 +82,8 @@ import { STEP_ICON } from "@/components/crm/records/next-step-card";
 import { NextActionCard, dueText, type NextAction } from "@/components/crm/records/next-action-card";
 import { BillingSection, ContactCounts } from "@/components/crm/records/details-sections";
 import { RecordStory } from "@/components/crm/records/record-story";
+import { useFeedSocial, useSideThread } from "@/components/crm/records/feed-social";
+import { openRecordDetails } from "@/components/records/record-details-panel";
 import { customFieldAttributes } from "@/components/records/custom-field-attributes";
 import { RecordAttributes } from "@/components/records/record-attributes";
 // RailSection comes from the shell rather than being redefined here: this
@@ -160,6 +163,10 @@ export function LeadDetailPage({ leadId }: { leadId: string }) {
   const owners = useMemo(() => teamQuery.data?.data ?? [], [teamQuery.data]);
   // Comments join the story rather than sitting in a section of their own.
   const comments = useRecordComments({ kind: "lead", id: leadId });
+  // Reactions and threads on every item in the feed, and the one thread that
+  // has been moved into the Details panel.
+  const social = useFeedSocial({ kind: "lead", id: leadId });
+  const sideThread = useSideThread(social);
   const definitions: CrmFieldDefinitionRecord[] = fieldsQuery.data?.data ?? [];
   const lead = leadQuery.data;
 
@@ -300,6 +307,10 @@ export function LeadDetailPage({ leadId }: { leadId: string }) {
     0,
   );
   const latestQuote = lead.documents.find((doc) => doc.type === "QUOTATION");
+  const invoicedTotal = lead.documents
+    .filter((doc) => doc.type === "INVOICE" && doc.invoice && doc.invoice.status !== "VOIDED")
+    .reduce((sum, doc) => sum + (doc.invoice?.total ?? 0), 0);
+  const paidShare = invoicedTotal > 0 ? ((invoicedTotal - totalOutstanding) / invoicedTotal) * 100 : 0;
 
   /**
    * What this lead is actually waiting on.
@@ -387,11 +398,6 @@ export function LeadDetailPage({ leadId }: { leadId: string }) {
       icon={ciNavIcon(ci_pipeline)}
       toolbar={
         <>
-          {lead.assignedTo ? (
-            <FaceStack
-              people={[{ id: lead.assignedTo.id, name: lead.assignedTo.name }]}
-            />
-          ) : null}
           <span className="rec-bgroup-joined">
             <Button
               size="sm"
@@ -433,6 +439,9 @@ export function LeadDetailPage({ leadId }: { leadId: string }) {
               common reason one goes quiet. It reads as a warning rather than
               as another grey name. */}
           {lead.assignedTo ? (
+            <FaceStack people={[{ id: lead.assignedTo.id, name: lead.assignedTo.name }]} />
+          ) : null}
+          {lead.assignedTo ? (
             <EntityLink href={`/crm/reps/${lead.assignedTo.id}`} muted>
               {lead.assignedTo.name}
             </EntityLink>
@@ -447,12 +456,22 @@ export function LeadDetailPage({ leadId }: { leadId: string }) {
           icon: <Payments />,
           value: formatLeadValue(lead.estimatedValue, lead.currency),
           sub: lead.probability != null ? `${lead.probability}% likelihood` : "Unscored likelihood",
+          graphic: <KpiStep percent={lead.probability} />,
         },
         {
           label: "Latest quote",
           icon: <FileText />,
           value: latestQuote ? formatMoney(latestQuote.amount, latestQuote.currency) : "—",
           sub: latestQuote ? latestQuote.quotation?.quotationNumber ?? "Quotation sent" : "No quotation yet",
+          graphic: (
+            <KpiTrack
+              reached={[
+                Boolean(latestQuote),
+                Boolean(latestQuote?.approval?.firstViewedAt || latestQuote?.approval?.respondedAt),
+                Boolean(latestQuote?.approval?.respondedAt),
+              ]}
+            />
+          ),
         },
         {
           label: "Outstanding",
@@ -464,6 +483,7 @@ export function LeadDetailPage({ leadId }: { leadId: string }) {
             openInvoices[0] != null
               ? { label: "Record payment", onClick: () => money.openPayment(openInvoices[0]) }
               : null,
+          graphic: <KpiBar share={paidShare} />,
         },
         {
           label: "Open tasks and visits",
@@ -472,6 +492,7 @@ export function LeadDetailPage({ leadId }: { leadId: string }) {
           tone: openTasks.some((task) => dueText(task.dueAt).late) ? "warn" : "default",
           sub: `${lead.appointments.length} visit${lead.appointments.length === 1 ? "" : "s"} total`,
           action: { label: "Book visit", onClick: () => setScheduleOpen(true) },
+          graphic: <KpiBars count={openTasks.length + (nextVisit ? 1 : 0)} />,
         },
       ]}
       related={
@@ -649,6 +670,7 @@ export function LeadDetailPage({ leadId }: { leadId: string }) {
           ]}
         />
       }
+      panelView={sideThread.panelView}
       quickActions={QUICK_CONTACT.map((entry) => {
         const Icon = entry.icon;
         return (
@@ -705,6 +727,12 @@ export function LeadDetailPage({ leadId }: { leadId: string }) {
                   documents and the day it arrived, in one order. */}
               <RecordStory
                 filterable
+                social={social}
+                sideKey={sideThread.sideKey}
+                onOpenThread={(source) => {
+                  sideThread.open(source);
+                  openRecordDetails();
+                }}
                 events={buildStory({
                   activities: lead.activities,
                   tasks: lead.followUps,
@@ -765,7 +793,6 @@ export function LeadDetailPage({ leadId }: { leadId: string }) {
         automationTab({ ref: { kind: "lead", id: leadId } }),
         historyTab({
           ref: { kind: "lead", id: leadId },
-          entity: "LEAD",
           activities: lead.activities,
         }),
       ]}

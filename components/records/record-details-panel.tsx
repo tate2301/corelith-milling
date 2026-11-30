@@ -14,7 +14,7 @@ import {
 
 import { IconButton } from "@/components/ui/icon-button";
 import { Kbd } from "@/components/ui/kbd";
-import { SidebarRight, X } from "@/lib/icons";
+import { ChevronLeftIcon, SidebarRight, X } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 /** Where the panel's open state and width are remembered, across records. */
@@ -59,6 +59,11 @@ function store(key: string, value: string) {
     // page, it just forgets.
   }
   listeners.forEach((listener) => listener());
+}
+
+/** Open the record's Details panel from anywhere on the page. */
+export function openRecordDetails() {
+  store(OPEN_KEY, "open");
 }
 
 /**
@@ -245,11 +250,22 @@ export type RecordDetailsPanelState = ReturnType<typeof useRecordDetailsPanel>;
  * than a remount — scroll position and any half-edited property survive a
  * toggle.
  */
+export type RecordPanelView = {
+  /** "Thread". */
+  title: string;
+  /** "3 comments". */
+  sub?: string | null;
+  content: ReactNode;
+  /** Back to the record's details. */
+  onBack: () => void;
+};
+
 export function RecordDetailsPanel({
   panel,
   title,
   reference,
   quickActions,
+  view,
   children,
 }: {
   panel: RecordDetailsPanelState;
@@ -257,6 +273,12 @@ export function RecordDetailsPanel({
   reference?: string | null;
   /** One row of the things done *to* the record from here — Call, Email, Message. */
   quickActions?: ReactNode;
+  /**
+   * Something the page has put in the panel in place of the details — a feed
+   * item's thread. The back arrow returns to the details; closing the panel
+   * clears it too.
+   */
+  view?: RecordPanelView | null;
   children: ReactNode;
 }) {
   return (
@@ -274,18 +296,45 @@ export function RecordDetailsPanel({
         tabIndex={0}
         {...panel.handle}
       />
-      <aside className="rec-panel" aria-label="Details">
-        <div className="rec-ph">
-          <div className="min-w-0 flex-1">
-            <b className="block truncate">{title}</b>
-            {reference ? <span className="rec-ph-ref">{reference}</span> : null}
+      <aside className="rec-panel" aria-label={view ? view.title : "Details"}>
+        {view ? (
+          <div key="view" className="rec-pview">
+            <div className="rec-ph">
+              <IconButton size="sm" aria-label="Back to details" onClick={view.onBack}>
+                <ChevronLeftIcon />
+              </IconButton>
+              <div className="min-w-0 flex-1">
+                <b className="block truncate">{view.title}</b>
+                {view.sub ? <span className="rec-ph-ref">{view.sub}</span> : null}
+              </div>
+              <IconButton
+                size="sm"
+                aria-label="Close details"
+                onClick={() => {
+                  panel.setOpen(false);
+                  view.onBack();
+                }}
+              >
+                <X />
+              </IconButton>
+            </div>
+            {view.content}
           </div>
-          <IconButton size="sm" aria-label="Close details" onClick={() => panel.setOpen(false)}>
-            <X />
-          </IconButton>
-        </div>
-        {quickActions ? <div className="rec-pq">{quickActions}</div> : null}
-        {children}
+        ) : (
+          <div key="details" className="rec-pview">
+            <div className="rec-ph">
+              <div className="min-w-0 flex-1">
+                <b className="block truncate">{title}</b>
+                {reference ? <span className="rec-ph-ref">{reference}</span> : null}
+              </div>
+              <IconButton size="sm" aria-label="Close details" onClick={() => panel.setOpen(false)}>
+                <X />
+              </IconButton>
+            </div>
+            {quickActions ? <div className="rec-pq">{quickActions}</div> : null}
+            {children}
+          </div>
+        )}
       </aside>
     </div>
   );

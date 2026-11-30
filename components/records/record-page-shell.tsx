@@ -27,6 +27,7 @@ import {
   RecordDetailsFab,
   RecordDetailsPanel,
   useRecordDetailsPanel,
+  type RecordPanelView,
 } from "@/components/records/record-details-panel";
 import {
   ci_apps,
@@ -69,7 +70,22 @@ const SECTION_PARAM = "section";
 export type RecordKpi = RegisterKpi & {
   icon?: ReactNode;
   action?: { label: string; onClick: () => void } | null;
+  /** A small drawing at the foot of the figure — `components/records/kpi-graphics`. */
+  graphic?: ReactNode;
 };
+
+/** "USD 600.00" with its cents in a lighter ink, so the whole units read first. */
+function Figure({ value }: { value: ReactNode }) {
+  if (typeof value !== "string") return <>{value}</>;
+  const match = /^(.*\d)([.,]\d{2})$/.exec(value);
+  if (!match) return <>{value}</>;
+  return (
+    <>
+      {match[1]}
+      <span className="rec-cts">{match[2]}</span>
+    </>
+  );
+}
 
 export type RecordTab = {
   value: string;
@@ -154,6 +170,7 @@ export function RecordPageShell({
   finding,
   quickActions,
   railHead,
+  panelView,
   children,
 }: {
   backHref: string;
@@ -219,6 +236,8 @@ export function RecordPageShell({
    * record is being worked towards, before the facts about it.
    */
   railHead?: ReactNode;
+  /** Shown in the Details panel in place of the details — a thread. */
+  panelView?: RecordPanelView | null;
   /** Sheets and dialogs the page owns — mounted outside the tab content so
    *  they survive a tab change. */
   children?: ReactNode;
@@ -360,9 +379,20 @@ export function RecordPageShell({
       setIndicator(active ? { left: active.offsetLeft, width: active.offsetWidth } : null);
     };
     place();
+    // The strip keeps its size when a tab's label turns bold, and a web font
+    // arriving late changes every tab's width — so each tab is watched, and
+    // the bar is placed again once the fonts are in.
     const observer = new ResizeObserver(place);
     observer.observe(strip);
-    return () => observer.disconnect();
+    strip.querySelectorAll<HTMLElement>("[role='tab']").forEach((tab) => observer.observe(tab));
+    let cancelled = false;
+    void document.fonts?.ready.then(() => {
+      if (!cancelled) place();
+    });
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+    };
   }, [currentTabValue, visibleTabs.length]);
 
   const sectionTabs = (
@@ -583,7 +613,7 @@ export function RecordPageShell({
                         kpi.tone === "bad" && "bad",
                       )}
                     >
-                      {kpi.value}
+                      <Figure value={kpi.value} />
                     </div>
                     {kpi.sub || kpi.action ? (
                       <div className="crm-bk-kt-n">
@@ -596,6 +626,7 @@ export function RecordPageShell({
                         ) : null}
                       </div>
                     ) : null}
+                    {kpi.graphic ?? null}
                   </div>
                 ))}
               </div>
@@ -616,6 +647,7 @@ export function RecordPageShell({
           panel={panel}
           title={title}
           reference={reference}
+          view={panelView}
           quickActions={
             quickActions ? (
               // What these open is on the record underneath, so a floating
