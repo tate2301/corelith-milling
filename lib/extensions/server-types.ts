@@ -39,4 +39,11 @@ export interface ExtensionNavServer {
   badges?: (context: ExtensionNavContext) => Promise<Record<string, string>>;
   /** Where this person starts and what their phone bar holds, from the extension's own roles. */
   persona?: (context: ExtensionNavContext) => Promise<ExtensionPersona | null>;
+  /**
+   * The addresses of the extension's own rows this person does not work with,
+   * from the extension's own roles: the sidebar leaves them out, so each
+   * person sees their part of the trade. Only addresses inside the extension
+   * are kept. A page keeps its own gate; this only tidies the sidebar.
+   */
+  hidden?: (context: ExtensionNavContext) => Promise<string[]>;
 }
