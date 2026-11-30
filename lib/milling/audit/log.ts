@@ -1,5 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 
+import { shortDeviceId } from "./device-label";
+
 /**
  * The audit log (Grandmeal spec, Audit trail), read from core's hash-chained
  * `PlatformAuditEvent`: the mill's own events (`milling.*`) and Books'
@@ -83,6 +85,32 @@ export function detailsOf(payloadJson: string | null, reason: string | null): st
   return bits.join(" · ");
 }
 
+/** A device new to its person: first seen less than a day before the event. */
+const NEW_WITHIN_MS = 24 * 60 * 60 * 1000;
+const UNKNOWN_DEVICE = "Unknown device";
+
+type Device = { id: string | null; label: string | null; ip: string | null };
+
+/** The device an event's payload records (`writeMillAuditEvent`), or nothing for an event written without one. */
+export function deviceOf(payloadJson: string | null): Device | null {
+  if (!payloadJson) return null;
+  try {
+    const device = (JSON.parse(payloadJson) as { device?: unknown }).device;
+    if (!device || typeof device !== "object") return null;
+    const { id, label, ip } = device as Record<string, unknown>;
+    return { id: typeof id === "string" ? id : null, label: typeof label === "string" ? label : null, ip: typeof ip === "string" ? ip : null };
+  } catch {
+    return null;
+  }
+}
+
+/** "Chrome on Android phone · 3f9a1c": the label and the id's first characters. */
+export function deviceWords(device: Device | null): string {
+  if (!device) return UNKNOWN_DEVICE;
+  const label = device.label ?? UNKNOWN_DEVICE;
+  return device.id ? `${label} · ${shortDeviceId(device.id)}` : label;
+}
+
 export async function auditLog(db: Db, companyId: string) {
   const events = await db.platformAuditEvent.findMany({
     where: { companyId, OR: [{ eventType: { startsWith: "milling." } }, { eventType: { startsWith: "books." } }, { eventType: { startsWith: "accounting." } }] },
@@ -92,8 +120,14 @@ export async function auditLog(db: Db, companyId: string) {
   });
   const actors = [...new Set(events.map((event) => event.actor).filter((id): id is string => Boolean(id)))];
   const users = actors.length ? await db.user.findMany({ where: { id: { in: actors } }, select: { id: true, name: true } }) : [];
-  return events.map((event) => {
+  const devices = events.map((event) => deviceOf(event.payloadJson));
+  const visitorIds = [...new Set(devices.map((device) => device?.id).filter((id): id is string => Boolean(id)))];
+  const sightings = visitorIds.length ? await db.millingDevice.findMany({ where: { companyId, visitorId: { in: visitorIds } }, select: { userId: true, visitorId: true, firstSeen: true } }) : [];
+  return events.map((event, index) => {
     const area = areaOf(event.eventType);
+    const device = devices[index] ?? null;
+    const sighting = device?.id ? sightings.find((row) => row.visitorId === device.id && row.userId === event.actor) : undefined;
+    const newDevice = Boolean(sighting && event.createdAt.getTime() - sighting.firstSeen.getTime() < NEW_WITHIN_MS);
     return {
       id: event.id,
       at: event.createdAt.toISOString(),
@@ -105,6 +139,10 @@ export async function auditLog(db: Db, companyId: string) {
       eventType: event.eventType,
       record: event.entityType ? (RECORD_WORDS[event.entityType] ?? event.entityType.replace(/^Milling/, "")) : "",
       details: detailsOf(event.payloadJson, event.reason),
+      device: deviceWords(device),
+      deviceId: device?.id ?? null,
+      deviceNew: newDevice ? "New device" : null,
+      ip: device?.ip ?? null,
       area: AREA_WORDS[area],
       areaKey: area,
       href: event.entityType && event.entityId && OPENS[event.entityType] ? OPENS[event.entityType]!(event.entityId) : "/milling/audit",

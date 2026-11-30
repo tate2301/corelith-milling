@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 
 import { nextDailyCode } from "../records/codes";
 
@@ -63,7 +63,7 @@ export async function raiseException(
       raisedById: args.raisedById,
     },
   });
-  await writePlatformAuditEvent(
+  await writeMillAuditEvent(
     {
       companyId: args.companyId,
       actorId: args.raisedById,
@@ -121,7 +121,7 @@ export async function decideException(
     where: { id: exception.id },
     data: { status: "DECIDED", decision: args.decision, decisionNote: note, decidedById: args.deciderId, decidedAt: new Date() },
   });
-  await writePlatformAuditEvent(
+  await writeMillAuditEvent(
     {
       companyId: args.companyId,
       actorId: args.deciderId,

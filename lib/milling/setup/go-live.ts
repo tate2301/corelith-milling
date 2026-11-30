@@ -1,7 +1,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 
 import { createJournalEntryFromSource, previewPostingFromSource, type PostingContext } from "@/lib/accounting/posting";
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 
 import { millRefusal } from "../errors";
 import { nextDailyCode } from "../records/codes";
@@ -155,7 +155,7 @@ export async function setOpeningLine(db: Db, args: { companyId: string; userId: 
     update: { quantity: args.quantity, unitCost: args.unitCost, updatedById: args.userId },
     create: { openingId: opening.id, productId: product.id, stockLocationId: place.id, quantity: args.quantity, unitCost: args.unitCost, updatedById: args.userId },
   });
-  await writePlatformAuditEvent({ companyId: args.companyId, actorId: args.userId, eventType: "milling.opening-stock.counted", entityType: "MillingOpeningStock", entityId: opening.id, payload: { productId: product.id, stockLocationId: place.id, quantity: args.quantity, unitCost: args.unitCost } });
+  await writeMillAuditEvent({ companyId: args.companyId, actorId: args.userId, eventType: "milling.opening-stock.counted", entityType: "MillingOpeningStock", entityId: opening.id, payload: { productId: product.id, stockLocationId: place.id, quantity: args.quantity, unitCost: args.unitCost } });
   return line;
 }
 
@@ -263,7 +263,7 @@ export async function postOpening(db: Db, args: { companyId: string; userId: str
     else failures.push(`${name}: ${result.error ?? "not posted"}`);
   }
   const posted = await db.millingOpeningStock.update({ where: { id: opening.id }, data: { status: "POSTED", postedAt: opening.postedAt ?? new Date(), postedById: opening.postedById ?? args.userId } });
-  await writePlatformAuditEvent({ companyId: args.companyId, actorId: args.userId, eventType: "milling.opening-stock.posted", entityType: "MillingOpeningStock", entityId: opening.id, payload: { lines: opening.lines.length, failures } });
+  await writeMillAuditEvent({ companyId: args.companyId, actorId: args.userId, eventType: "milling.opening-stock.posted", entityType: "MillingOpeningStock", entityId: opening.id, payload: { lines: opening.lines.length, failures } });
   // The stock is in; what Books could not post is said, and posting again retries only that.
   return { opening: posted, failures };
 }

@@ -1,7 +1,7 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { z } from "zod";
 
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 
 import {
   GENERAL_SETTINGS_FIELDS,
@@ -206,7 +206,7 @@ async function audit(
   db: SettingsDb,
   args: { companyId: string; actorId: string; key: string; id: string; action: "added" | "changed"; before?: unknown; after: unknown },
 ) {
-  await writePlatformAuditEvent(
+  await writeMillAuditEvent(
     {
       companyId: args.companyId,
       actorId: args.actorId,

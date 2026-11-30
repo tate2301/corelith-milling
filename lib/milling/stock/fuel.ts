@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { Prisma, type PrismaClient } from "@prisma/client";
 
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 
 import { postFuelIssue } from "../books/stock-postings";
 import { millRefusal } from "../errors";
@@ -53,7 +53,7 @@ export async function issueFuel(
       if (error instanceof StockLedgerError) throw millRefusal(error.message);
       throw error;
     }
-    await writePlatformAuditEvent(
+    await writeMillAuditEvent(
       { companyId: args.companyId, actorId: args.userId, eventType: "milling.fuel.issued", entityType: "Equipment", entityId: equipment.id, payload: { issueId, fuel: fuel.name, litres: args.litres, meterReading: args.meterReading ?? null } },
       tx,
     );

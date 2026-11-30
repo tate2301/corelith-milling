@@ -322,7 +322,10 @@ const auditList: ReportLoader = {
     if (!access.capabilities.includes("audit.read")) return result([]);
     return result((await auditLog(prisma, ctx.companyId)).map((row): ReportRow => row));
   },
-  options: async (ctx) => ({ who: distinct((await auditLog(prisma, ctx.companyId)).map((row) => row.who)) }),
+  options: async (ctx) => {
+    const rows = await auditLog(prisma, ctx.companyId);
+    return { who: distinct(rows.map((row) => row.who)), device: distinct(rows.map((row) => row.device)) };
+  },
 };
 
 /** Shortfalls and returns (Grandmeal Stage 5): short deliveries, and batches back, damaged or missing. */

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { Prisma, type PrismaClient } from "@prisma/client";
 
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 
 import { millRefusal } from "../errors";
 import { nextDailyCode } from "../records/codes";
@@ -88,7 +88,7 @@ export async function recordPackRun(
         packedById: args.userId,
       },
     });
-    await writePlatformAuditEvent(
+    await writeMillAuditEvent(
       { companyId: args.companyId, actorId: args.userId, eventType: "milling.pack.recorded", entityType: PACK_ENTITY, entityId: run.id, payload: { code, bags: args.bagsPacked, damaged, varianceKg: varianceKg.toString(), product: packed.name } },
       tx,
     );

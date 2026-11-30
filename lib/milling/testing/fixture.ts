@@ -55,6 +55,7 @@ export async function removeMill(companyId: string) {
     "millingProcessStage",
     "millingLocationProfile",
     "millingSettings",
+    "millingDevice",
   ] as const;
   for (const table of tables) {
     await (prisma[table] as unknown as { deleteMany: (args: unknown) => Promise<unknown> }).deleteMany({ where });

@@ -1,6 +1,6 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 
 import { millRefusal } from "../errors";
 import { millDayStamp } from "../records/codes";
@@ -49,7 +49,7 @@ async function shiftOrThrow(tx: Tx, companyId: string, shiftId: string) {
 }
 
 async function audit(tx: Tx, companyId: string, actorId: string, id: string, action: string, payload?: Record<string, unknown>) {
-  await writePlatformAuditEvent({ companyId, actorId, eventType: `milling.shift.${action}`, entityType: SHIFT_ENTITY, entityId: id, payload }, tx);
+  await writeMillAuditEvent({ companyId, actorId, eventType: `milling.shift.${action}`, entityType: SHIFT_ENTITY, entityId: id, payload }, tx);
 }
 
 async function checkCrew(tx: Tx, companyId: string, crew: Array<{ employeeId: string; dutyId?: string | null }>) {

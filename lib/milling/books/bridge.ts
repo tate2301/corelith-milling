@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 import { BillRefused, createPurchaseBill } from "@/lib/books/bill-create";
 
 import { millRefusal } from "../errors";
@@ -43,7 +43,7 @@ export async function billIntake(
       },
     );
     await db.millingIntake.update({ where: { id: intake.id }, data: { billId: bill.id, pricePerTonne: price } });
-    await writePlatformAuditEvent({ companyId: args.companyId, actorId: args.userId, eventType: "milling.intake.billed", entityType: INTAKE_ENTITY, entityId: intake.id, payload: { billId: bill.id, tonnes, pricePerTonne: price } });
+    await writeMillAuditEvent({ companyId: args.companyId, actorId: args.userId, eventType: "milling.intake.billed", entityType: INTAKE_ENTITY, entityId: intake.id, payload: { billId: bill.id, tonnes, pricePerTonne: price } });
     return { billId: bill.id };
   } catch (error) {
     if (error instanceof BillRefused) throw millRefusal(error.message);

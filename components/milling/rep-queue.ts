@@ -8,6 +8,8 @@
  * delivery or one sale. The last trip loaded is kept too, to show offline.
  */
 
+import { millDeviceHeaders } from "./mill-device";
+
 const QUEUE = "mill-rep-queue";
 const BOARD = "mill-rep-board";
 
@@ -37,8 +39,9 @@ export const requestId = () => `rep-${Date.now().toString(36)}-${Math.random().t
 
 type Outcome = { sent: true; data: unknown } | { sent: false; queued: true } | { sent: false; queued: false; error: string };
 
+/** A delivery sent from the queue says which phone it was made on, as one sent at once does. */
 async function send(url: string, body: Record<string, unknown>) {
-  const response = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const response = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...(await millDeviceHeaders()) }, body: JSON.stringify(body) });
   const payload = await response.json().catch(() => null);
   if (!response.ok) return { ok: false as const, error: String((payload as { error?: string } | null)?.error ?? "That was not accepted.") };
   return { ok: true as const, data: (payload as { data?: unknown } | null)?.data ?? payload };

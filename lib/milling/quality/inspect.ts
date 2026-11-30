@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 
 import { raiseException } from "../exceptions/exceptions";
 
@@ -122,7 +122,7 @@ export async function recordInspection(
     include: { results: true },
   });
 
-  await writePlatformAuditEvent(
+  await writeMillAuditEvent(
     {
       companyId: args.companyId,
       actorId: args.userId,

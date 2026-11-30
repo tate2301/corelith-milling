@@ -1,6 +1,6 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 
 import { can, millAccessFor, type MillCapability } from "../access/groups";
 import { millRefusal } from "../errors";
@@ -64,7 +64,7 @@ export async function tripOrThrow(tx: Tx, companyId: string, tripId: string) {
 }
 
 export async function tripAudit(tx: Tx, companyId: string, actorId: string, id: string, action: string, payload?: Record<string, unknown>, reason?: string) {
-  await writePlatformAuditEvent({ companyId, actorId, eventType: `milling.trip.${action}`, entityType: TRIP_ENTITY, entityId: id, payload, reason }, tx);
+  await writeMillAuditEvent({ companyId, actorId, eventType: `milling.trip.${action}`, entityType: TRIP_ENTITY, entityId: id, payload, reason }, tx);
 }
 
 async function inGroup(tx: Tx, companyId: string, userId: string, groupCode: string) {
@@ -468,7 +468,7 @@ async function writeDispatchLog(tx: Tx, args: { companyId: string; actorId: stri
   ]);
   for (const delivery of trip.deliveries.filter((entry) => entry.status !== "CANCELLED")) {
     const order = orders.find((entry) => entry.id === delivery.orderId);
-    await writePlatformAuditEvent(
+    await writeMillAuditEvent(
       {
         companyId: args.companyId,
         actorId: args.actorId,

@@ -1,6 +1,6 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 
 import { owedBy } from "../customers/credit";
 import { useVoucher } from "../customers/vouchers";
@@ -144,7 +144,7 @@ export async function deliverOnTrip(
       },
     });
     await settleOrder(tx, { companyId: actor.companyId, userId: actor.userId, orderId: delivery.orderId });
-    await writePlatformAuditEvent(
+    await writeMillAuditEvent(
       {
         companyId: actor.companyId,
         actorId: actor.userId,
@@ -174,7 +174,7 @@ async function settleOrder(tx: Tx, args: { companyId: string; userId: string; or
   const done = closedShort || order.lines.every((line) => handed(line.id) >= line.bags);
   if (!done) return;
   await tx.millingCustomerOrder.update({ where: { id: order.id }, data: { status: "COMPLETE", completedAt: new Date() } });
-  await writePlatformAuditEvent({ companyId: args.companyId, actorId: args.userId, eventType: "milling.customer-order.complete", entityType: "MillingCustomerOrder", entityId: order.id, payload: { from: "ONGOING", to: "COMPLETE", closedShort } }, tx);
+  await writeMillAuditEvent({ companyId: args.companyId, actorId: args.userId, eventType: "milling.customer-order.complete", entityType: "MillingCustomerOrder", entityId: order.id, payload: { from: "ONGOING", to: "COMPLETE", closedShort } }, tx);
 }
 
 /**
@@ -302,7 +302,7 @@ export async function routeSale(
     for (const line of lines) {
       await offTruck(tx, { companyId: actor.companyId, userId: actor.userId, truckId: trip.truckLocationId!, productId: line.productId, bags: line.bags, sourceType: "MillingSale", sourceId: sale.id, reference: code });
     }
-    await writePlatformAuditEvent(
+    await writeMillAuditEvent(
       { companyId: actor.companyId, actorId: actor.userId, eventType: "milling.sale.route", entityType: TRIP_ENTITY, entityId: trip.id, payload: { code, customerId: customer?.id ?? null, payment: args.payment, gross: gross.toString(), discount: discount.toString(), lines } },
       tx,
     );

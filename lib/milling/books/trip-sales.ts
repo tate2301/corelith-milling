@@ -1,7 +1,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 
 import { resolveDefaultTaxTemplate } from "@/lib/accounting/tax-rules";
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 import { canDo, type BooksActor } from "@/lib/books/core/can-do";
 import { ReceiptRefused } from "@/lib/books/core/receipt-facts";
 import { createSalesInvoice, InvoiceRefused } from "@/lib/books/create-invoice";
@@ -97,7 +97,7 @@ export async function postTripDelivery(db: Db, args: { companyId: string; userId
     });
     if (invoiceId) {
       await db.millingTripDelivery.update({ where: { id: delivery.id }, data: { invoiceId } });
-      await writePlatformAuditEvent({ companyId: args.companyId, actorId: args.userId, eventType: "milling.trip-delivery.posted", entityType: "MillingTripDelivery", entityId: delivery.id, payload: { invoiceId } });
+      await writeMillAuditEvent({ companyId: args.companyId, actorId: args.userId, eventType: "milling.trip-delivery.posted", entityType: "MillingTripDelivery", entityId: delivery.id, payload: { invoiceId } });
     }
     return invoiceId;
   } catch (error) {
