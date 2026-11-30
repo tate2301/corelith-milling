@@ -1,6 +1,6 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 import { BillRefused, createPurchaseBill } from "@/lib/books/bill-create";
 import { canDo, type BooksActor } from "@/lib/books/core/can-do";
 
@@ -85,7 +85,7 @@ export async function payCommission(db: Db, actor: BooksActor, args: { sellerId:
       },
     );
     await db.millingSellerCommissionPayout.update({ where: { id: payout.id }, data: { billId: bill.id } });
-    await writePlatformAuditEvent({
+    await writeMillAuditEvent({
       companyId: actor.companyId,
       actorId: actor.userId,
       eventType: "milling.seller.commission-paid",

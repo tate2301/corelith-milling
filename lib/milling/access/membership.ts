@@ -1,6 +1,6 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 import { clearManagedUserFeatureOverride, setManagedUserFeatureOverride } from "@/lib/platform/user-entitlements";
 
 import { isMillGroupCode, MILL_GROUP_CODES, type MillGroupCode } from "./groups";
@@ -118,7 +118,7 @@ async function writeMillGroups(
         })),
       });
     }
-    await writePlatformAuditEvent(
+    await writeMillAuditEvent(
       {
         companyId: args.companyId,
         actorId: args.actorId,

@@ -489,15 +489,16 @@ export async function issueOldestFirst(
 }
 
 /**
- * Take a sale that core has already recorded off the mill's lots, oldest
+ * Take an issue that core has already recorded off the mill's lots, oldest
  * first, without telling core again: the gate till sells through core's retail
- * module, which moves core's total itself. Each lot movement carries the
- * till's movement id, so a sale is matched once. Returns what could not be
- * matched (no free stock in lots), which then shows as "not in a lot".
+ * module, and Stores issues fuel through core's own screen, and each moves
+ * core's total itself. Each lot movement carries core's movement id, so an
+ * issue is matched once. Returns what could not be matched (no free stock in
+ * lots), which then shows as "not in a lot".
  */
 export async function matchCoreIssue(
   tx: Tx,
-  args: { companyId: string; userId: string; productId: string; quantity: Qty; stockMovementId: string; reference?: string | null },
+  args: { companyId: string; userId: string; productId: string; quantity: Qty; stockMovementId: string; reference?: string | null; reason: LotReason; sourceType: string },
 ) {
   let left = dec(args.quantity);
   const balances = await tx.millingLotBalance.findMany({
@@ -516,9 +517,9 @@ export async function matchCoreIssue(
         lotId: balance.lotId,
         fromLocationId: balance.stockLocationId,
         quantity: take,
-        reason: "GATE_SALE",
+        reason: args.reason,
         stockMovementId: args.stockMovementId,
-        sourceType: "GateSale",
+        sourceType: args.sourceType,
         sourceId: args.reference ?? null,
         createdById: args.userId,
       },

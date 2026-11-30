@@ -183,7 +183,11 @@ export const milling: CorelithExtension = {
         href: "/milling/reports",
         kids: [
           { id: "milling.director", label: "Yesterday at a glance", icon: "chart-line", href: "/milling/director" },
+          { id: "milling.r-summary", label: "Daily summary", icon: "chart-bar", href: "/milling/reports/milling-daily-summary" },
           { id: "milling.r-daily", label: "Daily operations report", icon: "chart-bar", href: "/milling/reports/milling-daily-operations" },
+          { id: "milling.r-sales", label: "Sales", icon: "chart-bar", href: "/milling/reports/milling-sales" },
+          { id: "milling.r-trip-balance", label: "Trip balance", icon: "chart-bar", href: "/milling/reports/milling-trip-balance" },
+          { id: "milling.r-pl", label: "Profit and loss", icon: "chart-bar", href: "/milling/reports/milling-profit-loss" },
           { id: "milling.r-production", label: "Maize to production", icon: "chart-bar", href: "/milling/reports/milling-production" },
           { id: "milling.r-quality", label: "Quality results", icon: "chart-bar", href: "/milling/reports/milling-qc" },
           { id: "milling.r-downtime", label: "Downtime hours", icon: "chart-bar", href: "/milling/reports/milling-downtime" },

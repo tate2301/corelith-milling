@@ -21,6 +21,8 @@ import { fuelTreatment, treatmentsOf } from "./cost-treatment";
  *                        generator: cost of sales.
  *   Bags given back      cost of sales reversed: into stock, or to write-offs.
  *                        The credit note itself is Books' own (returns.ts).
+ *   Fuel issued in       core posts it to consumables; the mill moves it out
+ *   core's Stores        to fuel or cost of sales by the machine (core-fuel.ts).
  *
  * Each posts through core's posting engine, once per source: posting again is
  * a no-op, and one that fails (a closed period, a missing account) is listed
@@ -44,6 +46,9 @@ export const MILL_POSTINGS = {
   // Bags given back after a sale: their cost comes off cost of sales, into stock or to write-offs.
   RETURN_BACK: { sourceType: "STOCK_RECEIPT", name: "Mill: bags back after a sale", debit: "1200", credit: "5000" },
   RETURN_WRITE_OFF: { sourceType: "STOCK_ADJUSTMENT", name: "Mill: bags given back and written off", debit: "5410", credit: "5000" },
+  // Fuel issued in core's Stores lands in consumables; these move it to where the machine says (core-fuel.ts).
+  FUEL_RECLASS_TRUCK: { sourceType: "STOCK_ADJUSTMENT", name: "Mill: Stores fuel to a truck, out of consumables", debit: "5500", credit: "5100" },
+  FUEL_RECLASS_PLANT: { sourceType: "STOCK_ADJUSTMENT", name: "Mill: Stores fuel to the mill or generator, out of consumables", debit: "5000", credit: "5100" },
 } as const satisfies Record<string, { sourceType: AccountingSourceType; name: string; debit: string; credit?: string }>;
 export type MillPosting = keyof typeof MILL_POSTINGS;
 const subtype = (kind: MillPosting) => `MILL_${kind}`;

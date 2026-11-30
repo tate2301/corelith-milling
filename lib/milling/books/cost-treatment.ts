@@ -1,6 +1,6 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 
 import { millRefusal } from "../errors";
 
@@ -47,7 +47,7 @@ export async function setCostTreatment(db: PrismaClient, args: { companyId: stri
       create: { companyId: args.companyId, productId: product.id, treatment: args.treatment, setById: args.userId },
       update: { treatment: args.treatment, setById: args.userId, setAt: new Date() },
     });
-    await writePlatformAuditEvent(
+    await writeMillAuditEvent(
       { companyId: args.companyId, actorId: args.userId, eventType: "milling.cost-treatment.set", entityType: "Product", entityId: product.id, payload: { product: product.name, from: before?.treatment ?? null, to: args.treatment } },
       tx,
     );

@@ -1,6 +1,6 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 
 import { millRefusal } from "../errors";
 import { raiseException } from "../exceptions/exceptions";
@@ -111,7 +111,7 @@ export async function markRepaired(db: PrismaClient, args: { companyId: string; 
   return db.$transaction(async (tx) => {
     const equipment = await equipmentOrThrow(tx, args.companyId, args.equipmentId);
     await setState(tx, args.companyId, equipment.id, args.inRepair ? "IN_REPAIR" : "AWAITING_RELEASE");
-    await writePlatformAuditEvent({ companyId: args.companyId, actorId: args.userId, eventType: args.inRepair ? "milling.equipment.in-repair" : "milling.equipment.repaired", entityType: EQUIPMENT_ENTITY, entityId: equipment.id }, tx);
+    await writeMillAuditEvent({ companyId: args.companyId, actorId: args.userId, eventType: args.inRepair ? "milling.equipment.in-repair" : "milling.equipment.repaired", entityType: EQUIPMENT_ENTITY, entityId: equipment.id }, tx);
   });
 }
 
@@ -131,7 +131,7 @@ export async function releaseMachine(db: PrismaClient, args: { companyId: string
       }
     }
     await setState(tx, args.companyId, equipment.id, "AVAILABLE");
-    await writePlatformAuditEvent({ companyId: args.companyId, actorId: args.userId, eventType: "milling.equipment.released", entityType: EQUIPMENT_ENTITY, entityId: equipment.id, reason: args.note ?? undefined }, tx);
+    await writeMillAuditEvent({ companyId: args.companyId, actorId: args.userId, eventType: "milling.equipment.released", entityType: EQUIPMENT_ENTITY, entityId: equipment.id, reason: args.note ?? undefined }, tx);
     return { closed: open.length };
   });
 }

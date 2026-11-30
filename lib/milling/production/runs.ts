@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { Prisma, type PrismaClient } from "@prisma/client";
 
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 
 import { treatmentsOf } from "../books/cost-treatment";
 import { millRefusal } from "../errors";
@@ -138,7 +138,7 @@ export async function recordProductionRun(db: Db, args: RunInput) {
         recordedById: args.userId,
       },
     });
-    await writePlatformAuditEvent(
+    await writeMillAuditEvent(
       {
         companyId: args.companyId,
         actorId: args.userId,

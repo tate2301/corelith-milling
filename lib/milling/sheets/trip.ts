@@ -66,7 +66,7 @@ type Batch = { productId: string; product: string; lotId: string; code: string; 
 /** Stores loads the truck by batch: the oldest proposed first; the bags of each product must equal its deliveries and spares. */
 const load: SheetKind = {
   title: (_ctx, values) => `Load ${String(values._code ?? "the truck")}`,
-  sub: (_ctx, values) => `${String(values._need ?? "")}. The oldest batches are proposed; scan or change them as they go on.`.trim(),
+  sub: (_ctx, values) => `${String(values._need ?? "")}. The oldest batches are proposed. Scan each bag as it goes on, or type the bags by batch.`.trim(),
   wide: true,
   cur: "US$",
   load: async (ctx) => {
@@ -82,6 +82,36 @@ const load: SheetKind = {
     };
   },
   sections: [
+    {
+      fields: [
+        {
+          id: "scan",
+          t: "text",
+          l: "Scan a bag",
+          opt: true,
+          optQuiet: true,
+          mono: true,
+          p: "Scan the batch number or the bag's barcode",
+          h: (values) => String(values._scanned ?? "Each scan adds one bag: to that batch, or to the oldest batch of that product with bags left."),
+          follow: async (value, values) => {
+            const code = text(value).toUpperCase();
+            if (!code) return null;
+            const meta = (values._meta as Batch[] | undefined) ?? [];
+            const room = (index: number) => at(values, `bags${index}`) < meta[index]!.kept + meta[index]!.free;
+            // The batch number printed on the bag, or else the product's barcode: its oldest batch with bags left.
+            let index = meta.findIndex((batch, at_) => batch.code.toUpperCase() === code && at_ < SLOTS);
+            if (index < 0) {
+              const found = await fetchJson<{ product: { id: string; name: string } | null }>(`/api/milling/production-runs/scan?code=${encodeURIComponent(code)}`).catch(() => ({ product: null }));
+              index = found.product ? meta.findIndex((batch, at_) => batch.productId === found.product!.id && at_ < SLOTS && room(at_)) : -1;
+            }
+            if (index < 0) return { scan: "", _scanned: `${code} is not a batch or product on this load.` };
+            if (!room(index)) return { scan: "", _scanned: `Batch ${meta[index]!.code} has no more bags in the store.` };
+            const bags = at(values, `bags${index}`) + 1;
+            return { scan: "", [`bags${index}`]: String(bags), _scanned: `${meta[index]!.product} · batch ${meta[index]!.code}: ${bags} loaded.` };
+          },
+        },
+      ],
+    },
     {
       fields: slotFields("batches", SLOTS, (index, item) => [
         {

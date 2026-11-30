@@ -1,6 +1,6 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 
 import { assertNothingOwed, assertWithinLimit } from "../customers/credit";
 import { millRefusal } from "../errors";
@@ -44,7 +44,7 @@ export interface SaleLineInput {
 }
 
 async function audit(tx: Tx, companyId: string, actorId: string, id: string, action: string, payload?: Record<string, unknown>, reason?: string) {
-  await writePlatformAuditEvent({ companyId, actorId, eventType: `milling.sale.${action}`, entityType: SALE_ENTITY, entityId: id, payload, reason }, tx);
+  await writeMillAuditEvent({ companyId, actorId, eventType: `milling.sale.${action}`, entityType: SALE_ENTITY, entityId: id, payload, reason }, tx);
 }
 
 /** The open trip of the seller this person is, if they are one and are out. */

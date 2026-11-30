@@ -1,7 +1,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 
 import { resolveDefaultTaxTemplate } from "@/lib/accounting/tax-rules";
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 import { canDo, type BooksActor } from "@/lib/books/core/can-do";
 import { ReceiptRefused } from "@/lib/books/core/receipt-facts";
 import { createSalesInvoice, InvoiceRefused } from "@/lib/books/create-invoice";
@@ -153,7 +153,7 @@ export async function postSellerTrip(db: Db, actor: BooksActor, args: { tripId: 
       await db.millingSellerTrip.update({ where: { id: trip.id }, data: { invoiceId: draft.id } });
       await issueDraftInvoice({ companyId: actor.companyId, userId: actor.userId }, draft.id);
       invoiceId = draft.id;
-      await writePlatformAuditEvent({ companyId: actor.companyId, actorId: actor.userId, eventType: "milling.seller-trip.invoiced", entityType: SELLER_TRIP_ENTITY, entityId: trip.id, payload: { invoiceId } });
+      await writeMillAuditEvent({ companyId: actor.companyId, actorId: actor.userId, eventType: "milling.seller-trip.invoiced", entityType: SELLER_TRIP_ENTITY, entityId: trip.id, payload: { invoiceId } });
     } catch (error) {
       if (error instanceof InvoiceRefused || error instanceof DraftInvoiceRefused) throw millRefusal(error.message);
       throw error;

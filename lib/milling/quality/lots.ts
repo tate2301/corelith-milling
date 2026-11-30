@@ -1,6 +1,6 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 
 import { millRefusal } from "../errors";
 import { issueFromLot, setLotStatus } from "../stock/ledger";
@@ -70,7 +70,7 @@ export async function decideLotIn(tx: Prisma.TransactionClient, args: DecideLotA
       }
       await tx.millingLot.update({ where: { id: lot.id }, data: { status: "REJECTED" } });
     }
-    await writePlatformAuditEvent(
+    await writeMillAuditEvent(
       { companyId: args.companyId, actorId: args.userId, eventType: `milling.lot.${DONE[args.decision]}`, entityType: LOT_ENTITY, entityId: lot.id, reason: args.note ?? undefined },
       tx,
     );

@@ -20,6 +20,7 @@ import { loadMillAccess } from "@/lib/milling/access/server";
 import { waitingFor } from "@/lib/milling/reports/home";
 import { MILL_GROUPS } from "@/lib/milling/access/groups";
 import { COST_TREATMENT_WORDS, needsTreatment, type CostTreatment } from "@/lib/milling/books/cost-treatment";
+import { postCoreFuelIssues } from "@/lib/milling/books/core-fuel";
 import { awaitingClose } from "@/lib/milling/distribution/awaiting-close";
 import { auditLog } from "@/lib/milling/audit/log";
 import { TRIP_STATE_WORDS, tripScope, type TripState } from "@/lib/milling/distribution/trips-flow";
@@ -298,6 +299,8 @@ const awaitingCloseList: ReportLoader = {
   load: async (ctx) => {
     const access = await loadMillAccess({ id: ctx.userId, companyId: ctx.companyId, role: ctx.role });
     if (!access.capabilities.includes("money.view")) return result([]);
+    // Accounting opens this daily: fuel issued in core's Stores is put right by machine as it does. Never in the way of the list.
+    if (access.capabilities.includes("cost.set")) await postCoreFuelIssues(prisma, { companyId: ctx.companyId, userId: ctx.userId }).catch(() => undefined);
     const rows = await awaitingClose(prisma, ctx.companyId);
     return result(
       rows.map(
@@ -322,7 +325,10 @@ const auditList: ReportLoader = {
     if (!access.capabilities.includes("audit.read")) return result([]);
     return result((await auditLog(prisma, ctx.companyId)).map((row): ReportRow => row));
   },
-  options: async (ctx) => ({ who: distinct((await auditLog(prisma, ctx.companyId)).map((row) => row.who)) }),
+  options: async (ctx) => {
+    const rows = await auditLog(prisma, ctx.companyId);
+    return { who: distinct(rows.map((row) => row.who)), device: distinct(rows.map((row) => row.device)) };
+  },
 };
 
 /** Shortfalls and returns (Grandmeal Stage 5): short deliveries, and batches back, damaged or missing. */

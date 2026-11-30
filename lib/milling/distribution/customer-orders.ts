@@ -1,6 +1,6 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 
 import { millAccessFor, can, type MillCapability } from "../access/groups";
 import { assertNothingOwed } from "../customers/credit";
@@ -63,7 +63,7 @@ async function orderOrThrow(tx: Tx, companyId: string, orderId: string) {
 }
 
 async function audit(tx: Tx, companyId: string, actorId: string, id: string, action: string, payload?: Record<string, unknown>, reason?: string) {
-  await writePlatformAuditEvent({ companyId, actorId, eventType: `milling.customer-order.${action}`, entityType: CUSTOMER_ORDER_ENTITY, entityId: id, payload, reason }, tx);
+  await writeMillAuditEvent({ companyId, actorId, eventType: `milling.customer-order.${action}`, entityType: CUSTOMER_ORDER_ENTITY, entityId: id, payload, reason }, tx);
 }
 
 /** Bags in `tonnes` of a bag of `netKg`: whole bags only (1 t is 200 bags of 5 kg, 20 of 50 kg). */
@@ -105,7 +105,7 @@ export async function logCustomerOrder(
         select: { id: true, name: true },
       });
       customerId = created.id;
-      await writePlatformAuditEvent({ companyId: actor.companyId, actorId: actor.userId, eventType: "milling.customer.added", entityType: "Customer", entityId: created.id, payload: { name: created.name, by: "marketing" } }, tx);
+      await writeMillAuditEvent({ companyId: actor.companyId, actorId: actor.userId, eventType: "milling.customer.added", entityType: "Customer", entityId: created.id, payload: { name: created.name, by: "marketing" } }, tx);
     }
     if (args.destinationId && !(await tx.millingDestination.findFirst({ where: { id: args.destinationId, companyId: actor.companyId } }))) {
       throw millRefusal("That destination is not one of the mill's.");

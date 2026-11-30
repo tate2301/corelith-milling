@@ -1,6 +1,6 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 
 import { millRefusal } from "../errors";
 import { nextDailyCode } from "../records/codes";
@@ -65,7 +65,7 @@ export async function issueVoucher(
     const voucher = await tx.millingVoucher.create({
       data: { companyId: args.companyId, code, customerId: customer.id, kind: args.kind, value: D(args.value), expiresOn: expires, useLimit: args.useLimit, issuedById: args.userId },
     });
-    await writePlatformAuditEvent(
+    await writeMillAuditEvent(
       {
         companyId: args.companyId,
         actorId: args.userId,
@@ -106,7 +106,7 @@ export async function useVoucher(
   await tx.millingVoucherUse.create({
     data: { voucherId: voucher.id, orderLineId: args.orderLineId ?? null, saleLineId: args.saleLineId ?? null, amount, usedById: args.userId },
   });
-  await writePlatformAuditEvent(
+  await writeMillAuditEvent(
     {
       companyId: args.companyId,
       actorId: args.userId,
@@ -127,7 +127,7 @@ export async function voidVoucher(db: Db, args: { companyId: string; userId: str
     if (!voucher) throw millRefusal("That voucher is not in this workspace.");
     if (voucher.status !== "ACTIVE") throw millRefusal(`${voucher.code} is ${voucher.status.toLowerCase()}.`);
     const updated = await tx.millingVoucher.update({ where: { id: voucher.id }, data: { status: "VOID" } });
-    await writePlatformAuditEvent(
+    await writeMillAuditEvent(
       { companyId: args.companyId, actorId: args.userId, eventType: "milling.voucher.voided", entityType: VOUCHER_ENTITY, entityId: voucher.id, payload: { code: voucher.code }, reason: args.reason },
       tx,
     );

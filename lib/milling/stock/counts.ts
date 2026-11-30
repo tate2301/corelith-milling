@@ -1,6 +1,6 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 
-import { writePlatformAuditEvent } from "@/lib/audit/platform";
+import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 
 import { raiseException } from "../exceptions/exceptions";
 import { nextDailyCode } from "../records/codes";
@@ -76,7 +76,7 @@ export async function submitCount(
       },
       include: { lines: true },
     });
-    await writePlatformAuditEvent(
+    await writeMillAuditEvent(
       { companyId: args.companyId, actorId: args.userId, eventType: "milling.count.submitted", entityType: COUNT_ENTITY, entityId: count.id, payload: { code, lines: count.lines.length, overTolerance: over.length } },
       tx,
     );
