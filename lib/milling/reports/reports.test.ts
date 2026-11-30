@@ -4,8 +4,7 @@ import { MILLING_LOADERS } from "@/extensions/milling/loaders";
 import { MILLING_REPORTS } from "@/extensions/milling/reports";
 import { prisma } from "@/lib/prisma";
 
-import { ongoingOrder } from "../testing/orders";
-import { closeDelivery, dispatchDelivery, loadOrder, planDelivery, recordProofOfDelivery } from "../distribution/deliveries";
+import { deliverOnATrip, ongoingOrder } from "../testing/orders";
 import { decideIntake, inspectIntake, recordIntake } from "../intake/intake";
 import { completeBatch, issueMaize, recordOutput, recordStage, startBatch } from "../production/batches";
 import { recordPackRun } from "../production/packing";
@@ -52,13 +51,8 @@ beforeAll(async () => {
   const customer = await prisma.customer.create({ data: { companyId: mill.companyId, name: "Nyabira Wholesalers" } });
   const order = await ongoingOrder(prisma, { ...who(), customerId: customer.id, lines: [{ productId: mill.product("MEAL-10"), bags: 100, unitPrice: 6.5 }] });
   const truck = await prisma.equipment.findFirstOrThrow({ where: { siteId: mill.siteId, equipmentCode: "UD-2" } });
-  const delivery = await planDelivery(prisma, { ...who(), vehicleId: truck.id, driverId: mill.userId });
-  deliveryCode = delivery.code;
-  await loadOrder(prisma, { ...who(), deliveryId: delivery.id, orderId: order.id });
-  await dispatchDelivery(prisma, { ...who(), deliveryId: delivery.id, odometerOut: 100 });
-  const lines = await prisma.millingDeliveryLine.findMany({ where: { deliveryId: delivery.id } });
-  await recordProofOfDelivery(prisma, { ...who(), deliveryId: delivery.id, canManage: true, receivedBy: "Buyer", lines: lines.map((line) => ({ lineId: line.id, deliveredBags: line.bags })) });
-  await closeDelivery(prisma, { ...who(), deliveryId: delivery.id, odometerIn: 160, fuelLitres: 12 });
+  const trip = await deliverOnATrip(prisma, { ...who(), vehicleId: truck.id, orderIds: [order.id] });
+  deliveryCode = trip.code;
 });
 
 afterAll(async () => {

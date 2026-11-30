@@ -91,7 +91,47 @@ const generatorRun: SheetKind = {
   requires: [["ext:milling", "fuel.record"]],
 };
 
+type FuelChoices = { machines: Machine[]; fuels: Array<{ id: string; name: string; litres: number }> };
+
+/** Stores issues fuel to a machine. A truck's fuel is a distribution expense; the mill's and the generator's are cost of sales. */
+const fuelIssue: SheetKind = {
+  title: "Issue fuel",
+  sub: "Off the oldest fuel first. Books takes it by the machine: a truck to fuel expense, the mill or generator to cost of sales.",
+  cur: "US$",
+  load: async () => {
+    const choices = await fetchJson<FuelChoices>("/api/milling/fuel-issues");
+    const fuels = choices.fuels.map((fuel) => ({ id: fuel.id, label: `${fuel.name} · ${fuel.litres.toLocaleString("en-GB")} L free` }));
+    return {
+      _machine: choices.machines.map((machine) => ({ id: machine.id, label: `${machine.equipmentCode} · ${machine.name}` })),
+      _fuel: fuels,
+      fuel: fuels[0]?.label ?? "",
+      machine: "",
+    };
+  },
+  sections: [
+    {
+      fields: [
+        { id: "machine", t: "text", l: "Machine", o: (values) => labels(values, "machine"), needed: "Choose the machine the fuel went into." },
+        { id: "fuel", t: "text", l: "Fuel", o: (values) => labels(values, "fuel"), h: (values) => (labels(values, "fuel").length ? "" : "No fuel in stock. Receive it into a lot first."), needed: "Choose the fuel issued." },
+        { id: "litres", t: "text", l: "Litres", half: true, mono: true, right: true, inputMode: "decimal", needed: "Enter the litres issued." },
+        { id: "meter", t: "text", l: "Meter reading", half: true, mono: true, right: true, inputMode: "decimal", opt: true },
+      ],
+    },
+  ],
+  note: "",
+  primary: "Issue it",
+  done: "Fuel issued",
+  submit: (values) => ({
+    method: "POST",
+    url: "/api/milling/fuel-issues",
+    body: { equipmentId: idOf(values, "machine"), productId: idOf(values, "fuel"), litres: numberOf(values.litres), meterReading: text(values.meter) || null },
+  }),
+  invalidate: [["list"], ["milling"]],
+  requires: [["ext:milling", "stock.move"]],
+};
+
 export const MACHINE_SHEETS: Record<string, SheetKind> = {
+  "mill-fuel-issue": fuelIssue,
   "mill-stop-new": stopNew,
   "mill-generator-run": generatorRun,
 };

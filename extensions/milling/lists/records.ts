@@ -8,38 +8,25 @@ import { LIST_BASE, MILL_VIEW } from "./shared";
  * the parent they have no rows.
  */
 
-/** A trip's stops (canvas DS-A2): each despatch note's customer, what was loaded and what came of it. */
+/** A trip's stops (Grandmeal Stage 4): each delivery in stop order, its bags, what was handed over and what it came to. */
 const stops: ListSpec = {
   noun: "stops",
   read: MILL_VIEW,
-  search: { placeholder: "Search stops", keys: ["order", "customer", "product", "lot"] },
+  search: { placeholder: "Search stops", keys: ["order", "customer"] },
   filters: [{ key: "delivery", type: "parent", column: "deliveryId" }],
-  sorts: [{ key: "order", label: "In loading order", rules: [{ column: "order", dir: "asc" }] }],
+  sorts: [{ key: "order", label: "In stop order", rules: [{ column: "order", dir: "asc" }] }],
   columns: [
-    { key: "order", label: "Note", kind: "code", cell: "mono", width: "140px", align: "start", priority: 1 },
+    { key: "order", label: "Stop", kind: "code", cell: "mono", width: "160px", align: "start", priority: 1 },
     { key: "customer", label: "Customer", kind: "text", cell: "text", strong: true, width: "minmax(180px,1.4fr)", align: "start", priority: 1 },
-    { key: "product", label: "Product", kind: "text", cell: "muted", width: "minmax(130px,1fr)", align: "start", priority: 2 },
-    { key: "lot", label: "Lot", kind: "code", cell: "ref", href: "/milling/trace?code={lot}", width: "160px", align: "start", priority: 3 },
-    {
-      key: "state",
-      label: "State",
-      kind: "status",
-      cell: "state",
-      tones: { Loaded: "pending", Delivered: "ok", Short: "warn", "Not delivered": "warn" },
-      width: "130px",
-      align: "start",
-      priority: 1,
-    },
+    { key: "state", label: "State", kind: "status", cell: "state", tones: { "On the truck": "pending", Complete: "info", Closed: "ok", Short: "warn", Cancelled: "hollow" }, width: "130px", align: "start", priority: 1 },
     { key: "bags", label: "Bags", kind: "number", cell: "num", total: "sum", width: "80px", align: "end", priority: 1 },
-    { key: "delivered", label: "Delivered", kind: "number", cell: "num", total: "sum", empty: "dash", width: "100px", align: "end", priority: 1 },
+    { key: "delivered", label: "Handed over", kind: "number", cell: "num", total: "sum", empty: "dash", width: "110px", align: "end", priority: 1 },
     { key: "short", label: "Short", kind: "number", cell: "num", total: "sum", empty: "dash", width: "80px", align: "end", priority: 2 },
-    { key: "damaged", label: "Damaged", kind: "number", cell: "num", total: "sum", empty: "dash", width: "90px", align: "end", priority: 3 },
-    { key: "returned", label: "Returned", kind: "number", cell: "num", total: "sum", empty: "dash", width: "90px", align: "end", priority: 3 },
-    { key: "value", label: "Value", kind: "money", cell: "money", currency: "USD", total: "sum", width: "120px", align: "end", priority: 2 },
+    { key: "value", label: "Due", kind: "money", cell: "money", currency: "USD", total: "sum", width: "120px", align: "end", priority: 2 },
   ],
   rowHref: "/milling/collections/{customerId}",
-  card: { title: "customer", badge: "state", figure: "bags", meta: "{order} · {product}", metaMono: ["order"] },
-  empty: { icon: "Truck", title: "Nothing loaded yet", line: "Load confirmed orders onto the trip; each becomes a stop." },
+  card: { title: "customer", badge: "state", figure: "bags", meta: "{order}", metaMono: ["order"] },
+  empty: { icon: "Truck", title: "No deliveries on this trip", line: "The accountant or a manager puts Ongoing orders on the route on it; each becomes a stop." },
 };
 
 export const STOPS_LIST: ReportDefinition = {

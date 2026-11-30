@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/prisma";
 
 import { makeMill, removeMill } from "../testing/fixture";
+import { ownerActor } from "../testing/orders";
 import { listRoutes, listTrips, planRouteTrip, routeDetail, runFigures, saveRoute, setRouteStops, visitDaysLabel } from "./trips";
 
 let mill: Awaited<ReturnType<typeof makeMill>>;
@@ -41,7 +42,10 @@ describe("routes and trips", () => {
   });
 
   it("plans a trip on the route's usual vehicle and counts it as a trip once it leaves", async () => {
-    const trip = await planRouteTrip(prisma, { companyId: mill.companyId, userId: mill.userId, routeId });
+    for (const groupCode of ["DRIVER", "SALES_REP"]) await prisma.millingGroupMember.create({ data: { companyId: mill.companyId, userId: mill.userId, groupCode } });
+    // The driver and the rep are each optional, but someone goes with the truck.
+    await expect(planRouteTrip(prisma, { actor: ownerActor(mill), routeId, dispatchDate: "2026-11-13" })).rejects.toThrow("Name the driver, the sales rep, or both");
+    const trip = await planRouteTrip(prisma, { actor: ownerActor(mill), routeId, driverId: mill.userId, salesRepId: mill.userId, dispatchDate: "2026-11-13" });
     expect([trip.routeId, trip.vehicleId]).toEqual([routeId, truckId]);
     expect((await listTrips(prisma, mill.companyId)).trips).toHaveLength(0);
 

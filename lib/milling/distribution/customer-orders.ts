@@ -149,16 +149,27 @@ export async function logCustomerOrder(
 }
 
 /** The accountant assigns an order to a sales rep: someone in the Sales rep group. */
-export async function assignOrderRep(db: Db, args: { actor: OrderActor; orderId: string; salesRepId: string }) {
+/**
+ * The accountant or a manager assigns a logged order: to a sales rep, who
+ * follows it up and completes the sale, and, if wanted, a driver to take it
+ * out. The driver is independent of the rep and optional; leaving it out
+ * keeps the one already on the order.
+ */
+export async function assignOrderRep(db: Db, args: { actor: OrderActor; orderId: string; salesRepId: string; driverId?: string | null }) {
   const { actor } = args;
-  if (!rights(actor)("order.assign")) throw millRefusal("Only the accountant assigns orders to reps.");
+  if (!rights(actor)("order.assign")) throw millRefusal("Only the accountant or a manager assigns orders to reps.");
   return db.$transaction(async (tx) => {
     const order = await orderOrThrow(tx, actor.companyId, args.orderId);
     if (!["PENDING", "ONGOING"].includes(order.status)) throw millRefusal(`${order.code} is ${order.status.toLowerCase()}; it is not reassigned.`);
     const rep = await tx.millingGroupMember.findFirst({ where: { companyId: actor.companyId, userId: args.salesRepId, groupCode: "SALES_REP" } });
     if (!rep) throw millRefusal("Choose someone in the Sales rep group.");
-    const updated = await tx.millingCustomerOrder.update({ where: { id: order.id }, data: { salesRepId: args.salesRepId, assignedById: actor.userId, assignedAt: new Date() } });
-    await audit(tx, actor.companyId, actor.userId, order.id, "assigned", { from: order.salesRepId, to: args.salesRepId });
+    if (args.driverId) {
+      const driver = await tx.millingGroupMember.findFirst({ where: { companyId: actor.companyId, userId: args.driverId, groupCode: "DRIVER" } });
+      if (!driver) throw millRefusal("Choose someone in the Driver group, or no driver.");
+    }
+    const driverId = args.driverId === undefined ? order.driverId : args.driverId;
+    const updated = await tx.millingCustomerOrder.update({ where: { id: order.id }, data: { salesRepId: args.salesRepId, driverId, assignedById: actor.userId, assignedAt: new Date() } });
+    await audit(tx, actor.companyId, actor.userId, order.id, "assigned", { from: order.salesRepId, to: args.salesRepId, driverFrom: order.driverId, driverTo: driverId });
     return updated;
   });
 }

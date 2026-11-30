@@ -39,6 +39,7 @@ export const MILL_CAPABILITIES = [
   "audit.read",
   "cost.set",
   "production.run",
+  "gate.approve",
   "delivery.manage",
   "delivery.own",
   "fuel.record",
@@ -81,8 +82,8 @@ export const MILL_GROUPS: readonly MillGroup[] = [
   {
     code: "MANAGEMENT",
     name: "Management",
-    description: "The manager: plans trips, approves plans, decides on exceptions and significant adjustments. Changes no price or money record.",
-    capabilities: ["plan.edit", "plan.approve", "exception.decide", "stock.adjust.approve", "shift.approve", "batch.approve", "delivery.manage", "sale.record"],
+    description: "The manager: assigns logged orders to sales reps and drivers, plans trips, approves plans, decides on exceptions and significant adjustments. Changes no price or money record.",
+    capabilities: ["order.assign", "plan.edit", "plan.approve", "exception.decide", "stock.adjust.approve", "shift.approve", "batch.approve", "delivery.manage", "sale.record"],
   },
   {
     code: "SUPERVISOR",
@@ -154,7 +155,7 @@ export const MILL_GROUPS: readonly MillGroup[] = [
     code: "SECURITY",
     name: "Security",
     description: "Approves trucks out and back in at the gate. Changes no trip, stock or reading.",
-    capabilities: ["delivery.own"],
+    capabilities: ["gate.approve"],
   },
   {
     code: "AUDITOR",
@@ -169,10 +170,10 @@ const FULL_ACCESS_ROLES = new Set(["SUPERADMIN"]);
 /**
  * Only accounting sees and changes money records (Grandmeal spec,
  * Permissions). Core's workspace manager runs the rest of the mill without a
- * group, but holds these only through the Accountant or Outside accountant
- * group.
+ * group, assigning orders to reps among it, but holds these only through the
+ * Accountant or Outside accountant group.
  */
-export const MONEY_CAPABILITIES: readonly MillCapability[] = ["order.assign", "order.close", "money.view", "audit.read", "cost.set"];
+export const MONEY_CAPABILITIES: readonly MillCapability[] = ["order.close", "money.view", "audit.read", "cost.set"];
 const MANAGER_ROLES = new Set(["MANAGER"]);
 
 export function isMillGroupCode(value: string): value is MillGroupCode {

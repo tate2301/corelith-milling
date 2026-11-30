@@ -110,6 +110,7 @@ export const MILL_PRODUCTS: readonly MillProduct[] = [
   { code: "BAG-40", name: "Empty bag, 40 kg", kind: "MATERIAL", unit: "EACH", category: "Packaging" },
   { code: "BAG-50", name: "Empty bag, 50 kg", kind: "MATERIAL", unit: "EACH", category: "Packaging" },
   { code: "THREAD", name: "Sewing thread", kind: "MATERIAL", unit: "OTHER", unitLabel: "cone", category: "Packaging" },
+  { code: "DIESEL", name: "Diesel", kind: "MATERIAL", unit: "LITRE", category: "FUEL" },
 ];
 
 export interface MillStage {

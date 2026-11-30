@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { vehicleLabels } from "@/lib/milling/distribution/trips";
 import { dateRange } from "@/lib/reports/params";
 import { REPORT_ROW_LIMIT, type ReportLoader, type ReportParams, type ReportRow } from "@/lib/reports/types";
 
@@ -332,34 +333,53 @@ export const MILLING_LOADERS: Record<string, ReportLoader> = {
   },
 };
 
+/** The dispatch log: every delivery with its customer, agent, rep, driver, truck, route and batches, and what was handed over. */
 async function despatchLines(companyId: string, params: ReportParams): Promise<ReportRow[]> {
-  const deliveries = await prisma.millingDelivery.findMany({ where: { companyId, dispatchedAt: period(params) }, include: { lines: true }, orderBy: { dispatchedAt: "desc" }, take: 2000 });
-  const lines = deliveries.flatMap((delivery) => delivery.lines.map((line) => ({ delivery, line })));
-  const [orders, orderLines, customers, destinations, products] = await Promise.all([
-    prisma.millingCustomerOrder.findMany({ where: { companyId, id: { in: lines.map((row) => row.line.orderId) } }, select: { id: true, customerId: true } }),
-    prisma.millingCustomerOrderLine.findMany({ where: { id: { in: lines.map((row) => row.line.orderLineId) } }, select: { id: true, unitPrice: true } }),
-    prisma.customer.findMany({ where: { companyId }, select: { id: true, name: true } }),
-    prisma.millingDestination.findMany({ where: { companyId } }),
-    prisma.product.findMany({ where: { companyId, id: { in: lines.map((row) => row.line.productId) } }, select: { id: true, name: true, netWeightKg: true } }),
-  ]);
-  return lines.map(({ delivery, line }) => {
-    const product = products.find((entry) => entry.id === line.productId);
-    const bags = line.deliveredBags ?? line.bags;
-    const price = orderLines.find((row) => row.id === line.orderLineId)?.unitPrice;
-    return {
-      id: line.id,
-      date: day(delivery.dispatchedAt),
-      delivery: delivery.code,
-      customer: customers.find((customer) => customer.id === orders.find((order) => order.id === line.orderId)?.customerId)?.name ?? "",
-      destination: destinations.find((destination) => destination.id === delivery.destinationId)?.name ?? null,
-      product: product?.name ?? "",
-      bags: line.bags,
-      tonnes: product?.netWeightKg ? Math.round(bags * Number(product.netWeightKg)) / 1000 : null,
-      delivered: line.deliveredBags,
-      short: line.shortBags,
-      returned: line.returnedBags,
-      value: price ? Math.round(Number(price) * bags * 100) / 100 : null,
-      status: delivery.status,
-    };
+  const trips = await prisma.millingDelivery.findMany({
+    where: { companyId, dispatchedAt: period(params) },
+    include: { deliveries: { where: { status: { not: "CANCELLED" } }, include: { lines: true } }, lines: { select: { productId: true, lotId: true } } },
+    orderBy: { dispatchedAt: "desc" },
+    take: 2000,
   });
+  const deliveries = trips.flatMap((trip) => trip.deliveries.map((delivery) => ({ trip, delivery })));
+  const [orders, customers, products, people, lots, routes, destinations] = await Promise.all([
+    prisma.millingCustomerOrder.findMany({ where: { companyId, id: { in: deliveries.map((row) => row.delivery.orderId) } }, select: { id: true, code: true, marketingAgentId: true } }),
+    prisma.customer.findMany({ where: { companyId, id: { in: deliveries.map((row) => row.delivery.customerId) } }, select: { id: true, name: true } }),
+    prisma.product.findMany({ where: { companyId }, select: { id: true, name: true, netWeightKg: true } }),
+    prisma.user.findMany({ where: { companyId }, select: { id: true, name: true } }),
+    prisma.millingLot.findMany({ where: { companyId, id: { in: trips.flatMap((trip) => trip.lines.map((line) => line.lotId)) } }, select: { id: true, code: true, productId: true } }),
+    prisma.customerRoute.findMany({ where: { companyId }, select: { id: true, code: true } }),
+    prisma.millingDestination.findMany({ where: { companyId }, select: { id: true, name: true } }),
+  ]);
+  const vehicle = await vehicleLabels(prisma, companyId, [...new Set(trips.map((trip) => trip.vehicleId))]);
+  const person = (id: string | null | undefined) => (id ? (people.find((row) => row.id === id)?.name ?? null) : null);
+  return deliveries.flatMap(({ trip, delivery }) =>
+    delivery.lines.map((line) => {
+      const product = products.find((entry) => entry.id === line.productId);
+      const order = orders.find((entry) => entry.id === delivery.orderId);
+      const bags = line.deliveredBags ?? line.bags;
+      return {
+        id: line.id,
+        date: day(trip.dispatchedAt),
+        delivery: trip.code,
+        order: order?.code ?? null,
+        customer: customers.find((customer) => customer.id === delivery.customerId)?.name ?? "",
+        agent: person(order?.marketingAgentId),
+        rep: person(trip.salesRepId),
+        driver: person(trip.driverId),
+        truck: vehicle(trip.vehicleId),
+        route: routes.find((route) => route.id === trip.routeId)?.code ?? null,
+        destination: destinations.find((destination) => destination.id === trip.destinationId)?.name ?? null,
+        batches: [...new Set(trip.lines.filter((row) => row.productId === line.productId).map((row) => lots.find((lot) => lot.id === row.lotId)?.code).filter(Boolean))].join(", "),
+        product: product?.name ?? "",
+        bags: line.bags,
+        tonnes: product?.netWeightKg ? Math.round(bags * Number(product.netWeightKg)) / 1000 : null,
+        delivered: line.deliveredBags,
+        short: line.deliveredBags === null ? null : line.bags - line.deliveredBags,
+        returned: null,
+        value: Math.round(Number(line.unitPrice) * bags * 100) / 100,
+        status: delivery.status,
+      };
+    }),
+  );
 }

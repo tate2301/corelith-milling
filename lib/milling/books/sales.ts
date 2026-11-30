@@ -12,6 +12,7 @@ import { recordBooksPayment } from "@/lib/books/payment-create";
 import { millRefusal } from "../errors";
 import { SALE_ENTITY } from "../sales/sales";
 import { exTax } from "./sellers";
+import { postSaleCost } from "./stock-postings";
 
 /**
  * A till sale at the office in Books, as a seller's trip is: an invoice to the
@@ -46,6 +47,8 @@ export async function postMillSale(db: Db, actor: BooksActor, args: { saleId: st
   if (!sale) throw millRefusal("That sale is not in this workspace.");
   if (sale.status !== "SOLD") throw millRefusal(`${sale.code} is voided.`);
   if (sale.source !== "OFFICE") throw millRefusal(`${sale.code} was sold on the road; it goes to Books with its trip.`);
+  // The bags' cost goes with the sale, once.
+  await postSaleCost(db, { companyId: actor.companyId, userId: actor.userId, saleId: sale.id });
   if (sale.postedAt) return { invoiceId: sale.invoiceId, receipts: sale.booksReference };
   const paid = sale.payment !== "ON_ACCOUNT";
   const account = paid ? await db.bankAccount.findFirst({ where: { id: args.bankAccountId ?? "", companyId: actor.companyId, isActive: true }, select: { currency: true } }) : null;

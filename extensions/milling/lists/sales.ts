@@ -51,6 +51,7 @@ const sales: ListSpec = {
   rowHref: "/milling/sales",
   rowMenu: [
     { key: "post", label: "Post to Books", requires: mill("sale.record"), when: [{ column: "booksKey", op: "is", value: ["TO_POST"] }], do: { sheet: "mill-sale-post" } },
+    { key: "return", label: "Take bags back", requires: mill("order.close"), when: [{ column: "booksKey", op: "is", value: ["POSTED"] }], do: { sheet: "mill-sale-return" } },
     { key: "void", label: "Void", tone: "bad", separated: true, requires: mill("sale.record"), when: [{ column: "stateKey", op: "is", value: ["SOLD"] }, { column: "booksKey", op: "isNot", value: ["POSTED"] }], do: { sheet: "mill-sale-void" } },
   ],
   bulk: [

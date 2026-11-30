@@ -2,12 +2,11 @@ import type { PrismaClient } from "@prisma/client";
 
 import { isRefusal } from "../api";
 import type { MillContext } from "../access/server";
-import { invoiceOrder } from "../books/bridge";
 import { millRefusal } from "../errors";
 
 import { assignOrderRep, cancelCustomerOrder, markOrderOngoing, type OrderActor } from "./customer-orders";
 
-export type OrderAction = "ongoing" | "assign" | "invoice" | "cancel";
+export type OrderAction = "ongoing" | "assign" | "cancel";
 
 /** The person acting on an order, from a mill route's context. */
 export function orderActor(context: Pick<MillContext, "companyId" | "userId" | "session" | "access">): OrderActor {
@@ -19,7 +18,7 @@ export function orderActor(context: Pick<MillContext, "companyId" | "userId" | "
  * service and checks, one at a time. One refused does not stop the others;
  * the press is refused only when none went.
  */
-export async function actOnOrders(db: PrismaClient, args: { actor: OrderActor; action: OrderAction; ids: string[]; reason?: string; salesRepId?: string }) {
+export async function actOnOrders(db: PrismaClient, args: { actor: OrderActor; action: OrderAction; ids: string[]; reason?: string; salesRepId?: string; driverId?: string | null }) {
   const { actor } = args;
   const results: Array<{ id: string; ok: boolean; message: string }> = [];
   for (const id of args.ids) {
@@ -28,10 +27,8 @@ export async function actOnOrders(db: PrismaClient, args: { actor: OrderActor; a
         args.action === "ongoing"
           ? await markOrderOngoing(db, { actor, orderId: id })
           : args.action === "assign"
-            ? await assignOrderRep(db, { actor, orderId: id, salesRepId: args.salesRepId ?? "" })
-            : args.action === "invoice"
-              ? await invoiceOrder(db, { companyId: actor.companyId, userId: actor.userId, orderId: id })
-              : await cancelCustomerOrder(db, { actor, orderId: id, reason: args.reason ?? "" });
+            ? await assignOrderRep(db, { actor, orderId: id, salesRepId: args.salesRepId ?? "", driverId: args.driverId })
+            : await cancelCustomerOrder(db, { actor, orderId: id, reason: args.reason ?? "" });
       results.push({ id, ok: true, message: String((order as { code?: string } | null)?.code ?? "Done") });
     } catch (error) {
       if (!isRefusal(error)) throw error;

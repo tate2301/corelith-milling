@@ -39,7 +39,7 @@ export async function waitingFor(db: Db, companyId: string, access: Pick<MillAcc
     can(access, "qc.decide") ? db.millingIntake.findMany({ where: { companyId, status: "AWAITING_QC" }, take: 50 }) : [],
     can(access, "exception.decide") ? db.millingException.findMany({ where: { companyId, status: "OPEN" }, take: 50 }) : [],
     can(access, "shift.approve") ? db.millingShift.findMany({ where: { companyId, status: "CLOSED" }, take: 50 }) : [],
-    can(access, "delivery.manage") ? db.millingDelivery.findMany({ where: { companyId, status: "DELIVERED" }, take: 50 }) : [],
+    can(access, "delivery.manage") ? db.millingDelivery.findMany({ where: { companyId, status: "RETURNED" }, take: 50 }) : [],
     can(access, "seller.manage") ? db.millingSellerTrip.findMany({ where: { companyId, status: "OUT", tripDate: { lt: today } }, take: 50 }) : [],
     // Lots made or received and held until QC releases them.
     can(access, "qc.decide") ? db.millingLot.findMany({ where: { companyId, status: "HOLD" }, include: { balances: { select: { quantity: true } } }, take: 50 }) : [],
@@ -51,7 +51,7 @@ export async function waitingFor(db: Db, companyId: string, access: Pick<MillAcc
     ...intakes.map((row) => ({ key: row.id, code: row.code, what: "Intake ticket", href: `/milling/intake/${row.id}`, sentById: row.receivedById, sentAt: row.receivedAt, quantity: kg(row.netKg) })),
     ...exceptions.map((row) => ({ key: row.id, code: row.code, what: row.title, href: "/milling/exceptions", sentById: row.raisedById, sentAt: row.createdAt, quantity: null })),
     ...shifts.map((row) => ({ key: row.id, code: row.code, what: "Shift to approve", href: `/milling/shifts/${row.id}`, sentById: row.createdById, sentAt: row.updatedAt, quantity: null, bulk: { kind: "shift" as const, actions: ["approve"] as BulkAction[] } })),
-    ...deliveries.map((row) => ({ key: row.id, code: row.code, what: "Delivery to reconcile", href: `/milling/deliveries/${row.id}`, sentById: row.driverId, sentAt: row.deliveredAt ?? row.updatedAt, quantity: null })),
+    ...deliveries.map((row) => ({ key: row.id, code: row.code, what: "Trip to count back", href: `/milling/deliveries/${row.id}`, sentById: row.gateInById ?? row.driverId, sentAt: row.returnedAt ?? row.updatedAt, quantity: null })),
     ...trips.map((row) => ({ key: row.id, code: row.code, what: "Seller still out", href: "/milling/sellers", sentById: row.issuedById, sentAt: row.issuedAt, quantity: null })),
     ...held.map((row) => {
       const amount = row.balances.reduce((sum, balance) => sum + Number(balance.quantity), 0);

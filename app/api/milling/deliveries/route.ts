@@ -1,45 +1,31 @@
 import { z } from "zod";
 
-import { can } from "@/lib/milling/access/groups";
 import { millRoute, readBody } from "@/lib/milling/api";
-import { planDelivery } from "@/lib/milling/distribution/deliveries";
+import { orderActor } from "@/lib/milling/distribution/order-many";
+import { planTrip, tripScope } from "@/lib/milling/distribution/trips-flow";
 import { prisma } from "@/lib/prisma";
 
-/** Deliveries by status. A driver who does not manage deliveries sees only their own. */
-export const GET = millRoute(null, async ({ companyId, userId, access }, request) => {
-  const params = new URL(request.url).searchParams;
-  const status = params.get("status");
-  const onlyMine = params.get("mine") === "1" || !can(access, "delivery.manage");
-  const where = { companyId, ...(onlyMine ? { driverId: userId } : {}) };
-  const statusWhere = status === "ACTIVE" ? { status: { in: ["PLANNED", "LOADING"] } } : status ? { status } : {};
-  const [rows, counts] = await Promise.all([
-    prisma.millingDelivery.findMany({ where: { ...where, ...statusWhere }, orderBy: { createdAt: "desc" }, take: 200, include: { lines: { select: { bags: true, orderId: true } } } }),
-    prisma.millingDelivery.groupBy({ by: ["status"], where, _count: { _all: true } }),
-  ]);
-  const [vehicles, drivers, destinations] = await Promise.all([
-    prisma.equipment.findMany({ where: { id: { in: rows.map((row) => row.vehicleId) } }, select: { id: true, equipmentCode: true, name: true } }),
-    prisma.user.findMany({ where: { companyId, id: { in: rows.map((row) => row.driverId).filter((id): id is string => Boolean(id)) } }, select: { id: true, name: true } }),
-    prisma.millingDestination.findMany({ where: { companyId } }),
-  ]);
-  return {
-    counts: Object.fromEntries(counts.map((row) => [row.status, row._count._all])),
-    rows: rows.map((row) => ({
-      ...row,
-      vehicle: vehicles.find((vehicle) => vehicle.id === row.vehicleId) ?? null,
-      driver: drivers.find((driver) => driver.id === row.driverId)?.name ?? null,
-      destination: destinations.find((destination) => destination.id === row.destinationId)?.name ?? null,
-      bags: row.lines.reduce((sum, line) => sum + line.bags, 0),
-      orders: new Set(row.lines.map((line) => line.orderId)).size,
-      lines: undefined,
-    })),
-  };
+/** Trips by status (`?status=` one or several, comma separated) that the person may see. */
+export const GET = millRoute(null, async (context, request) => {
+  const status = new URL(request.url).searchParams.get("status");
+  const rows = await prisma.millingDelivery.findMany({
+    where: { companyId: context.companyId, ...tripScope(orderActor(context)), ...(status ? { status: { in: status.split(",") } } : {}) },
+    orderBy: [{ dispatchDate: "desc" }, { createdAt: "desc" }],
+    take: 200,
+    select: { id: true, code: true, status: true, dispatchDate: true, vehicleId: true, routeId: true, driverId: true, salesRepId: true, driverOutAt: true, driverInAt: true },
+  });
+  return { rows };
 });
 
 const body = z.object({
-  vehicleId: z.string().uuid("Choose the vehicle."),
+  vehicleId: z.string().uuid("Choose the truck."),
   driverId: z.string().uuid().nullable().optional(),
-  destinationId: z.string().uuid().nullable().optional(),
+  salesRepId: z.string().uuid().nullable().optional(),
+  routeId: z.string().uuid().nullable().optional(),
+  dispatchDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the dispatch date."),
+  storeLocationId: z.string().uuid().nullable().optional(),
   notes: z.string().max(2000).nullable().optional(),
 });
 
-export const POST = millRoute("delivery.manage", async ({ companyId, userId }, request) => planDelivery(prisma, { companyId, userId, ...(await readBody(request, body)) }));
+/** The manager plans a trip: a driver, a sales rep, or both. */
+export const POST = millRoute("delivery.manage", async (context, request) => planTrip(prisma, { actor: orderActor(context), ...(await readBody(request, body)) }));

@@ -116,7 +116,8 @@ export async function recordProductionRun(db: Db, args: RunInput) {
       producedAt: producedOn,
       attributes: { run: code, ...(bagCost ? { bagCost: bagCost.toString() } : {}) },
     });
-    await receiveIntoLot(tx, { ...source, lotId: lot.id, stockLocationId: store.id, quantity: args.bags, reason: "PRODUCTION_OUTPUT" });
+    // At bag cost, so the finished bags carry a moving average cost to sell at.
+    await receiveIntoLot(tx, { ...source, lotId: lot.id, stockLocationId: store.id, quantity: args.bags, reason: "PRODUCTION_OUTPUT", unitCost: bagCost ?? undefined });
 
     const run = await tx.millingProductionRun.create({
       data: {

@@ -5,30 +5,41 @@ import type { SheetKind, SheetValues } from "@/lib/workspace/sheet-kind";
 import { idOf, labels, type Choice } from "./choices";
 import { slotFields, slotItems } from "./slots";
 
-/** New despatch note (DS-A1): the truck, its driver and where it goes. Orders are loaded onto it next, on the note. */
-const despatchNew: SheetKind = {
-  title: "New despatch note",
-  sub: "Choose the truck and driver; load orders onto it next.",
+const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Harare", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+
+/** Plan a trip (Grandmeal Stage 3): the manager names the truck, driver, sales rep, route and dispatch date. */
+const tripNew: SheetKind = {
+  title: "Plan a trip",
+  sub: "The accountant or a manager puts orders on the route on it; you add spare bags; stores loads it.",
   cur: "US$",
   load: async () => {
-    const [lookups, people] = await Promise.all([fetchJson<MillLookups>("/api/milling/lookups"), fetchJson<{ users: Array<{ id: string; name: string }> }>("/api/milling/people")]);
+    const [lookups, drivers, reps, routes] = await Promise.all([
+      fetchJson<MillLookups>("/api/milling/lookups"),
+      fetchJson<{ rows: Array<{ id: string; name: string }> }>("/api/milling/members?group=DRIVER"),
+      fetchJson<{ rows: Array<{ id: string; name: string }> }>("/api/milling/members?group=SALES_REP"),
+      fetchJson<Array<{ id: string; code: string; name: string; vehicleId?: string | null; repUserId?: string | null }> | { routes: Array<{ id: string; code: string; name: string }> }>("/api/milling/routes"),
+    ]);
+    const routeRows = Array.isArray(routes) ? routes : routes.routes;
     const _truck: Choice[] = lookups.vehicles.map((vehicle) => ({
       id: vehicle.id,
       label: `${vehicle.name}${vehicle.registrationNumber ? ` · ${vehicle.registrationNumber}` : ""}${vehicle.capacityKg ? ` · up to ${vehicle.capacityKg.toLocaleString("en-GB")} kg` : ""}`,
     }));
-    const _driver: Choice[] = people.users.map((user) => ({ id: user.id, label: user.name }));
+    const _driver: Choice[] = drivers.rows.map((user) => ({ id: user.id, label: user.name }));
     const usual = (truck: string) => {
       const vehicle = lookups.vehicles.find((row) => _truck.find((option) => option.label === truck)?.id === row.id);
-      return _driver.find((option) => option.id === vehicle?.driverUserId)?.label ?? "None";
+      return _driver.find((option) => option.id === vehicle?.driverUserId)?.label ?? "";
     };
     return {
       _truck,
       _driver,
       _usual: Object.fromEntries(_truck.map((option) => [option.label, usual(option.label)])),
-      _destination: lookups.destinations.map((row) => ({ id: row.id, label: row.name })),
+      _rep: reps.rows.map((user) => ({ id: user.id, label: user.name })),
+      _route: routeRows.map((route) => ({ id: route.id, label: `${route.code} · ${route.name}` })),
       truck: _truck[0]?.label ?? "",
-      driver: _truck[0] ? usual(_truck[0].label) : "None",
-      destination: "None",
+      driver: (_truck[0] ? usual(_truck[0].label) : "") || "None",
+      rep: "None",
+      route: "None",
+      date: today(),
     };
   },
   sections: [
@@ -39,27 +50,34 @@ const despatchNew: SheetKind = {
           t: "text",
           l: "Truck",
           o: (values) => labels(values, "truck"),
-          follow: async (value, values) => ({ driver: ((values._usual as Record<string, string> | undefined) ?? {})[String(value)] ?? values.driver }),
+          needed: "Choose the truck.",
+          follow: async (value, values) => ({ driver: ((values._usual as Record<string, string> | undefined) ?? {})[String(value)] || values.driver }),
         },
-        { id: "driver", t: "text", l: "Driver", o: (values) => labels(values, "driver", true), h: "They record proof of delivery on their phone." },
-        { id: "destination", t: "text", l: "Destination", o: (values) => labels(values, "destination", true) },
+        { id: "driver", t: "text", l: "Driver", half: true, opt: true, o: (values) => labels(values, "driver", true), h: "The rep drives when there is none." },
+        { id: "rep", t: "text", l: "Sales rep", half: true, opt: true, o: (values) => labels(values, "rep", true), h: "The driver delivers when there is none." },
+        { id: "route", t: "text", l: "Route", half: true, o: (values) => labels(values, "route", true) },
+        { id: "date", t: "date", l: "Dispatch date", half: true, earliest: "today", needed: "Choose the dispatch date." },
       ],
     },
   ],
-  note: "The load is checked against the truck before it leaves.",
-  primary: "Create",
-  done: (result) => `${String((result as { code?: string } | null)?.code ?? "Despatch note")} created`,
+  note: "",
+  primary: "Plan trip",
+  done: (result) => `${String((result as { code?: string } | null)?.code ?? "Trip")} planned`,
   next: (result) => {
     const id = (result as { id?: string } | null)?.id;
     return id ? `/milling/deliveries/${id}` : null;
   },
-  submit: (values) => ({ method: "POST", url: "/api/milling/deliveries", body: { vehicleId: idOf(values, "truck"), driverId: idOf(values, "driver"), destinationId: idOf(values, "destination") } }),
+  submit: (values) => ({
+    method: "POST",
+    url: "/api/milling/deliveries",
+    body: { vehicleId: idOf(values, "truck"), driverId: idOf(values, "driver"), salesRepId: idOf(values, "rep"), routeId: idOf(values, "route"), dispatchDate: values.date },
+  }),
   invalidate: [["list"], ["milling"]],
   requires: [["ext:milling", "delivery.manage"]],
 };
 
 export const DESPATCH_SHEETS: Record<string, SheetKind> = {
-  "mill-despatch-new": despatchNew,
+  "mill-trip-new": tripNew,
 };
 
 type RouteVehicle = { id: string; name: string; equipmentCode: string };

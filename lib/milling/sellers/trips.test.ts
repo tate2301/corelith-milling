@@ -2,8 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/prisma";
 
-import { loadOrder, planDelivery } from "../distribution/deliveries";
-import { ongoingOrder } from "../testing/orders";
+import { assignOrderToTrip, planTrip } from "../distribution/trips-flow";
+import { ongoingOrder, ownerActor } from "../testing/orders";
 import { recordOpeningStock } from "../stock/counts";
 import { lotsAgainstCore } from "../stock/ledger";
 import { makeEmployee, makeMill, removeMill } from "../testing/fixture";
@@ -110,8 +110,9 @@ describe("a seller's day", () => {
     const customer = await prisma.customer.create({ data: { companyId: mill.companyId, name: "Shop" } });
     const order = await ongoingOrder(prisma, { ...who(), customerId: customer.id, lines: [{ productId: MEAL(), bags: 60 }] });
     const truck = await prisma.equipment.findFirstOrThrow({ where: { siteId: mill.siteId, category: "VEHICLE" } });
-    const delivery = await planDelivery(prisma, { ...who(), vehicleId: truck.id });
-    await expect(loadOrder(prisma, { ...who(), deliveryId: delivery.id, orderId: order.id })).rejects.toThrow("Only 50 bags");
+    for (const groupCode of ["DRIVER", "SALES_REP"]) await prisma.millingGroupMember.upsert({ where: { userId_groupCode: { userId: mill.userId, groupCode } }, create: { companyId: mill.companyId, userId: mill.userId, groupCode }, update: {} });
+    const route = await planTrip(prisma, { actor: ownerActor(who()), vehicleId: truck.id, driverId: mill.userId, salesRepId: mill.userId, dispatchDate: "2026-11-20" });
+    await expect(assignOrderToTrip(prisma, { actor: ownerActor(who()), tripId: route.id, orderId: order.id })).rejects.toThrow("Only 50 bags");
   });
 
   it("allows one trip a day, and never your own", async () => {

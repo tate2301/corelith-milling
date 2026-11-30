@@ -3,48 +3,52 @@ import type { ListSpec, ReportDefinition } from "@/lib/reports/types";
 import { LIST_BASE, mill, MILL_VIEW } from "./shared";
 
 /**
- * Despatch › Despatches (canvas DS-A1): each despatch note with its
- * customers, state, bags, tonnes and value. Before it leaves it is planned,
- * then loading; once out it is a trip.
+ * Despatch › Trips (Grandmeal spec, Stage 3): each truck leaving the factory
+ * with its route, driver, rep, stops and load. Planned → Loaded → Out →
+ * Returned → Balanced → Closed. A driver or rep sees their own.
  */
 const despatches: ListSpec = {
-  noun: "despatch notes",
+  noun: "trips",
   read: MILL_VIEW,
-  search: { placeholder: "Search despatches", keys: ["code", "customers", "vehicle", "driver", "destination"] },
+  search: { placeholder: "Search trips", keys: ["code", "customers", "vehicle", "driver", "rep", "route"] },
   tabs: [
+    { key: "planned", label: "Planned", where: [{ column: "stateKey", op: "is", value: ["PLANNED", "LOADED"] }], empty: "No trip is being planned or loaded." },
+    { key: "out", label: "Out", where: [{ column: "stateKey", op: "is", value: ["OUT"] }], empty: "No truck is out." },
+    { key: "back", label: "Back", where: [{ column: "stateKey", op: "is", value: ["RETURNED", "BALANCED"] }], empty: "Nothing is waiting to be counted or closed." },
+    { key: "closed", label: "Closed", where: [{ column: "stateKey", op: "is", value: ["CLOSED", "CANCELLED"] }] },
     { key: "all", label: "All", where: [] },
-    { key: "planned", label: "Planned", where: [{ column: "stateKey", op: "is", value: ["PLANNED", "LOADING"] }], empty: "Nothing is waiting to load." },
-    { key: "out", label: "Out", where: [{ column: "stateKey", op: "is", value: ["DISPATCHED"] }] },
-    { key: "delivered", label: "Delivered", where: [{ column: "stateKey", op: "is", value: ["DELIVERED"] }] },
-    { key: "closed", label: "Closed", where: [{ column: "stateKey", op: "is", value: ["CLOSED"] }] },
   ],
   filters: [
-    { key: "date", label: "Date", type: "period", any: "Any time", column: "date", primary: true, default: "any" },
+    { key: "date", label: "Dispatch", type: "period", any: "Any time", column: "date", primary: true, default: "any" },
     { key: "customer", label: "Customer", type: "choice", any: "Any", primary: true, optionsFromLoader: true, column: "firstCustomer" },
-    { key: "vehicle", label: "Vehicle", type: "choice", any: "Any", optionsFromLoader: true, column: "vehicle" },
+    { key: "vehicle", label: "Truck", type: "choice", any: "Any", optionsFromLoader: true, column: "vehicle" },
   ],
   sorts: [{ key: "newest", label: "Newest first", rules: [{ column: "createdAt", dir: "desc" }] }],
-  groups: ["state", "vehicle", "destination"],
+  groups: ["state", "vehicle", "route", "rep", "driver"],
   columns: [
-    { key: "code", label: "Note", kind: "code", cell: "ref", width: "140px", align: "start", priority: 1 },
-    { key: "customers", label: "Customer", kind: "text", cell: "text", width: "minmax(220px,1.6fr)", align: "start", priority: 1 },
-    { key: "state", label: "State", kind: "status", cell: "state", tones: { Planned: "pending", Loading: "info", Out: "info", Delivered: "warn", Closed: "ok", Cancelled: "hollow" }, width: "110px", align: "start", priority: 1 },
-    { key: "vehicle", label: "Vehicle", kind: "text", cell: "mono", width: "110px", align: "start", priority: 2 },
+    { key: "code", label: "Trip", kind: "code", cell: "ref", width: "140px", align: "start", priority: 1 },
+    { key: "route", label: "Route", kind: "code", cell: "mono", width: "100px", align: "start", priority: 2 },
+    { key: "customers", label: "Customers", kind: "text", cell: "text", width: "minmax(220px,1.6fr)", align: "start", priority: 1 },
+    { key: "state", label: "State", kind: "status", cell: "state", tones: { Planned: "pending", Loaded: "info", Out: "info", Returned: "warn", Balanced: "warn", Closed: "ok", Cancelled: "hollow" }, width: "110px", align: "start", priority: 1 },
+    { key: "vehicle", label: "Truck", kind: "text", cell: "mono", width: "110px", align: "start", priority: 2 },
+    { key: "driver", label: "Driver", kind: "text", cell: "text", width: "130px", align: "start", priority: 3 },
+    { key: "rep", label: "Sales rep", kind: "text", cell: "text", width: "130px", align: "start", priority: 3 },
+    { key: "stops", label: "Stops", kind: "number", cell: "num", width: "80px", align: "end", priority: 2 },
     { key: "bags", label: "Bags", kind: "number", cell: "num", total: "sum", width: "90px", align: "end", priority: 1 },
-    { key: "tonnes", label: "Tonnes", kind: "number", cell: "num", total: "sum", width: "90px", align: "end", priority: 1 },
+    { key: "tonnes", label: "Tonnes", kind: "number", cell: "num", total: "sum", width: "90px", align: "end", priority: 2 },
     { key: "createdAt", label: "Created", kind: "date", cell: "date", hidden: true, width: "150px", align: "end", priority: 3 },
-    { key: "issued", label: "Issued", kind: "text", cell: "mono", width: "110px", align: "end", priority: 2 },
+    { key: "issued", label: "Dispatch", kind: "text", cell: "mono", width: "110px", align: "end", priority: 2 },
   ],
   rowHref: "/milling/deliveries/{id}",
   rowMenu: [{ key: "open", label: "Open", requires: MILL_VIEW, do: { href: "/milling/deliveries/{id}" } }],
   bulk: [{ key: "export" }],
-  primary: { label: "New despatch note", icon: "plus", requires: mill("delivery.manage"), sheet: "mill-despatch-new" },
+  primary: { label: "Plan a trip", icon: "plus", requires: mill("delivery.manage"), sheet: "mill-trip-new" },
   card: { title: "code", badge: "state", figure: "bags", meta: "{customers}", meta2: "{vehicle} · {issued}" },
   empty: {
     icon: "Truck",
-    title: "No despatch notes yet",
-    line: "A despatch note takes confirmed orders onto a truck. It leaves as a trip and comes back with what was delivered.",
-    primary: { label: "New despatch note", sheet: "mill-despatch-new", requires: mill("delivery.manage") },
+    title: "No trips yet",
+    line: "A trip is one truck leaving the factory: its deliveries and spare bags, loaded by batch, cleared at the gate.",
+    primary: { label: "Plan a trip", sheet: "mill-trip-new", requires: mill("delivery.manage") },
   },
 };
 
@@ -90,7 +94,7 @@ const routes: ListSpec = {
 
 /**
  * Despatch › Orders (Grandmeal spec, Stage 2): Pending → Ongoing → Complete
- * → Closed, or Cancelled. Marketing logs; the accountant assigns a rep; the
+ * → Closed, or Cancelled. Marketing logs; the accountant or a manager assigns a rep; the
  * rep moves an order to Ongoing, applies the customer's voucher and cancels;
  * accounting closes. A rep sees their orders; marketing what it logged.
  */
@@ -129,7 +133,6 @@ const orders: ListSpec = {
     { key: "ongoing", label: "Customer confirmed", requires: mill("order.work"), when: [{ column: "stateKey", op: "is", value: ["PENDING"] }, { column: "assigned", op: "is", value: ["Yes"] }], do: { confirm: { title: "Has the customer confirmed?", body: "The order moves to Ongoing, ready to be put on a trip.", confirm: "Mark Ongoing" }, endpoint: "/api/milling/customer-orders/ongoing-many" } },
     { key: "voucher-new", label: "Issue the customer a voucher", requires: mill("voucher.issue"), when: [{ column: "stateKey", op: "is", value: ["PENDING", "ONGOING"] }], do: { sheet: "mill-voucher-new" } },
     { key: "voucher", label: "Apply voucher", requires: mill("order.work"), when: [{ column: "stateKey", op: "is", value: ["PENDING", "ONGOING"] }], do: { sheet: "mill-order-voucher" } },
-    { key: "invoice", label: "Invoice in Books", requires: mill("money.view"), when: [{ column: "stateKey", op: "is", value: ["COMPLETE"] }, { column: "invoiced", op: "is", value: ["No"] }], do: { confirm: { title: "Invoice what was delivered?", body: "A draft invoice for the delivered bags goes to Books, to issue there.", confirm: "Invoice" }, endpoint: "/api/milling/customer-orders/invoice-many" } },
     { key: "cancel", label: "Cancel", tone: "bad", separated: true, requires: mill("order.work"), when: [{ column: "stateKey", op: "is", value: ["PENDING", "ONGOING"] }], do: { sheet: "mill-order-cancel" } },
   ],
   bulk: [
@@ -143,7 +146,7 @@ const orders: ListSpec = {
   empty: {
     icon: "ClipboardText",
     title: "No orders yet",
-    line: "Marketing logs the orders it wins. The accountant assigns each to a sales rep, who confirms it with the customer and puts it on a trip.",
+    line: "Marketing logs the orders it wins. The accountant or a manager assigns each to a sales rep, who confirms it with the customer and puts it on a trip.",
     primary: { label: "Log an order", sheet: "mill-order-new", requires: mill("order.log") },
   },
 };
@@ -159,6 +162,6 @@ const def = (key: string, title: string, href: string, list: ListSpec, sort: str
   list,
 });
 
-export const DESPATCHES_LIST = def("milling-despatch-list", "Despatches", "/milling/deliveries", despatches, "createdAt", "desc");
+export const DESPATCHES_LIST = def("milling-despatch-list", "Trips", "/milling/deliveries", despatches, "createdAt", "desc");
 export const ROUTES_LIST = def("milling-route-list", "Routes", "/milling/routes", routes, "code", "asc");
 export const ORDERS_LIST = def("milling-order-list", "Orders", "/milling/orders", orders, "createdAt", "desc");

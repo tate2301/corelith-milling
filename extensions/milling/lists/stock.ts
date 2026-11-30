@@ -54,6 +54,7 @@ const lots: ListSpec = {
     menu: [
       { label: "Count a place", sheet: "mill-count-place", requires: mill("stock.count") },
       { label: "Match gate sales to lots", sheet: "mill-match-gate-sales", requires: mill("stock.move") },
+      { label: "Issue fuel to a machine", sheet: "mill-fuel-issue", requires: mill("stock.move") },
     ],
   },
   card: { title: "code", badge: "state", figure: "onHand", meta: "{product} · {place}", metaMono: ["code"] },
