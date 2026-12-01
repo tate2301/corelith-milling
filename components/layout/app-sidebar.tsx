@@ -30,8 +30,13 @@ function managementCounts(nav: ReturnType<typeof useShellNav>): Record<string, s
   for (const group of nav.managementGroups) {
     for (const item of group.items) {
       if (item.gate.kind !== "settings") continue;
-      const value = nav.managementCounts[item.gate.entry];
-      if (typeof value === "number" && value > 0) out[item.id] = String(value);
+      const entries = typeof item.gate.entry === "string" ? [item.gate.entry] : item.gate.entry;
+      let count = 0;
+      for (const entry of entries) {
+        const val = nav.managementCounts[entry];
+        if (typeof val === "number" && val > 0) count += val;
+      }
+      if (count > 0) out[item.id] = String(count);
     }
   }
   return out;

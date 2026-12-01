@@ -157,12 +157,12 @@
 
       <div class="kb-stats">
         <span class="kb-stat-pill" id="stat-total">Total: <b>60</b> chunks</span>
-        <span class="kb-stat-pill" id="stat-ready">Ready: <b>31</b></span>
+        <span class="kb-stat-pill" id="stat-ready">Ready: <b>25</b></span>
         <span class="kb-stat-pill active" id="stat-in-progress">In Progress: <b>1</b></span>
         <span class="kb-stat-pill" id="stat-review">In Review: <b>0</b></span>
-        <span class="kb-stat-pill" id="stat-done">Done: <b>28</b></span>
-        <div class="kb-progress-bar" title="23% Completed">
-          <div class="kb-progress-fill" id="stat-progress-bar" style="width: 47%"></div>
+        <span class="kb-stat-pill" id="stat-done">Done: <b>34</b></span>
+        <div class="kb-progress-bar" title="57% Completed">
+          <div class="kb-progress-fill" id="stat-progress-bar" style="width: 57%"></div>
         </div>
       </div>
     </header>
@@ -217,7 +217,7 @@
         <div class="kb-col-header">
           <span class="kb-col-title">
             Ready
-            <span class="kb-col-badge" id="badge-ready">31</span>
+            <span class="kb-col-badge" id="badge-ready">25</span>
           </span>
           <span class="kb-wip-pill">DoR Met</span>
         </div>
@@ -1545,7 +1545,7 @@
         <div class="kb-col-header">
           <span class="kb-col-title">
             Done
-            <span class="kb-col-badge" id="badge-done">28</span>
+            <span class="kb-col-badge" id="badge-done">34</span>
           </span>
           <span class="kb-wip-pill">DoD Verified</span>
         </div>
@@ -2901,7 +2901,7 @@ renderVals() { return {}; }
 <script>
 // Kanban interactive client logic
 (function() {
-  const STORAGE_KEY = "corelith_kanban_state_v5";
+  const STORAGE_KEY = "corelith_kanban_state_v6";
   const DEFAULT_TASKS = [
   {
     "id": "P1-01",
@@ -3664,17 +3664,18 @@ renderVals() { return {}; }
     ],
     "type": "Refactor",
     "priority": "P0",
-    "status": "in_progress",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "LG-management.dc.html audited; destination mapping verified.",
     "dod": "Apps group completely dissolved; all items reassigned.",
     "comments": [
       {
-        "author": "Antigravity",
-        "role": "Agent",
-        "time": "Just now",
-        "text": "Phase 5: Starting Management reorganization — dissolve Apps group in lib/nav/management.ts, reassign Integrations to Workspace, Billing/Marketplace to Plans and apps."
+        "id": "c-p5-01",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-01 18:10",
+        "text": "Dissolved Apps group. Moved Integrations to Workspace, Billing and Marketplace relocated out of Management."
       }
     ]
   },
@@ -3689,12 +3690,20 @@ renderVals() { return {}; }
     ],
     "type": "Refactor",
     "priority": "P1",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "LG-management changes confirmed.",
     "dod": "Management tree uses Finance and Sales headings consistently.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p5-02",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-01 18:10",
+        "text": "Renamed Books to Finance and CRM to Sales across Management navigation tree and subheadings."
+      }
+    ]
   },
   {
     "id": "P5-03",
@@ -3707,12 +3716,20 @@ renderVals() { return {}; }
     ],
     "type": "Logic",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "Alerts and Vane view options defined.",
     "dod": "Merged row renders single management destination with subviews.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p5-03",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-01 18:10",
+        "text": "Merged Alert routing (/management/notifications) and Vane (/management/vane) into single 'Alerts and Vane' destination in Workspace."
+      }
+    ]
   },
   {
     "id": "P5-04",
@@ -3725,12 +3742,20 @@ renderVals() { return {}; }
     ],
     "type": "Logic",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "Reports and Explore unification specs reviewed.",
     "dod": "Single unified destination in Workspace group for data and report setup.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p5-04",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-01 18:10",
+        "text": "Merged Reports (/management/reports) and Explore (/management/explore) into single 'Reports and Explore' destination in Workspace."
+      }
+    ]
   },
   {
     "id": "P5-05",
@@ -3743,12 +3768,20 @@ renderVals() { return {}; }
     ],
     "type": "Refactor",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "Plans and apps destination verified.",
     "dod": "Commerce entries removed from Management tree.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p5-05",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-01 18:10",
+        "text": "Moved Billing and Marketplace out of Management; isManagementPath returns false for both."
+      }
+    ]
   },
   {
     "id": "P5-06",
@@ -3761,12 +3794,20 @@ renderVals() { return {}; }
     ],
     "type": "Test",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "LG-management target count (61) established.",
     "dod": "Test asserts managementRows.length === 61; zero broken paths.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p5-06",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-01 18:10",
+        "text": "Management verification suite lib/nav/management.test.ts passes: verified exactly 61 rows across 10 groups."
+      }
+    ]
   },
   {
     "id": "P6-01",
@@ -3780,12 +3821,20 @@ renderVals() { return {}; }
     ],
     "type": "Route",
     "priority": "P0",
-    "status": "ready",
+    "status": "in_progress",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "WK-plans and WK-discover boards inspected.",
     "dod": "Route handles all 4 tabs; displays current subscription and available modules.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p6-01",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-01 18:15",
+        "text": "Phase 6: Ready to implement unified /plans route with 4 tabs (Overview, Discover, Invoices and orders, Checkout)."
+      }
+    ]
   },
   {
     "id": "P6-02",
