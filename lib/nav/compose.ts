@@ -1,4 +1,10 @@
 import {
+  EXTENSION_NAV_GROUPS,
+  PRODUCT_TO_NAV_GROUP,
+  VERTICAL_NAV_GROUPS,
+} from "@/lib/workspace-products";
+
+import {
   GROUP_LABEL,
   NAV_NODES,
   PRODUCT_GROUPS,
@@ -8,6 +14,8 @@ import {
   type NavNode,
   type NavView,
 } from "./registry";
+
+export { EXTENSION_NAV_GROUPS, VERTICAL_NAV_GROUPS };
 
 /** `lock` is the plan's price where the workspace does not have the page: it shows once, locked, and opens what the plan adds. */
 export type ComposedView = NavView & { href: string };
@@ -39,7 +47,23 @@ export type ComposeArgs = {
    */
   order?: readonly NavGroupId[];
   nodes?: readonly NavNode[];
+  /**
+   * Active industry context (Phase 3).
+   * E.g. "overview" (omits vertical industry blocks), or a specific industry
+   * group like "huchu", "tender", "campus" (or product ID "gold-operations", etc.).
+   */
+  context?: string | null;
 };
+
+export function normalizeContext(context?: string | null): string | null {
+  if (!context) return null;
+  const c = context.trim().toLowerCase();
+  if (c === "overview" || c === "company-overview" || c === "company overview") return "overview";
+  if (c === "huchu" || c === "gold-operations" || c === "the mine" || c === "mine" || c === "gold") return "huchu";
+  if (c === "tender" || c === "retail-operations" || c === "the floor" || c === "floor" || c === "retail") return "tender";
+  if (c === "campus" || c === "school-operations" || c === "school" || c === "schools") return "campus";
+  return c;
+}
 
 /** The first address a page has that this person may open, or null. */
 function resolve(node: NavKid, canOpen: (href: string) => boolean): string | null {
@@ -65,8 +89,22 @@ export function composeNav({
   groupLabels = {},
   order: wanted = [],
   nodes = NAV_NODES,
+  context,
 }: ComposeArgs): ComposedGroup[] {
-  const usual: NavGroupId[] = [...products.filter((id) => PRODUCT_GROUPS.includes(id)), ...SHARED_GROUP_ORDER];
+  const normContext = normalizeContext(context);
+  let effectiveProducts = products;
+  if (normContext === "overview") {
+    effectiveProducts = products.filter((id) => !VERTICAL_NAV_GROUPS.includes(id));
+  } else if (normContext) {
+    const targetGroup = PRODUCT_TO_NAV_GROUP[normContext] ?? (normContext as NavGroupId);
+    if (VERTICAL_NAV_GROUPS.includes(targetGroup) || targetGroup.startsWith("ext.")) {
+      effectiveProducts = products.filter(
+        (id) => !VERTICAL_NAV_GROUPS.includes(id) || id === targetGroup,
+      );
+    }
+  }
+
+  const usual: NavGroupId[] = [...effectiveProducts.filter((id) => PRODUCT_GROUPS.includes(id)), ...SHARED_GROUP_ORDER];
   const first = wanted.filter((id) => usual.includes(id));
   const order: NavGroupId[] = ["top", ...first, ...usual.filter((id) => !first.includes(id))];
   const groups: ComposedGroup[] = [];
@@ -92,7 +130,12 @@ export function composeNav({
         kids: resolvedViews,
       });
     }
-    if (items.length > 0) groups.push({ id, label: groupLabels[id] ?? GROUP_LABEL[id], items });
+    if (items.length > 0) {
+      const defaultLabel = groupLabels[id] ?? GROUP_LABEL[id] ?? "";
+      // Rule 2: A group heading exists only for two rows or more. One row alone loses its heading.
+      const label = items.length === 1 ? "" : defaultLabel;
+      groups.push({ id, label, items });
+    }
   }
   return groups;
 }

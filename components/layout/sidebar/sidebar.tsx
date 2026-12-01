@@ -84,7 +84,7 @@ export function Sidebar({ groups, active, pathname, badges, prefs, onPref, switc
             const shut = !phone && prefs.folded.includes(group.id) && !group.items.some((node) => node.id === active?.nodeId);
             return (
               <div key={group.id} className={styles.grp}>
-                {head(group.id, group.label, shut)}
+                {group.label ? head(group.id, group.label, shut) : null}
                 {shut ? null : group.items.map(row)}
               </div>
             );

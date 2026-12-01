@@ -20,10 +20,13 @@ import { RETAIL_NAV_MODULES, roleMeetsRetailRequires } from "@/lib/retail/nav";
 import type { RetailAction, RetailResource } from "@/lib/retail/permission-matrix";
 import { schoolAccess } from "@/lib/schools/access";
 import {
+  deriveEligibleIndustries,
+  type EligibleIndustry,
   inferWorkspaceProfileFromEnabledFeatures,
   normalizeWorkspaceProfileInput,
   resolveWorkspaceVerticalProductBundle,
   type VerticalProductBundleDefinition,
+  type VerticalProductId,
   WORKSPACE_PROFILES,
   type WorkspaceModuleId,
   type WorkspaceProfile,
@@ -66,9 +69,15 @@ export type WorkspaceSidebarModel = {
   workspaces: WorkspaceOption[];
   /** The one the sections above were built for. */
   activeWorkspaceId: string;
+  /** Primary industry product identity (Phase 3). */
+  primaryIndustryProduct: VerticalProductId;
+  /** Eligible industries this person may open in this workspace (Phase 3). */
+  eligibleIndustries: EligibleIndustry[];
+  /** Current active industry context, if specified (Phase 3). */
+  currentContext?: string;
 };
 
-type WorkspaceModelArgs = {
+export type WorkspaceModelArgs = {
   role: string | null | undefined;
   enabledFeatures: string[] | undefined;
   workspaceProfile: string | null | undefined;
@@ -80,6 +89,10 @@ type WorkspaceModelArgs = {
    * it is held by the rail and passed down, not stored on the session.
    */
   activeWorkspaceId?: string | null;
+  /**
+   * Industry context for multi-industry switching (e.g. "overview", "huchu", "tender", "campus").
+   */
+  context?: string | null;
 };
 
 type WorkspaceBuildContext = WorkspaceModelArgs & {
@@ -1349,6 +1362,12 @@ export function getWorkspaceSidebarModel(args: WorkspaceModelArgs): WorkspaceSid
     workspaceProfile: profile,
   });
 
+  const eligibleIndustries = deriveEligibleIndustries({
+    enabledFeatures: args.enabledFeatures,
+    workspaceProfile: args.workspaceProfile,
+    canOpen: (href) => isRouteAllowedForRole(args.role, href),
+  });
+
   return {
     homeHref: homeTarget.href,
     homeLabel: homeTarget.label,
@@ -1370,5 +1389,8 @@ export function getWorkspaceSidebarModel(args: WorkspaceModelArgs): WorkspaceSid
     supportItems: getSupportItems(context),
     workspaces,
     activeWorkspaceId: activeWorkspace.id,
+    primaryIndustryProduct: verticalProduct.id,
+    eligibleIndustries,
+    currentContext: args.context ?? undefined,
   };
 }

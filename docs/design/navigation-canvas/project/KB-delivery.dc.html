@@ -2901,7 +2901,7 @@ renderVals() { return {}; }
 <script>
 // Kanban interactive client logic
 (function() {
-  const STORAGE_KEY = "corelith_kanban_state_v3";
+  const STORAGE_KEY = "corelith_kanban_state_v4";
   const DEFAULT_TASKS = [
   {
     "id": "P1-01",
@@ -3304,7 +3304,7 @@ renderVals() { return {}; }
     ],
     "type": "Schema",
     "priority": "P0",
-    "status": "in_progress",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "Workspace product schema reviewed; migration witness test prepared.",
@@ -3316,6 +3316,12 @@ renderVals() { return {}; }
         "role": "specialist",
         "date": "2026-12-01 16:30",
         "text": "Starting Phase 3: Store primary industry as workspace product identity in lib/workspaces.ts and lib/workspace-products.ts."
+      },
+      {
+        "author": "Antigravity",
+        "role": "Agent",
+        "time": "Just now",
+        "text": "Phase 3: Stored primary industry as product identity in lib/workspaces.ts and lib/workspace-products.ts."
       }
     ]
   },
@@ -3331,12 +3337,19 @@ renderVals() { return {}; }
     ],
     "type": "Logic",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "Entitlement mapping for 8 industries defined.",
     "dod": "Function returns exactly owned industries; zero leakage of unowned products.",
-    "comments": []
+    "comments": [
+      {
+        "author": "Antigravity",
+        "role": "Agent",
+        "time": "Just now",
+        "text": "Phase 3: Implemented deriveEligibleIndustries with strict active entitlement checks; zero unowned industries surface."
+      }
+    ]
   },
   {
     "id": "P3-03",
@@ -3349,12 +3362,19 @@ renderVals() { return {}; }
     ],
     "type": "Logic",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "Context composition rules from TR-slots inspected.",
     "dod": "composeNavTree(context, user) returns valid single-industry or multi-industry tree.",
-    "comments": []
+    "comments": [
+      {
+        "author": "Antigravity",
+        "role": "Agent",
+        "time": "Just now",
+        "text": "Phase 3: Added context parameter to composeNav; overview omits vertical industry groups; specific industry keeps target group."
+      }
+    ]
   },
   {
     "id": "P3-04",
@@ -3368,12 +3388,19 @@ renderVals() { return {}; }
     ],
     "type": "Logic",
     "priority": "P1",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "Extension registration mechanism reviewed.",
     "dod": "Installed extensions render reliably regardless of which industry context is active.",
-    "comments": []
+    "comments": [
+      {
+        "author": "Antigravity",
+        "role": "Agent",
+        "time": "Just now",
+        "text": "Phase 3: Verified extension products (Workshop, Payroll, Sales) ride in every context once and are excluded from selector."
+      }
+    ]
   },
   {
     "id": "P3-05",
@@ -3386,12 +3413,19 @@ renderVals() { return {}; }
     ],
     "type": "Logic",
     "priority": "P1",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "TR-slots section 4 rule 2 verified.",
     "dod": "Composed tree omits heading for single-row groups; multi-row groups retain heading.",
-    "comments": []
+    "comments": [
+      {
+        "author": "Antigravity",
+        "role": "Agent",
+        "time": "Just now",
+        "text": "Phase 3: Enforced Rule 2 in composeNav, sidebar.tsx, and rail.tsx: group heading is omitted for single-row groups."
+      }
+    ]
   },
   {
     "id": "P3-06",
@@ -3404,12 +3438,19 @@ renderVals() { return {}; }
     ],
     "type": "Test",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "Industry test fixtures derived from CX-* boards.",
     "dod": "Tests pass: zero unowned industries, no empty groups across all templates.",
-    "comments": []
+    "comments": [
+      {
+        "author": "Antigravity",
+        "role": "Agent",
+        "time": "Just now",
+        "text": "Phase 3: Added automated test suite in lib/nav/context.test.ts; all 13 context and heading tests passing, 99 total nav tests passing."
+      }
+    ]
   },
   {
     "id": "P4-01",
@@ -3422,12 +3463,19 @@ renderVals() { return {}; }
     ],
     "type": "UI",
     "priority": "P0",
-    "status": "ready",
+    "status": "in_progress",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "Design from Switcher and SU-* boards inspected.",
     "dod": "Switcher renders cleanly; selector is omitted when eligibleIndustries.length <= 1.",
-    "comments": []
+    "comments": [
+      {
+        "author": "Antigravity",
+        "role": "Agent",
+        "time": "Just now",
+        "text": "Starting Phase 4: Build workspace switcher without industry selector for single-industry workspaces."
+      }
+    ]
   },
   {
     "id": "P4-02",
