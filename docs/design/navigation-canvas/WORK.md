@@ -8,7 +8,8 @@ working until phase 4 turns on. Addresses, aliases and pins are preserved.
 
 **Done when:** Add /work, /plans, /inventory and /buying as canonical addresses over existing handlers; every old address becomes an alias. Nothing removed.
 
-**Boards (0):**
+**Boards (1):**
+- `KB-delivery.dc.html`
 
 ## Phase 2 — Registry v3
 

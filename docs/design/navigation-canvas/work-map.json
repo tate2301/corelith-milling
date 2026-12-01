@@ -5,7 +5,9 @@
       "slug": "canonical-addresses",
       "title": "Canonical addresses",
       "done": "Add /work, /plans, /inventory and /buying as canonical addresses over existing handlers; every old address becomes an alias. Nothing removed.",
-      "boards": []
+      "boards": [
+        "KB-delivery.dc.html"
+      ]
     },
     {
       "id": "2",

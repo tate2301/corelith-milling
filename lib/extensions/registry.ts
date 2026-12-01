@@ -185,6 +185,7 @@ const NAV_TARGETS: ReadonlySet<string> = new Set<ExtensionNavTarget>([
   "records",
   "stock",
   "assets",
+  "payroll",
   "books",
   "people",
   "insights",
@@ -221,7 +222,7 @@ function checkNavKid(extension: CorelithExtension, kid: NavKid, ids: Set<string>
 
 function checkNavNode(extension: CorelithExtension, node: ExtensionNavNode, ids: Set<string>): void {
   checkNavKid(extension, node, ids);
-  for (const kid of node.kids ?? []) checkNavKid(extension, kid, ids);
+  for (const kid of node.views ?? node.kids ?? []) checkNavKid(extension, kid, ids);
 }
 
 /** Strips what only the registry reads, so a merged row is a plain `NavNode`. */
@@ -280,7 +281,10 @@ export function mergeNavNodes(core: readonly NavNode[], extensions: readonly Cor
       }
       const parent = merged[at]!;
       const { id, label, icon, href, badge, live, management } = addition;
-      merged[at] = { ...parent, kids: [...(parent.kids ?? []), { id, label, icon, href, badge, live, management }] };
+      const child = { id, label, icon, href, badge, live, management };
+      const kids = [...(parent.kids ?? []), child];
+      const views = [...(parent.views ?? parent.kids ?? []), child];
+      merged[at] = { ...parent, kids, views };
     }
   }
   return merged;

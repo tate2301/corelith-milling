@@ -1478,6 +1478,24 @@
       "page": "build"
     },
     {
+      "file": "KB-delivery.dc.html",
+      "x": 1440,
+      "y": 0,
+      "w": 1720,
+      "h": 5200,
+      "title": "Delivery Kanban",
+      "page": "build"
+    },
+    {
+      "file": "KB-delivery-dark.dc.html",
+      "x": 3240,
+      "y": 0,
+      "w": 1720,
+      "h": 5200,
+      "title": "Delivery Kanban (dark)",
+      "page": "build"
+    },
+    {
       "file": "RS-retail-0.dc.html",
       "x": 0,
       "y": 0,
@@ -2476,6 +2494,16 @@
       "text": "Two industries",
       "kind": "title1",
       "page": "roles"
+    },
+    {
+      "id": "x2build",
+      "x": 1440,
+      "y": -300,
+      "w": 400,
+      "maxW": 4000,
+      "text": "Delivery Kanban: work broken down into testable, reviewable chunks with comments",
+      "kind": "title1",
+      "page": "build"
     }
   ],
   "launch": {

@@ -6,11 +6,17 @@ import {
   type NavGroupId,
   type NavKid,
   type NavNode,
+  type NavView,
 } from "./registry";
 
 /** `lock` is the plan's price where the workspace does not have the page: it shows once, locked, and opens what the plan adds. */
-export type ComposedKid = NavKid & { href: string };
-export type ComposedNode = Omit<NavNode, "kids"> & { href: string; kids: ComposedKid[] };
+export type ComposedView = NavView & { href: string };
+export type ComposedKid = ComposedView;
+export type ComposedNode = Omit<NavNode, "views" | "kids"> & {
+  href: string;
+  views?: ComposedView[];
+  kids: ComposedKid[];
+};
 export type ComposedGroup = { id: NavGroupId; label: string; items: ComposedNode[] };
 
 export type ComposeArgs = {
@@ -68,15 +74,23 @@ export function composeNav({
     const items: ComposedNode[] = [];
     for (const node of nodes) {
       if (node.group !== id) continue;
-      const kids: ComposedKid[] = [];
-      for (const kid of node.kids ?? []) {
-        const href = resolve(kid, canOpen);
-        if (href) kids.push({ ...kid, href, label: labels[kid.id] ?? kid.label });
+      const rawViews = node.views ?? node.kids ?? [];
+      const views: ComposedView[] = [];
+      for (const view of rawViews) {
+        const href = resolve(view, canOpen);
+        if (href) views.push({ ...view, href, label: labels[view.id] ?? view.label });
       }
       const own = resolve(node, canOpen);
-      if (!own && kids.length === 0) continue;
-      const href = own ?? kids[0]!.href;
-      items.push({ ...node, href, label: labels[node.id] ?? node.label, kids: kids.length > 1 ? kids : [] });
+      if (!own && views.length === 0) continue;
+      const href = own ?? views[0]!.href;
+      const resolvedViews = views.length > 1 ? views : [];
+      items.push({
+        ...node,
+        href,
+        label: labels[node.id] ?? node.label,
+        views: resolvedViews,
+        kids: resolvedViews,
+      });
     }
     if (items.length > 0) groups.push({ id, label: groupLabels[id] ?? GROUP_LABEL[id], items });
   }
