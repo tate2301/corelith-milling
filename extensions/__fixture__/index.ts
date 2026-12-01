@@ -109,6 +109,9 @@ export const fixtureExtension: CorelithExtension = {
       { into: "crm", id: "fixture.routes", label: "Routes", icon: "deal", href: "/fixture/customers/routes" },
     ],
     order: ["ext.fixture", "stock", "ext.fixture.gate"],
-    labels: { groups: { stock: "Stores" }, rows: { onhand: "Stock" } },
+    // The trade's words for core's own: the Stock and buying group is Stores,
+    // and its On hand view is the stores' word for it. The v3 registry made the
+    // old `onhand` row the `stock` node, so the label names that node's view.
+    labels: { groups: { stock: "Stores" }, rows: { "stock-onhand": "Stock" } },
   },
 };

@@ -178,7 +178,8 @@ describe("an extension's layout, figures and people", () => {
     expect(ids.slice(0, 3)).toEqual(["ext.fixture", "stock", "ext.fixture.gate"]);
     const stock = groups.find((group) => group.id === "stock");
     expect(stock?.label).toBe("Stores");
-    expect(stock?.items.find((item) => item.id === "onhand")?.label).toBe("Stock");
+    // The v3 registry made the old On hand row the `stock` node's view.
+    expect(stock?.items.find((item) => item.id === "stock")?.views?.find((view) => view.id === "stock-onhand")?.label).toBe("Stock");
   });
 
   it("leaves a workspace that does not run it in core's order and words", () => {
@@ -186,7 +187,7 @@ describe("an extension's layout, figures and people", () => {
     const layout = navLayoutFor(visibleAddresses(other), "GENERAL");
     expect(layout.order).toEqual([]);
     expect(layout.groupLabels).toEqual({});
-    expect(composeNav({ canOpen: canOpenFor(other), ...layout }).find((group) => group.id === "stock")?.label).toBe("Stock");
+    expect(composeNav({ canOpen: canOpenFor(other), ...layout }).find((group) => group.id === "stock")?.label).toBe("Stock and buying");
   });
 
   it("counts its own rows only, and starts a person where their part of the trade works", async () => {
