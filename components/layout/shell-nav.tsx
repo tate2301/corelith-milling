@@ -29,6 +29,7 @@ import {
 } from "@/lib/retail/nav";
 import { RESOURCE_LABELS } from "@/lib/retail/permission-matrix";
 import { getWorkspaceSidebarModel } from "@/lib/workspaces";
+import type { EligibleIndustry } from "@/lib/workspace-products";
 import { BUILD_HOME_KEY, fetchBuildHome } from "@/components/build/build-data";
 
 /** The workspace's name and branding, resolved on the server by the root layout. */
@@ -116,6 +117,14 @@ export type ShellNav = {
   companyName: string;
   initials: string;
   logoUrl: string | null;
+  /** Eligible industries this person may open in this workspace (Phase 3 & 4). */
+  eligibleIndustries: EligibleIndustry[];
+  /** Active industry context (Phase 3 & 4). */
+  activeContext: string | null;
+  /** Sets the active industry context. */
+  setActiveContext: (ctx: string | null) => void;
+  /** Whether this person may see Plans and apps in Slot 8. */
+  showPlans: boolean;
 };
 
 const ShellNavContext = React.createContext<ShellNav | null>(null);
@@ -241,6 +250,9 @@ export function ShellNavProvider({
   // open. A retail page whose shop condition does not hold, or that waits on a
   // badge it has not got, is not offered, unless it is the page they are on.
   const [notFound, setNotFound] = React.useState(false);
+  const [activeContext, setActiveContext] = React.useState<string | null>(
+    searchParams?.get("context") ?? null,
+  );
   const { groups, active } = React.useMemo(() => {
     // What the workspace's plan does not include is not in the sidebar at all
     // (Model rule 05); the owner's one row adds it (`addHref`).
@@ -250,13 +262,14 @@ export function ShellNavProvider({
     const allowed = (href: string) => may(href) && !locks.has(href.split("?")[0] ?? href) && !leftOut.has(href);
     const unmet = hiddenRetailNavHrefs(conditions, badges);
     const layout = navLayoutFor(open, workspaceProfile);
-    const here = activeNav(composeNav({ canOpen: allowed, ...layout }), pathname, searchParams);
+    const here = activeNav(composeNav({ canOpen: allowed, context: activeContext, ...layout }), pathname, searchParams);
     const composed = composeNav({
       canOpen: (href) => allowed(href) && (!unmet.has(href) || href === here?.href),
+      context: activeContext,
       ...layout,
     });
     return { groups: composed, active: notFound ? null : activeNav(composed, pathname, searchParams) };
-  }, [badges, conditions, extensionHidden, modelArgs, notFound, open, pathname, searchParams, workspaceProfile]);
+  }, [activeContext, badges, conditions, extensionHidden, modelArgs, notFound, open, pathname, searchParams, workspaceProfile]);
   const activeHref = active?.href ?? null;
 
   const inManagement = isManagementPath(pathname, searchParams);
@@ -270,6 +283,10 @@ export function ShellNavProvider({
   }, []);
   const addHref = React.useMemo(
     () => (role === "SUPERADMIN" && lockedAddresses(modelArgs).size > 0 ? "/preferences/organization/billing" : null),
+    [modelArgs, role],
+  );
+  const showPlans = React.useMemo(
+    () => role === "SUPERADMIN" || role === "MANAGER" || canOpenFor(modelArgs)("/plans"),
     [modelArgs, role],
   );
   const managementActive = React.useMemo(
@@ -329,8 +346,12 @@ export function ShellNavProvider({
       companyName,
       initials: logoInitials(brand?.legalName, companyName),
       logoUrl: brand?.logoUrl ?? null,
+      eligibleIndustries: front.eligibleIndustries,
+      activeContext,
+      setActiveContext,
+      showPlans,
     }),
-    [active, activeHref, addHref, badges, extensionNav, managementCounts, setManagementCounts, brand, companyName, front, groups, inManagement, managementActive, managementGroups, pageItem, pending, refused, refusalNoun, role],
+    [active, activeHref, activeContext, addHref, badges, extensionNav, managementCounts, setManagementCounts, brand, companyName, front, groups, inManagement, managementActive, managementGroups, pageItem, pending, refused, refusalNoun, role, showPlans],
   );
 
   return <ShellNavContext.Provider value={value}>{children}</ShellNavContext.Provider>;

@@ -7,6 +7,7 @@ import { useSession } from "next-auth/react";
 
 import { Button, Empty, Kit, KitScreen } from "@/components/core";
 import { PageChrome } from "@/components/layout/page-chrome";
+import { ReportsHeaderActions } from "@/components/reports/reports-header";
 import { useMounted } from "@/hooks/use-mounted";
 import { fetchReportsHome, REPORTS_HOME_KEY } from "@/lib/reports/home-client";
 import { ReportsAllView } from "@/components/reports/reports-all-view";
@@ -152,7 +153,9 @@ function ReportsAll({ vertical }: { vertical: boolean }) {
 
   return (
     <>
-      <PageChrome title={folder?.name ?? REPORT_VIEW_LABEL[filter.view]} primary={primary} />
+      <PageChrome title={folder?.name ?? REPORT_VIEW_LABEL[filter.view]} primary={primary}>
+        <ReportsHeaderActions />
+      </PageChrome>
       <ReportsFrame>
         {data ? (
           filter.folder && !folder ? (

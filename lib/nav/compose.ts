@@ -121,7 +121,8 @@ export function composeNav({
       const own = resolve(node, canOpen);
       if (!own && views.length === 0) continue;
       const href = own ?? views[0]!.href;
-      const resolvedViews = views.length > 1 ? views : [];
+      // Rule 1: The tree opens at most six views under a row.
+      const resolvedViews = (views.length > 1 ? views : []).slice(0, 6);
       items.push({
         ...node,
         href,

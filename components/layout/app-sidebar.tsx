@@ -11,6 +11,7 @@ import { ManagementSidebar } from "@/components/layout/sidebar/management-sideba
 import { Rail } from "@/components/layout/sidebar/rail";
 import { Sidebar } from "@/components/layout/sidebar/sidebar";
 import { Switcher } from "@/components/layout/sidebar/switcher";
+import { ContextSelector } from "@/components/layout/sidebar/context-selector";
 import { useNavPrefs } from "@/components/layout/sidebar/use-nav-prefs";
 import { useShellNav } from "@/components/layout/shell-nav";
 import { useShell } from "@/components/layout/shell-state";
@@ -102,6 +103,13 @@ export function AppSidebar({ inDrawer = false, railOnly = false }: { inDrawer?: 
       />
     );
   } else {
+    const contextSelector = (
+      <ContextSelector
+        eligibleIndustries={nav.eligibleIndustries}
+        activeContext={nav.activeContext}
+        onSelectContext={nav.setActiveContext}
+      />
+    );
     body = (
       <Sidebar
         groups={nav.groups}
@@ -111,6 +119,8 @@ export function AppSidebar({ inDrawer = false, railOnly = false }: { inDrawer?: 
         prefs={prefs}
         onPref={toggle}
         switcher={<Switcher />}
+        contextSelector={contextSelector}
+        showPlans={nav.showPlans}
         foot={foot}
         addHref={nav.addHref}
         onNavigate={onNavigate}

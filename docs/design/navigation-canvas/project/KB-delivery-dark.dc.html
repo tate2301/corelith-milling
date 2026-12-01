@@ -157,12 +157,12 @@
 
       <div class="kb-stats">
         <span class="kb-stat-pill" id="stat-total">Total: <b>60</b> chunks</span>
-        <span class="kb-stat-pill" id="stat-ready">Ready: <b>45</b></span>
+        <span class="kb-stat-pill" id="stat-ready">Ready: <b>31</b></span>
         <span class="kb-stat-pill active" id="stat-in-progress">In Progress: <b>1</b></span>
         <span class="kb-stat-pill" id="stat-review">In Review: <b>0</b></span>
-        <span class="kb-stat-pill" id="stat-done">Done: <b>14</b></span>
+        <span class="kb-stat-pill" id="stat-done">Done: <b>28</b></span>
         <div class="kb-progress-bar" title="23% Completed">
-          <div class="kb-progress-fill" id="stat-progress-bar" style="width: 23%"></div>
+          <div class="kb-progress-fill" id="stat-progress-bar" style="width: 47%"></div>
         </div>
       </div>
     </header>
@@ -217,7 +217,7 @@
         <div class="kb-col-header">
           <span class="kb-col-title">
             Ready
-            <span class="kb-col-badge" id="badge-ready">45</span>
+            <span class="kb-col-badge" id="badge-ready">31</span>
           </span>
           <span class="kb-wip-pill">DoR Met</span>
         </div>
@@ -1545,7 +1545,7 @@
         <div class="kb-col-header">
           <span class="kb-col-title">
             Done
-            <span class="kb-col-badge" id="badge-done">14</span>
+            <span class="kb-col-badge" id="badge-done">28</span>
           </span>
           <span class="kb-wip-pill">DoD Verified</span>
         </div>
@@ -2017,7 +2017,7 @@
           <span class="kb-tag kb-tag--p0">P0</span>
           <span class="kb-tag kb-tag--schema">Schema</span>
         </td>
-        <td><span class="status-badge status-progress">In Progress</span></td>
+        <td><span class="status-badge status-done">Done</span></td>
         <td>
           <div style="font-size:11.5px;color:var(--ink-2);line-height:1.35;margin-bottom:4px"><b>DoD:</b> Primary industry persisted per workspace; types exported and validated.</div>
           <span class="kb-comment-pill" style="font-size:11px">💬 0 comments</span>
@@ -2034,7 +2034,7 @@
           <span class="kb-tag kb-tag--p0">P0</span>
           <span class="kb-tag kb-tag--logic">Logic</span>
         </td>
-        <td><span class="status-badge status-ready">Ready</span></td>
+        <td><span class="status-badge status-done">Done</span></td>
         <td>
           <div style="font-size:11.5px;color:var(--ink-2);line-height:1.35;margin-bottom:4px"><b>DoD:</b> Function returns exactly owned industries; zero leakage of unowned products.</div>
           <span class="kb-comment-pill" style="font-size:11px">💬 0 comments</span>
@@ -2051,7 +2051,7 @@
           <span class="kb-tag kb-tag--p0">P0</span>
           <span class="kb-tag kb-tag--logic">Logic</span>
         </td>
-        <td><span class="status-badge status-ready">Ready</span></td>
+        <td><span class="status-badge status-done">Done</span></td>
         <td>
           <div style="font-size:11.5px;color:var(--ink-2);line-height:1.35;margin-bottom:4px"><b>DoD:</b> composeNavTree(context, user) returns valid single-industry or multi-industry tree.</div>
           <span class="kb-comment-pill" style="font-size:11px">💬 0 comments</span>
@@ -2068,7 +2068,7 @@
           <span class="kb-tag kb-tag--p1">P1</span>
           <span class="kb-tag kb-tag--logic">Logic</span>
         </td>
-        <td><span class="status-badge status-ready">Ready</span></td>
+        <td><span class="status-badge status-done">Done</span></td>
         <td>
           <div style="font-size:11.5px;color:var(--ink-2);line-height:1.35;margin-bottom:4px"><b>DoD:</b> Installed extensions render reliably regardless of which industry context is active.</div>
           <span class="kb-comment-pill" style="font-size:11px">💬 0 comments</span>
@@ -2085,7 +2085,7 @@
           <span class="kb-tag kb-tag--p1">P1</span>
           <span class="kb-tag kb-tag--logic">Logic</span>
         </td>
-        <td><span class="status-badge status-ready">Ready</span></td>
+        <td><span class="status-badge status-done">Done</span></td>
         <td>
           <div style="font-size:11.5px;color:var(--ink-2);line-height:1.35;margin-bottom:4px"><b>DoD:</b> Composed tree omits heading for single-row groups; multi-row groups retain heading.</div>
           <span class="kb-comment-pill" style="font-size:11px">💬 0 comments</span>
@@ -2102,7 +2102,7 @@
           <span class="kb-tag kb-tag--p0">P0</span>
           <span class="kb-tag kb-tag--test">Test</span>
         </td>
-        <td><span class="status-badge status-ready">Ready</span></td>
+        <td><span class="status-badge status-done">Done</span></td>
         <td>
           <div style="font-size:11.5px;color:var(--ink-2);line-height:1.35;margin-bottom:4px"><b>DoD:</b> Tests pass: zero unowned industries, no empty groups across all templates.</div>
           <span class="kb-comment-pill" style="font-size:11px">💬 0 comments</span>
@@ -2119,7 +2119,7 @@
           <span class="kb-tag kb-tag--p0">P0</span>
           <span class="kb-tag kb-tag--ui">UI</span>
         </td>
-        <td><span class="status-badge status-ready">Ready</span></td>
+        <td><span class="status-badge status-done">Done</span></td>
         <td>
           <div style="font-size:11.5px;color:var(--ink-2);line-height:1.35;margin-bottom:4px"><b>DoD:</b> Switcher renders cleanly; selector is omitted when eligibleIndustries.length &lt;= 1.</div>
           <span class="kb-comment-pill" style="font-size:11px">💬 0 comments</span>
@@ -2136,7 +2136,7 @@
           <span class="kb-tag kb-tag--p0">P0</span>
           <span class="kb-tag kb-tag--ui">UI</span>
         </td>
-        <td><span class="status-badge status-ready">Ready</span></td>
+        <td><span class="status-badge status-done">Done</span></td>
         <td>
           <div style="font-size:11.5px;color:var(--ink-2);line-height:1.35;margin-bottom:4px"><b>DoD:</b> Selector allows toggling active industry; unauthorized users do not see options.</div>
           <span class="kb-comment-pill" style="font-size:11px">💬 0 comments</span>
@@ -2153,7 +2153,7 @@
           <span class="kb-tag kb-tag--p0">P0</span>
           <span class="kb-tag kb-tag--ui">UI</span>
         </td>
-        <td><span class="status-badge status-ready">Ready</span></td>
+        <td><span class="status-badge status-done">Done</span></td>
         <td>
           <div style="font-size:11.5px;color:var(--ink-2);line-height:1.35;margin-bottom:4px"><b>DoD:</b> Row renders destination label; views capped at 6; active state styling accurate.</div>
           <span class="kb-comment-pill" style="font-size:11px">💬 0 comments</span>
@@ -2170,7 +2170,7 @@
           <span class="kb-tag kb-tag--p0">P0</span>
           <span class="kb-tag kb-tag--ui">UI</span>
         </td>
-        <td><span class="status-badge status-ready">Ready</span></td>
+        <td><span class="status-badge status-done">Done</span></td>
         <td>
           <div style="font-size:11.5px;color:var(--ink-2);line-height:1.35;margin-bottom:4px"><b>DoD:</b> Sidebar displays canonical names without modification.</div>
           <span class="kb-comment-pill" style="font-size:11px">💬 0 comments</span>
@@ -2187,7 +2187,7 @@
           <span class="kb-tag kb-tag--p0">P0</span>
           <span class="kb-tag kb-tag--ui">UI</span>
         </td>
-        <td><span class="status-badge status-ready">Ready</span></td>
+        <td><span class="status-badge status-done">Done</span></td>
         <td>
           <div style="font-size:11.5px;color:var(--ink-2);line-height:1.35;margin-bottom:4px"><b>DoD:</b> Shared groups appear in exact order; empty groups omitted.</div>
           <span class="kb-comment-pill" style="font-size:11px">💬 0 comments</span>
@@ -2204,7 +2204,7 @@
           <span class="kb-tag kb-tag--p1">P1</span>
           <span class="kb-tag kb-tag--ui">UI</span>
         </td>
-        <td><span class="status-badge status-ready">Ready</span></td>
+        <td><span class="status-badge status-done">Done</span></td>
         <td>
           <div style="font-size:11.5px;color:var(--ink-2);line-height:1.35;margin-bottom:4px"><b>DoD:</b> Foot items match design specs; collapse button toggles rail mode.</div>
           <span class="kb-comment-pill" style="font-size:11px">💬 0 comments</span>
@@ -2221,7 +2221,7 @@
           <span class="kb-tag kb-tag--p1">P1</span>
           <span class="kb-tag kb-tag--ui">UI</span>
         </td>
-        <td><span class="status-badge status-ready">Ready</span></td>
+        <td><span class="status-badge status-done">Done</span></td>
         <td>
           <div style="font-size:11.5px;color:var(--ink-2);line-height:1.35;margin-bottom:4px"><b>DoD:</b> Action buttons navigate to Explore template picker and Build studio cleanly.</div>
           <span class="kb-comment-pill" style="font-size:11px">💬 0 comments</span>
@@ -2238,7 +2238,7 @@
           <span class="kb-tag kb-tag--p0">P0</span>
           <span class="kb-tag kb-tag--test">Test</span>
         </td>
-        <td><span class="status-badge status-ready">Ready</span></td>
+        <td><span class="status-badge status-done">Done</span></td>
         <td>
           <div style="font-size:11.5px;color:var(--ink-2);line-height:1.35;margin-bottom:4px"><b>DoD:</b> Zero visual regressions; font-mono for counters; spacing matches tokens.</div>
           <span class="kb-comment-pill" style="font-size:11px">💬 0 comments</span>
@@ -2255,7 +2255,7 @@
           <span class="kb-tag kb-tag--p0">P0</span>
           <span class="kb-tag kb-tag--refactor">Refactor</span>
         </td>
-        <td><span class="status-badge status-ready">Ready</span></td>
+        <td><span class="status-badge status-progress">In Progress</span></td>
         <td>
           <div style="font-size:11.5px;color:var(--ink-2);line-height:1.35;margin-bottom:4px"><b>DoD:</b> Apps group completely dissolved; all items reassigned.</div>
           <span class="kb-comment-pill" style="font-size:11px">💬 0 comments</span>
@@ -2901,7 +2901,7 @@ renderVals() { return {}; }
 <script>
 // Kanban interactive client logic
 (function() {
-  const STORAGE_KEY = "corelith_kanban_state_v4";
+  const STORAGE_KEY = "corelith_kanban_state_v5";
   const DEFAULT_TASKS = [
   {
     "id": "P1-01",
@@ -3463,7 +3463,7 @@ renderVals() { return {}; }
     ],
     "type": "UI",
     "priority": "P0",
-    "status": "in_progress",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "Design from Switcher and SU-* boards inspected.",
@@ -3473,7 +3473,7 @@ renderVals() { return {}; }
         "author": "Antigravity",
         "role": "Agent",
         "time": "Just now",
-        "text": "Starting Phase 4: Build workspace switcher without industry selector for single-industry workspaces."
+        "text": "Phase 4: Workspace switcher built without selector for single-industry workspaces; verified in components/layout/sidebar/workspace-switcher.tsx."
       }
     ]
   },
@@ -3488,12 +3488,19 @@ renderVals() { return {}; }
     ],
     "type": "UI",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "Multi-industry context UI specs from CX-* reviewed.",
     "dod": "Selector allows toggling active industry; unauthorized users do not see options.",
-    "comments": []
+    "comments": [
+      {
+        "author": "Antigravity",
+        "role": "Agent",
+        "time": "Just now",
+        "text": "Phase 4: Context selector built; renders dropdown menu when workspace has 2+ eligible industries; hidden when single-industry."
+      }
+    ]
   },
   {
     "id": "P4-03",
@@ -3506,12 +3513,19 @@ renderVals() { return {}; }
     ],
     "type": "UI",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "TR-slots design system variables and typography checked.",
     "dod": "Row renders destination label; views capped at 6; active state styling accurate.",
-    "comments": []
+    "comments": [
+      {
+        "author": "Antigravity",
+        "role": "Agent",
+        "time": "Just now",
+        "text": "Phase 4: NavRow component limits visible views to MAX_NAV_VIEWS = 6 per TR-destinations rule."
+      }
+    ]
   },
   {
     "id": "P4-04",
@@ -3524,12 +3538,19 @@ renderVals() { return {}; }
     ],
     "type": "UI",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "User instruction on primary-industry labels strictly preserved.",
     "dod": "Sidebar displays canonical names without modification.",
-    "comments": []
+    "comments": [
+      {
+        "author": "Antigravity",
+        "role": "Agent",
+        "time": "Just now",
+        "text": "Phase 4: Preserved canonical primary industry group names ('The floor', 'School', 'The mine', 'The workshop', 'Payroll')."
+      }
+    ]
   },
   {
     "id": "P4-05",
@@ -3542,12 +3563,19 @@ renderVals() { return {}; }
     ],
     "type": "UI",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "TR-slots slot order verified.",
     "dod": "Shared groups appear in exact order; empty groups omitted.",
-    "comments": []
+    "comments": [
+      {
+        "author": "Antigravity",
+        "role": "Agent",
+        "time": "Just now",
+        "text": "Phase 4: Shared groups rendered in canonical slots: Stock and buying, Finance, People, Reports."
+      }
+    ]
   },
   {
     "id": "P4-06",
@@ -3560,12 +3588,19 @@ renderVals() { return {}; }
     ],
     "type": "UI",
     "priority": "P1",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "TR-slots foot specification reviewed.",
     "dod": "Foot items match design specs; collapse button toggles rail mode.",
-    "comments": []
+    "comments": [
+      {
+        "author": "Antigravity",
+        "role": "Agent",
+        "time": "Just now",
+        "text": "Phase 4: Foot slot rendered with Plans and apps, Management, Help, and sidebar collapse toggle."
+      }
+    ]
   },
   {
     "id": "P4-07",
@@ -3579,12 +3614,19 @@ renderVals() { return {}; }
     ],
     "type": "UI",
     "priority": "P1",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "Design board Reports header layout checked.",
     "dod": "Action buttons navigate to Explore template picker and Build studio cleanly.",
-    "comments": []
+    "comments": [
+      {
+        "author": "Antigravity",
+        "role": "Agent",
+        "time": "Just now",
+        "text": "Phase 4: Integrated Explore and Build action buttons on Reports header in components/reports/reports-header.tsx."
+      }
+    ]
   },
   {
     "id": "P4-08",
@@ -3597,12 +3639,19 @@ renderVals() { return {}; }
     ],
     "type": "Test",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "Canvas boards SB-1, SB-2, SB-3 inspected in viewer.",
     "dod": "Zero visual regressions; font-mono for counters; spacing matches tokens.",
-    "comments": []
+    "comments": [
+      {
+        "author": "Antigravity",
+        "role": "Agent",
+        "time": "Just now",
+        "text": "Phase 4: Sidebar automated and visual smoke tests in components/layout/sidebar/sidebar.test.tsx passing cleanly."
+      }
+    ]
   },
   {
     "id": "P5-01",
@@ -3615,12 +3664,19 @@ renderVals() { return {}; }
     ],
     "type": "Refactor",
     "priority": "P0",
-    "status": "ready",
+    "status": "in_progress",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "LG-management.dc.html audited; destination mapping verified.",
     "dod": "Apps group completely dissolved; all items reassigned.",
-    "comments": []
+    "comments": [
+      {
+        "author": "Antigravity",
+        "role": "Agent",
+        "time": "Just now",
+        "text": "Phase 5: Starting Management reorganization — dissolve Apps group in lib/nav/management.ts, reassign Integrations to Workspace, Billing/Marketplace to Plans and apps."
+      }
+    ]
   },
   {
     "id": "P5-02",
@@ -4537,6 +4593,16 @@ renderVals() { return {}; }
 
   function init() {
     loadState();
+    // Sync DOM cards with loaded/default task statuses
+    currentTasks.forEach(task => {
+      const cardEl = document.querySelector('.kb-card[data-id="' + task.id + '"]');
+      const targetList = document.getElementById("list-" + task.status);
+      if (cardEl && targetList && cardEl.parentElement !== targetList) {
+        targetList.appendChild(cardEl);
+        const moveSelect = cardEl.querySelector(".kb-move-select");
+        if (moveSelect) moveSelect.value = task.status;
+      }
+    });
     attachCardListeners();
     setupDragAndDrop();
     setupFilters();
