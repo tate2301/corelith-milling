@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8"><style data-dc-design-system-vars>@layer{:root{--ground:#f6f7f9;--surface:#ffffff;--hover:#f9fafb;--tray:#eef0f3;--active:#e7e9ef;--line:#e7e9ef;--line-soft:#eef0f3;--line-strong:#d4d9e0;--ink:#0b0c14;--ink-2:#3b3d47;--ink-3:#6b6d78;--faint:#9aa1ad;--action:#2563eb;--action-fill:#2563eb;--on-action:#ffffff;--action-ink:#1d4ed8;--sel-fill:#0b0c14;--on-sel:#ffffff;--sel-bg:#e8effd;--sel-line:#bfd0f8;--sel-ink:#1d4ed8;--info:#1d4ed8;--info-soft:#e8effd;--ok:#17734c;--ok-soft:#e7f4ee;--warn:#8a5a10;--warn-soft:#fbf1dc;--warn-dot:#c98a1b;--warn-line:#e3c58f;--bad:#b42318;--bad-soft:#fdecea;--bad-dot:#b42318;--device:#2a2e37;--data:#4b5363;--shadow-float:0 0 0 1px #e7e9ef,0 14px 30px -18px rgba(11,12,20,.28);--shadow-pin:0 -1px 0 #d4d9e0,0 -10px 18px -14px rgba(11,12,20,.35);--space-1:4px;--space-2:6px;--space-3:8px;--space-4:12px;--space-5:14px;--space-6:16px;--space-7:20px;--space-8:24px;--radius-badge:6px;--radius-control:8px;--radius-card:10px;--radius-panel:12px;--radius-pill:99px;--bar-height:48px;--head-height:34px;--group-height:36px;--row-height:40px;--control-height:32px;--field-height:36px;--sheet-width:560px;--font-sans:"Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;--font-mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;--text-page-title:600 22px/1.3 var(--font-sans);--text-sheet-title:600 18px/1.3 var(--font-sans);--text-bar-title:600 15px/1.3 var(--font-sans);--text-section-title:600 14px/1.4 var(--font-sans);--text-body:400 14px/1.45 var(--font-sans);--text-table:400 13px/1.4 var(--font-sans);--text-label:500 13px/1.3 var(--font-sans);--text-column-head:500 12.5px/1.3 var(--font-sans);--text-hint:400 12.5px/1.4 var(--font-sans);--text-state:500 12px/1.2 var(--font-sans);--text-figure:600 17px/1.2 var(--font-mono);--text-money:500 13px/1.4 var(--font-mono);--text-mono:400 12.5px/1.4 var(--font-mono);}}</style>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Selector rules</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="ds/corelith-workspace/components/bundle.css">
+<link rel="stylesheet" href="nav.css"><link rel="stylesheet" href="redesign.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ffffff}
+a{color:inherit}
+
+</style>
+</helmet>
+<div class="cx" data-product="corelith"><div class="dc" style="width:1360px;min-height:1000px"><h1>When the industry selector shows</h1>
+<p class="lead">Never by default. Only for a person who may open two or more industries their workspace owns. The primary industry is stored as a product identity, not a new enum, and the eligible industries come from active entitlements, not from shared route prefixes.</p>
+<table class="t"><thead><tr><th>Case</th><th>What the sidebar does</th><th>Note</th></tr></thead><tbody><tr><td><b>Owns one industry</b></td><td>No selector. The switcher is workspace and person only.</td><td>Most tenants</td></tr><tr><td><b>Owns one industry and buys Sales and CRM</b></td><td>No selector. Sales joins the current context.</td><td>Law: CRM alone adds no option</td></tr><tr><td><b>Owns Retail and a mine, person may open both</b></td><td>Selector under the switcher. Menu lists Company overview and the two industries.</td><td>The case on these boards</td></tr><tr><td><b>Owns two industries, person may open one</b></td><td>No selector. The person lands in the one they may open.</td><td>Rights decide, not ownership</td></tr><tr><td><b>Owns Workshop, Payroll or Sales on top of an industry</b></td><td>They ride in every context, once, like Finance. They are never options.</td><td>Extensions, not industries</td></tr><tr><td><b>Industry the workspace does not own</b></td><td>Absent from the tree, the selector and search. Visible only in Discover.</td><td>No locked rows</td></tr><tr><td><b>Retired profiles (scrap metal, autos)</b></td><td>Resolve to General. Nothing is drawn for them.</td><td>Kept in the union for stored rows</td></tr><tr><td><b>Parent, student, teacher, paired POS</b></td><td>Never see this shell. They keep their own.</td><td>Law: separate shells</td></tr><tr><td><b>A registered extension adds an industry (Milling)</b></td><td>Joins the selector like any owned industry, through its product identity.</td><td>The extension seam</td></tr></tbody></table>
+<h2>What switching changes</h2>
+<ul><li>Only the industry block. Home, My work, Sales, the workshop, Stock and buying, Finance, People, Reports, Pinned and Plans and apps stay where they are.</li>
+<li>The choice is remembered per person per workspace. The company overview is the person’s Home when they pick it.</li>
+<li>Global search stays limited to what the person may open, across industries.</li></ul></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1360, "height": 1000}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

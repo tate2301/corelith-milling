@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corelith navigation — canvas</title>
+<link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">C</span>
+      <span class="names">
+        <span class="name">Corelith navigation</span>
+        <span class="meta" id="meta">236 boards · 14 sections</span>
+      </span>
+    </div>
+
+    <label class="jump">
+      <span class="sr">Jump to board</span>
+      <select id="jump"></select>
+    </label>
+
+    <div class="zoom" role="group" aria-label="Zoom">
+      <button type="button" id="zoom-out" title="Zoom out (−)">−</button>
+      <output id="zoom-label">Fit</output>
+      <button type="button" id="zoom-in" title="Zoom in (+)">+</button>
+      <button type="button" id="fit" class="wide" title="Fit section (F)">Fit</button>
+      <button type="button" id="actual" class="wide" title="Actual size (0)">100%</button>
+    </div>
+  </header>
+
+  <div class="body">
+    <nav class="rail" id="rail" aria-label="Sections"></nav>
+    <main class="stage" id="stage" tabindex="0">
+      <div class="world" id="world"></div>
+      <p class="empty" id="empty" hidden></p>
+    </main>
+  </div>
+</div>
+<script src="viewer.js"></script>
+</body>
+</html>

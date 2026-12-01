@@ -7,6 +7,7 @@
     "dev:up": "node scripts/dev-stack.mjs up",
     "dev:down": "node scripts/dev-stack.mjs down",
     "dev:status": "node scripts/dev-stack.mjs status",
+    "docs:serve": "node scripts/docs-server.mjs",
     "build": "node scripts/prisma-generate-if-changed.mjs && node --max-old-space-size=6144 ./node_modules/next/dist/bin/next build && node scripts/migrate-deploy-production.mjs",
     "start": "next start",
     "lint": "eslint",

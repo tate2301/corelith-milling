@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8"><style data-dc-design-system-vars>@layer{:root{--ground:#f6f7f9;--surface:#ffffff;--hover:#f9fafb;--tray:#eef0f3;--active:#e7e9ef;--line:#e7e9ef;--line-soft:#eef0f3;--line-strong:#d4d9e0;--ink:#0b0c14;--ink-2:#3b3d47;--ink-3:#6b6d78;--faint:#9aa1ad;--action:#2563eb;--action-fill:#2563eb;--on-action:#ffffff;--action-ink:#1d4ed8;--sel-fill:#0b0c14;--on-sel:#ffffff;--sel-bg:#e8effd;--sel-line:#bfd0f8;--sel-ink:#1d4ed8;--info:#1d4ed8;--info-soft:#e8effd;--ok:#17734c;--ok-soft:#e7f4ee;--warn:#8a5a10;--warn-soft:#fbf1dc;--warn-dot:#c98a1b;--warn-line:#e3c58f;--bad:#b42318;--bad-soft:#fdecea;--bad-dot:#b42318;--device:#2a2e37;--data:#4b5363;--shadow-float:0 0 0 1px #e7e9ef,0 14px 30px -18px rgba(11,12,20,.28);--shadow-pin:0 -1px 0 #d4d9e0,0 -10px 18px -14px rgba(11,12,20,.35);--space-1:4px;--space-2:6px;--space-3:8px;--space-4:12px;--space-5:14px;--space-6:16px;--space-7:20px;--space-8:24px;--radius-badge:6px;--radius-control:8px;--radius-card:10px;--radius-panel:12px;--radius-pill:99px;--bar-height:48px;--head-height:34px;--group-height:36px;--row-height:40px;--control-height:32px;--field-height:36px;--sheet-width:560px;--font-sans:"Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;--font-mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;--text-page-title:600 22px/1.3 var(--font-sans);--text-sheet-title:600 18px/1.3 var(--font-sans);--text-bar-title:600 15px/1.3 var(--font-sans);--text-section-title:600 14px/1.4 var(--font-sans);--text-body:400 14px/1.45 var(--font-sans);--text-table:400 13px/1.4 var(--font-sans);--text-label:500 13px/1.3 var(--font-sans);--text-column-head:500 12.5px/1.3 var(--font-sans);--text-hint:400 12.5px/1.4 var(--font-sans);--text-state:500 12px/1.2 var(--font-sans);--text-figure:600 17px/1.2 var(--font-mono);--text-money:500 13px/1.4 var(--font-mono);--text-mono:400 12.5px/1.4 var(--font-mono);}}</style>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>The composition model and its rules</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="ds/corelith-workspace/components/bundle.css">
+<link rel="stylesheet" href="nav.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ffffff}
+a{color:inherit}
+
+</style>
+</helmet>
+<div class="cx spec" style="width: 1440px; min-height: 1180px; display: flex; flex-direction: column; gap: 40px;">
+<div><h1>The sidebar is a map that does not move</h1></div>
+<div class="pipe"><div class="stage"><span class="k">1</span><h3>Registry</h3><p>Every page Corelith has, with its one home, its address and the right it needs.</p><span class="code" style="margin-top: auto;">sales  /retail/sales  retail.sales.view</span></div><div class="stage"><span class="k">2</span><h3>Products and add-ons</h3><p>Pages the workspace has not bought are left out.</p><span class="code" style="margin-top: auto;">retail.core, accounting.core, hr.payroll</span></div><div class="stage"><span class="k">3</span><h3>Rights</h3><p>Pages the person cannot open are left out. A parent stays when any child is allowed.</p><span class="code" style="margin-top: auto;">CASHIER: retail.sell, retail.sales.view</span></div><div class="stage"><span class="k">4</span><h3>Device</h3><p>A paired till opens the till. A phone gets the bottom bar. The tree is the same.</p><span class="code" style="margin-top: auto;">till · desk · phone</span></div><div class="stage"><span class="k">5</span><h3>The map</h3><p>Groups in a fixed order. An empty group goes. A parent with one child opens it.</p><span class="code" style="margin-top: auto;">cached with the session, works offline</span></div></div>
+<div style="display: flex; flex-direction: column; gap: 10px;"><h2>Groups, always in this order</h2><p>Home · My work · the primary industry · Sales · Stock and buying · Finance · People · Reports · Pinned. The workspace and the person sit at the top, Management and Help at the foot. Search, the bell and Vane live in the app bar, never in the sidebar.</p></div>
+<div class="rules"><div class="rule"><span class="k">01</span><div><h3>One home per page</h3><p>Every page and record has one place in the tree. It can be linked from anywhere, but it lives in one place.</p></div></div><div class="rule"><span class="k">02</span><div><h3>Children share their parent's address</h3><p>/retail/sales?state=refunded sits under /retail/sales. The build fails if a child's address does not start with its parent's, so a sibling cannot land under another parent.</p></div></div><div class="rule"><span class="k">03</span><div><h3>The tree never swaps</h3><p>Going from Sales to Invoices moves the highlight, not the sidebar. Groups keep their place and stay open or folded as the person left them.</p></div></div><div class="rule"><span class="k">04</span><div><h3>Management is the one exception</h3><p>The gear at the foot opens Management in its own tree, with one row back. A sibling press never reaches it.</p></div></div><div class="rule"><span class="k">05</span><div><h3>Not bought means not there</h3><p>What the workspace has not bought is left out, never greyed. The owner sees one row that adds it. Nobody else sees anything.</p></div></div><div class="rule"><span class="k">06</span><div><h3>Not allowed means not there</h3><p>A cashier's map is drawn from the cashier's rights, not the owner's map with rows locked. The server refuses on its own; hiding a row is never the check.</p></div></div><div class="rule"><span class="k">07</span><div><h3>Two levels at most</h3><p>A group holds items and an item holds children, against one hairline. Anything deeper is a tab on the page.</p></div></div><div class="rule"><span class="k">08</span><div><h3>Other modules open beside you</h3><p>An invoice in a customer's timeline opens in the panel on the right. Open takes you to its home in Finance, and the tree stays as it was.</p></div></div><div class="rule"><span class="k">09</span><div><h3>Words follow the trade, homes stay put</h3><p>A fitting firm sees Jobs and Clients where a software firm sees Pipeline and Customers. Same node, same address, labels set once per workspace. Module names never change.</p></div></div><div class="rule"><span class="k">10</span><div><h3>Shared order, personal tidy-up</h3><p>The registry sets the order for everyone. Each person can fold a group, hide a page into More and pin pages, records and views. Nobody can drag a page under another parent.</p></div></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1180}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
