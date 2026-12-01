@@ -4,8 +4,8 @@ import { ButtonLink, Icon, type IconName } from "@/components/core";
 
 import { BkFinding, BkPage } from "./ui";
 
-/** Management → Apps → Billing, where the owner adds Books or moves plan. */
-export const ADD_BOOKS_HREF = "/preferences/organization/billing";
+/** Plans and apps, where the owner adds Books or moves plan. */
+export const ADD_BOOKS_HREF = "/plans";
 /** Management → Company → Accountant export: free, so the figures are never held back. */
 export const ACCOUNTANT_EXPORT_HREF = "/management/accountant-export";
 

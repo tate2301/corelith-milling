@@ -721,8 +721,9 @@ const CORE_NAV_NODES: readonly NavNode[] = [
     group: "foot",
     views: [
       { id: "plans-over", label: "Overview", icon: "marketplace", href: "/plans" },
-      { id: "plans-discover", label: "Discover", icon: "explore", href: "/plans?view=discover", live: ["/plans"] },
-      { id: "plans-invoices", label: "Invoices and orders", icon: "receipt", href: "/plans?view=invoices", live: ["/plans"] },
+      { id: "plans-discover", label: "Discover", icon: "explore", href: "/plans?tab=discover", live: ["/plans"] },
+      { id: "plans-invoices", label: "Invoices and orders", icon: "receipt", href: "/plans?tab=invoices", live: ["/plans"] },
+      { id: "plans-checkout", label: "Checkout", icon: "cart", href: "/plans?tab=checkout", live: ["/plans"] },
     ],
   }),
   createNode({

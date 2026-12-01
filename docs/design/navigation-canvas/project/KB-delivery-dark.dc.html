@@ -157,12 +157,12 @@
 
       <div class="kb-stats">
         <span class="kb-stat-pill" id="stat-total">Total: <b>60</b> chunks</span>
-        <span class="kb-stat-pill" id="stat-ready">Ready: <b>25</b></span>
-        <span class="kb-stat-pill active" id="stat-in-progress">In Progress: <b>1</b></span>
+        <span class="kb-stat-pill" id="stat-ready">Ready: <b>22</b></span>
+        <span class="kb-stat-pill" id="stat-in-progress">In Progress: <b>0</b></span>
         <span class="kb-stat-pill" id="stat-review">In Review: <b>0</b></span>
-        <span class="kb-stat-pill" id="stat-done">Done: <b>34</b></span>
-        <div class="kb-progress-bar" title="57% Completed">
-          <div class="kb-progress-fill" id="stat-progress-bar" style="width: 57%"></div>
+        <span class="kb-stat-pill" id="stat-done">Done: <b>38</b></span>
+        <div class="kb-progress-bar" title="63% Completed">
+          <div class="kb-progress-fill" id="stat-progress-bar" style="width: 63%"></div>
         </div>
       </div>
     </header>
@@ -3821,7 +3821,7 @@ renderVals() { return {}; }
     ],
     "type": "Route",
     "priority": "P0",
-    "status": "in_progress",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "WK-plans and WK-discover boards inspected.",
@@ -3833,6 +3833,14 @@ renderVals() { return {}; }
         "role": "specialist",
         "date": "2026-12-01 18:15",
         "text": "Phase 6: Ready to implement unified /plans route with 4 tabs (Overview, Discover, Invoices and orders, Checkout)."
+      }
+    ,
+      {
+        "id": "c-p6-01a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-01 20:40",
+        "text": "Phase 6 shipped: /plans renders Overview, Discover, Invoices and orders and Checkout from ?tab=, and the phase-1 ?view= spelling still opens them."
       }
     ]
   },
@@ -3848,12 +3856,20 @@ renderVals() { return {}; }
     ],
     "type": "Refactor",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "Billing components reviewed for modular embedding.",
     "dod": "Billing and marketplace functionality fully accessible within /plans.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p6-02a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-01 20:40",
+        "text": "Billing and Marketplace consolidated: /preferences/organization/billing redirects to /plans and /management/marketplace to /plans?tab=discover, both behind their unchanged gates."
+      }
+    ]
   },
   {
     "id": "P6-03",
@@ -3866,12 +3882,20 @@ renderVals() { return {}; }
     ],
     "type": "Logic",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "Role permissions matrix from PL-law reviewed.",
     "dod": "Non-billing admins cannot access invoice details or execute purchases.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p6-03a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-01 20:40",
+        "text": "billing_admin is its own authority in lib/platform/plans.ts: the route, /api/preferences/billing and the sidebar row ask it, never the app feature gates."
+      }
+    ]
   },
   {
     "id": "P6-04",
@@ -3884,12 +3908,20 @@ renderVals() { return {}; }
     ],
     "type": "Test",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "WK-checkout board reviewed.",
     "dod": "Activation tests pass: new module adds navigation row dynamically with zero reload.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p6-04a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-01 20:40",
+        "text": "Quote, payment and activation suite passing (17 tests): lib/platform/plans.test.ts covers tabs, gate, aliases, quote figures and module activation; components/plans/plans-screen.test.tsx renders each tab."
+      }
+    ]
   },
   {
     "id": "P6-05",

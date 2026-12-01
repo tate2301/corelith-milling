@@ -122,7 +122,8 @@ export const ORGANIZATION_PREFERENCES_ITEMS: PreferencesNavItem[] = [
     id: "billing",
     group: "organization",
     label: "Billing",
-    href: "/preferences/organization/billing",
+    // Billing moved to Plans and apps (phase 6): this is its canonical address.
+    href: "/plans",
     description: "Plan, renewal, limits, and offline payment guidance.",
   },
   {

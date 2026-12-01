@@ -12,6 +12,7 @@ import { isRouteAllowedForRole } from "@/lib/auth-core/role-routes";
 import { GearSix } from "@/lib/icons";
 import { logoInitials } from "@/lib/nav/initials";
 import { canOpenFor, lockedAddresses, navLayoutFor, visibleAddresses } from "@/lib/nav/gate";
+import { isBillingAdmin } from "@/lib/platform/plans";
 import { composeNav, type ComposedGroup } from "@/lib/nav/compose";
 import { activeNav, type ActiveNav } from "@/lib/nav/match";
 import {
@@ -282,13 +283,12 @@ export function ShellNavProvider({
     });
   }, []);
   const addHref = React.useMemo(
-    () => (role === "SUPERADMIN" && lockedAddresses(modelArgs).size > 0 ? "/preferences/organization/billing" : null),
+    () => (role === "SUPERADMIN" && lockedAddresses(modelArgs).size > 0 ? "/plans" : null),
     [modelArgs, role],
   );
-  const showPlans = React.useMemo(
-    () => role === "SUPERADMIN" || role === "MANAGER" || canOpenFor(modelArgs)("/plans"),
-    [modelArgs, role],
-  );
+  // Plans and apps is the billing administrator's destination (TR-destinations):
+  // gated by the billing_admin authority alone, never by an app's feature gates.
+  const showPlans = React.useMemo(() => isBillingAdmin(role), [role]);
   const managementActive = React.useMemo(
     () => (inManagement ? activeManagementItem(managementGroups, pathname, searchParams) : null),
     [inManagement, managementGroups, pathname, searchParams],

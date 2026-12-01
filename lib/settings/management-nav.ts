@@ -597,14 +597,18 @@ export const settingsNavEntries: SettingsNavEntry[] = [
     gate: { kind: "preference", itemId: "notification-routing" },
   },
   // Apps: what the workspace pays for, connects to and adds, and Vane
-  // (design/core-modules/spec/management.md). Billing moved here from Company.
+  // (design/core-modules/spec/management.md). Billing and the Marketplace
+  // moved to Plans and apps (phase 6): the rail points at the destination,
+  // never through the redirect stub, and the stubs stay listed as match
+  // prefixes so a bookmark lights the right row on its way through.
   {
     id: "billing",
     group: "apps",
-    label: "Billing",
-    href: "/preferences/organization/billing",
+    label: "Plans and apps",
+    href: "/plans",
     icon: Wallet,
     gate: { kind: "preference", itemId: "billing" },
+    matchPrefixes: ["/preferences/organization/billing"],
   },
   {
     id: "integrations",
@@ -618,9 +622,10 @@ export const settingsNavEntries: SettingsNavEntry[] = [
     id: "marketplace",
     group: "apps",
     label: "Marketplace",
-    href: "/management/marketplace",
+    href: "/plans?tab=discover",
     icon: Storefront,
     gate: { kind: "preference", itemId: "marketplace" },
+    matchPrefixes: ["/management/marketplace"],
   },
   {
     id: "vane",

@@ -1,25 +1,56 @@
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
 
-import { movedTo } from "@/lib/books/moved";
+import { PlansScreen } from "@/components/plans/plans-screen";
+import type { AuthenticatedSession } from "@/lib/auth-core/types";
+import { offeredTemplates } from "@/lib/library/reports";
+import { readWorkspaceLibrary } from "@/lib/library/workspace";
+import { readMarketplace, verticalName } from "@/lib/management/marketplace";
+import { plansTabFrom, requirePlansAccess } from "@/lib/platform/plans";
+import { prisma } from "@/lib/prisma";
+import { readableSources } from "@/lib/reports/custom/sources";
+
+export const metadata: Metadata = { title: "Plans and apps" };
 
 /**
- * Plans and apps (/plans): canonical address for subscriptions, marketplace, and billing.
+ * Plans and apps (/plans): the one destination for what the workspace pays
+ * for and what it could add (TR-destinations, "The foot"), where Billing and
+ * the Marketplace went when their two settings pages dissolved (WK-plans).
  *
- * Local views: Overview, Discover, Invoices and orders.
- * In Phase 1, forwards to existing billing and marketplace handlers.
+ * The bill itself — Overview, Invoices and orders, Checkout — is read from
+ * `/api/preferences/billing` on the client, gated by the same billing_admin
+ * authority the route asked here; Discover's catalogue is read here, because
+ * it is the workspace's own data the server already has.
  */
-export default async function PlansIndexPage({
+export default async function PlansPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const session = (await requirePlansAccess()) as AuthenticatedSession;
   const params = await searchParams;
-  const view = Array.isArray(params.view) ? params.view[0] : params.view;
-  const tab = Array.isArray(params.tab) ? params.tab[0] : params.tab;
-  const target = view || tab;
+  const tab = plansTabFrom(params);
+  // `?module=` names the vertical whose quote Checkout reviews (Discover's Add
+  // is what sends it).
+  const wantedModule = Array.isArray(params.module) ? params.module[0] : params.module;
 
-  if (target === "discover" || target === "marketplace") {
-    redirect(movedTo("/management/marketplace", params));
-  }
-  redirect(movedTo("/preferences/organization/billing", params));
+  // Discover's catalogue: what the workspace can add, from what Corelith has.
+  const sections = tab === "discover" ? await readPlansCatalogue(session) : [];
+
+  return <PlansScreen tab={tab} sections={sections} module={wantedModule ?? null} />;
+}
+
+/** The Marketplace's own composition, moved in: Corelith's reports, documents and add-ons. */
+async function readPlansCatalogue(session: AuthenticatedSession): Promise<ReturnType<typeof readMarketplace>> {
+  const sources = await readableSources(session);
+  // Corelith's reports in code, then those published to this workspace from the library.
+  const reportTemplates = (await offeredTemplates(session, sources)).map((template) => ({
+    key: template.key,
+    title: template.title,
+    description: template.description || null,
+  }));
+  return readMarketplace(prisma, session.user.companyId, {
+    reportTemplates,
+    verticalName: verticalName(session.user.workspaceProfile),
+    library: await readWorkspaceLibrary(session.user.companyId, session.user.enabledFeatures),
+  });
 }

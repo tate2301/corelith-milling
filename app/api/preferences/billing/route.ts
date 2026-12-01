@@ -2,12 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { errorResponse, successResponse, validateSession } from "@/lib/api-utils";
 import { computeCompanyPricing } from "@/lib/platform/entitlements";
+import { isBillingAdmin } from "@/lib/platform/plans";
 import { getSubscriptionHealth } from "@/lib/platform/subscription";
 import { VERTICAL_ORDER, VERTICALS } from "@/lib/platform/verticals";
 import { prisma } from "@/lib/prisma";
 import { monthBounds } from "@/lib/vane/settings";
-
-const BILLING_VIEW_ROLES = new Set(["SUPERADMIN", "MANAGER", "FINANCE_OFFICER"]);
 
 /**
  * The board draws four invoice rows with a Download beside each. There are no
@@ -30,7 +29,7 @@ export async function GET(request: NextRequest) {
     if (sessionResult instanceof NextResponse) return sessionResult;
     const { session } = sessionResult;
 
-    if (!BILLING_VIEW_ROLES.has(session.user.role)) {
+    if (!isBillingAdmin(session.user.role)) {
       return errorResponse("Insufficient permissions to view billing", 403);
     }
 
