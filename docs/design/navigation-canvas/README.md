@@ -57,6 +57,13 @@ relatively; the export's README lists them by section.
 | Build map | 1 |
 | Sidebar by role | 26 |
 
+## Work map
+
+Boards are also grouped by the build phases in `BM-map.dc.html` (see `WORK.md`
+and `work-map.json`). The viewer has a "Work phases" toggle that lists, per phase,
+the boards to consult and the "done when" criterion. Each phase has an index
+folder under `project/work/phase-N-*/` listing its boards.
+
 ## Source of truth for the sidebar
 
 The sidebar is specified across four boards, and everything else follows them:

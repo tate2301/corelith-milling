@@ -13,7 +13,10 @@ const PAD = 48;
 
 const view = { zoom: 1, x: 0, y: 0, mode: "fit" };
 let sections = [];
+let phases = [];
 let current = null; // { id, name, boards, notes, bounds }
+let viewMode = "sections"; // "sections" | "phases"
+let expandedPhase = null;
 const queue = [];
 let active = 0;
 const MAX_LOADS = 3;
@@ -22,12 +25,14 @@ let sweepTimer = 0;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 function load() {
-  fetch("./project/canvas.json")
-    .then((response) => {
-      if (!response.ok) throw new Error(`canvas.json: ${response.status}`);
-      return response.json();
-    })
-    .then(boot)
+  Promise.all([
+    fetch("./project/canvas.json").then((r) => {
+      if (!r.ok) throw new Error(`canvas.json: ${r.status}`);
+      return r.json();
+    }),
+    fetch("./work-map.json").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  ])
+    .then(([canvas, workMap]) => boot(canvas, workMap))
     .catch((error) => {
       document.getElementById("empty").hidden = false;
       document.getElementById("empty").textContent = `Could not load the canvas: ${error.message}`;
@@ -35,7 +40,7 @@ function load() {
     });
 }
 
-function boot(canvas) {
+function boot(canvas, workMap) {
   const named = canvas.pages || [];
   sections = named.map((page) => ({
     id: page.id,
@@ -44,24 +49,14 @@ function boot(canvas) {
     notes: (canvas.annotations || []).filter((note) => (note.page || "nav") === page.id),
   }));
 
+  phases = (workMap && workMap.phases) || [];
+
   meta.textContent = `${canvas.artboards.length} boards · ${sections.length} sections`;
 
-  rail.innerHTML = "";
-  for (const section of sections) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.dataset.id = section.id;
-    button.innerHTML = `<span>${section.name}</span><span class="count">${section.boards.length}</span>`;
-    button.addEventListener("click", () => go(section.id));
-    rail.append(button);
-  }
+  renderRail();
 
-  const rule = document.createElement("hr");
-  rail.append(rule);
-  const hint = document.createElement("p");
-  hint.className = "hint";
-  hint.textContent = "Drag to pan · ⌘/Ctrl + scroll to zoom · F to fit. Every board opens full size from its ↗ link.";
-  rail.append(hint);
+  document.getElementById("view-sections").addEventListener("click", () => setViewMode("sections"));
+  document.getElementById("view-phases").addEventListener("click", () => setViewMode("phases"));
 
   const start = location.hash.replace("#", "") || sections[0].id;
   go(sections.some((section) => section.id === start) ? start : sections[0].id);
@@ -75,8 +70,10 @@ function go(id) {
   active = 0;
   current = section;
 
-  for (const button of rail.querySelectorAll("button")) {
-    button.setAttribute("aria-current", String(button.dataset.id === id));
+  if (viewMode === "sections") {
+    for (const button of rail.querySelectorAll("button[data-id]")) {
+      button.setAttribute("aria-current", String(button.dataset.id === id));
+    }
   }
 
   if (location.hash !== `#${id}`) history.replaceState(null, "", `#${id}`);
@@ -152,6 +149,84 @@ function go(id) {
   // A whole section rarely fits readably; when it does not, land on the first
   // board at a legible scale and leave F for the overview.
   if (view.zoom < 0.4) focusBoard(0);
+}
+
+function renderRail() {
+  rail.innerHTML = "";
+  if (viewMode === "sections") {
+    for (const section of sections) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.id = section.id;
+      button.innerHTML = `<span>${section.name}</span><span class="count">${section.boards.length}</span>`;
+      button.addEventListener("click", () => go(section.id));
+      if (current && current.id === section.id) button.setAttribute("aria-current", "true");
+      rail.append(button);
+    }
+  } else {
+    for (const phase of phases) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.phase = phase.id;
+      button.innerHTML = `<span>Phase ${phase.id} · ${phase.title}</span><span class="count">${phase.boards.length}</span>`;
+      button.addEventListener("click", () => togglePhase(phase.id));
+      rail.append(button);
+      if (expandedPhase === phase.id) {
+        const list = document.createElement("div");
+        list.className = "phase-boards";
+        for (const file of phase.boards) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "phase-board";
+          b.textContent = file.replace(".dc.html", "");
+          b.addEventListener("click", () => focusFile(file));
+          list.append(b);
+        }
+        rail.append(list);
+      }
+    }
+  }
+
+  const rule = document.createElement("hr");
+  rail.append(rule);
+  const hint = document.createElement("p");
+  hint.className = "hint";
+  hint.textContent =
+    viewMode === "sections"
+      ? "Drag to pan · ⌘/Ctrl + scroll to zoom · F to fit. Every board opens full size from its ↗ link."
+      : "Phases follow the Build map order. Click a phase to list its boards, then a board to jump to it on the canvas.";
+  rail.append(hint);
+}
+
+function setViewMode(mode) {
+  viewMode = mode;
+  expandedPhase = null;
+  document.getElementById("view-sections").setAttribute("aria-pressed", String(mode === "sections"));
+  document.getElementById("view-phases").setAttribute("aria-pressed", String(mode === "phases"));
+  renderRail();
+  if (mode === "sections" && current) {
+    for (const button of rail.querySelectorAll("button[data-id]")) {
+      button.setAttribute("aria-current", String(button.dataset.id === current.id));
+    }
+  }
+}
+function togglePhase(id) {
+  expandedPhase = expandedPhase === id ? null : id;
+  renderRail();
+}
+
+function focusFile(filename) {
+  let pageId = null;
+  for (const section of sections) {
+    if (section.boards.some((b) => b.file === filename)) {
+      pageId = section.id;
+      break;
+    }
+  }
+  if (!pageId) return;
+  if (!current || current.id !== pageId) go(pageId);
+  const index = current.boards.findIndex((b) => b.file === filename);
+  if (index >= 0) focusBoard(index);
 }
 
 function noteWidth(note) {

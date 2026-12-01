@@ -1,0 +1,37 @@
+# Phase 9 — Rail, phone, arrange
+
+**Done when:** Same tree on rail flyout and phone sheet. Pins and phone shortcuts survive. Boards in Recipes and States.
+
+## Boards
+
+- [Phone-dark.dc.html](../../Phone-dark.dc.html)
+- [Phone.dc.html](../../Phone.dc.html)
+- [Rail-dark.dc.html](../../Rail-dark.dc.html)
+- [Rail.dc.html](../../Rail.dc.html)
+- [SB-arrange-dark.dc.html](../../SB-arrange-dark.dc.html)
+- [SB-arrange.dc.html](../../SB-arrange.dc.html)
+- [ST-buy-dark.dc.html](../../ST-buy-dark.dc.html)
+- [ST-buy.dc.html](../../ST-buy.dc.html)
+- [ST-down-dark.dc.html](../../ST-down-dark.dc.html)
+- [ST-down.dc.html](../../ST-down.dc.html)
+- [ST-phone-dark.dc.html](../../ST-phone-dark.dc.html)
+- [ST-phone-more-dark.dc.html](../../ST-phone-more-dark.dc.html)
+- [ST-phone-more.dc.html](../../ST-phone-more.dc.html)
+- [ST-phone.dc.html](../../ST-phone.dc.html)
+- [ST-rail-dark.dc.html](../../ST-rail-dark.dc.html)
+- [ST-rail.dc.html](../../ST-rail.dc.html)
+- [SY-Limits.dc.html](../../SY-Limits.dc.html)
+- [SY-Pages-dark.dc.html](../../SY-Pages-dark.dc.html)
+- [SY-Pages.dc.html](../../SY-Pages.dc.html)
+- [SY-Panel-dark.dc.html](../../SY-Panel-dark.dc.html)
+- [SY-Panel.dc.html](../../SY-Panel.dc.html)
+- [SY-Phone-dark.dc.html](../../SY-Phone-dark.dc.html)
+- [SY-Phone.dc.html](../../SY-Phone.dc.html)
+- [SY-Principles.dc.html](../../SY-Principles.dc.html)
+- [SY-Queue-dark.dc.html](../../SY-Queue-dark.dc.html)
+- [SY-Queue.dc.html](../../SY-Queue.dc.html)
+- [SY-Service.dc.html](../../SY-Service.dc.html)
+- [SY-States-dark.dc.html](../../SY-States-dark.dc.html)
+- [SY-States.dc.html](../../SY-States.dc.html)
+- [SY-Till-dark.dc.html](../../SY-Till-dark.dc.html)
+- [SY-Till.dc.html](../../SY-Till.dc.html)
