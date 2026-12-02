@@ -3,8 +3,8 @@
 import {
   Children,
   createElement,
-  type ElementType,
   Fragment,
+  type ElementType,
   isValidElement,
   type ReactElement,
   type ReactNode,
@@ -121,15 +121,43 @@ export function PageHeader() {
             ) : null}
             {/* While the page shows its own title, the bar holds only the way
                 back; the name slides in once the page's title scrolls away. */}
-            <span className={bar.handoff} data-hidden={identity?.titleInView || undefined}>
-              {back && title ? (
-                <span aria-hidden="true" className={bar.sl}>
-                  /
-                </span>
-              ) : null}
-              <span className={bar.title}>{title}</span>
-              {identity?.reference ? <span className={bar.ref}>{identity.reference}</span> : null}
-            </span>
+            {identity?.crumbs?.length ? (
+              <span className={bar.handoff} data-hidden={identity?.titleInView || undefined}>
+                {identity.crumbs.map((crumb) =>
+                  crumb.href ? (
+                    <Fragment key={crumb.label}>
+                      <Link href={crumb.href} className={bar.par}>
+                        {crumb.label}
+                      </Link>
+                      <span aria-hidden="true" className={bar.sl}>
+                        /
+                      </span>
+                    </Fragment>
+                  ) : (
+                    <Fragment key={crumb.label}>
+                      <span className={bar.par} aria-hidden="true">
+                        {crumb.label}
+                      </span>
+                      <span aria-hidden="true" className={bar.sl}>
+                        /
+                      </span>
+                    </Fragment>
+                  ),
+                )}
+                <span className={bar.title}>{title}</span>
+                {identity?.reference ? <span className={bar.ref}>{identity.reference}</span> : null}
+              </span>
+            ) : (
+              <span className={bar.handoff} data-hidden={identity?.titleInView || undefined}>
+                {back && title ? (
+                  <span aria-hidden="true" className={bar.sl}>
+                    /
+                  </span>
+                ) : null}
+                <span className={bar.title}>{title}</span>
+                {identity?.reference ? <span className={bar.ref}>{identity.reference}</span> : null}
+              </span>
+            )}
           </h1>
           {identity?.picker ? (
             identity.picker.options.length > 1 ? (

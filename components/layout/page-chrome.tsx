@@ -10,6 +10,9 @@ import type { IconName } from "@/components/core";
  * Back link, title, then a record's reference or a list's sub and sub link.
  * A page that sets none is named by its nav item.
  */
+/** One breadcrumb: a label that names where it is, and where it opens. */
+export type PageCrumb = { label: string; href?: string };
+
 export type PageIdentity = {
   title: string;
   /** A page-provided mark, in place of its route icon. */
@@ -27,6 +30,11 @@ export type PageIdentity = {
   sub?: string | null;
   /** A link after the sub ("Edit the rules"). */
   subLink?: { href: string; label: string } | null;
+  /**
+   * The page's breadcrumbs, before its title (SE-detail): "Settings / Shop /
+   * Till rules" — where it is in the surface, not where the URL goes.
+   */
+  crumbs?: PageCrumb[] | null;
   /**
    * After the reference, in its mono: the one thing the page is about, as a
    * menu of the others (End of day's site, with more than one).
@@ -131,6 +139,7 @@ function PageChrome({
   backLabel,
   sub,
   subLink,
+  crumbs,
   picker,
   primary,
   phoneMenu,
@@ -146,6 +155,8 @@ function PageChrome({
   backLabel?: string;
   sub?: string | null;
   subLink?: { href: string; label: string } | null;
+  /** See `PageIdentity.crumbs`. */
+  crumbs?: Array<{ label: string; href?: string }> | null;
   picker?: PagePicker | null;
   primary?: PagePrimary | null;
   /** The phone's ⋯ items in place of the folded `children`. */
@@ -168,12 +179,13 @@ function PageChrome({
         titleInView,
         sub,
         subLink: subLinkHref && subLinkLabel ? { href: subLinkHref, label: subLinkLabel } : null,
+        crumbs: crumbs ?? null,
         picker: pickerKey ? (JSON.parse(pickerKey) as PagePicker) : null,
         back: backHref && backLabel ? { href: backHref, label: backLabel } : undefined,
       });
       return () => setIdentity(null);
     }
-  }, [title, icon, reference, titleInView, sub, subLinkHref, subLinkLabel, pickerKey, backHref, backLabel, setIdentity]);
+  }, [title, icon, reference, titleInView, sub, subLinkHref, subLinkLabel, crumbs, pickerKey, backHref, backLabel, setIdentity]);
 
   React.useEffect(() => {
     // Left undefined, this component is only claiming the title — some other

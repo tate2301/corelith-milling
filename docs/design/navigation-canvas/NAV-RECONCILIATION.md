@@ -146,3 +146,25 @@ Notes for the author:
   one cut (§3 Sequencing).
 - The two `components/settings-frame/model.test.ts` failures are
   pre-existing on the base commit — the old surface's own model tests.
+
+## Phase 15 — the Settings surface, as delivered
+
+The save bar lives in the app bar now (SE-detail, SE-bar), in the boards'
+states: nothing changed draws Discard and Save with Ctrl S beside it; two
+changes draw Discard (Esc) and "Save 2 changes" (Ctrl S); a refused save
+draws "Not saved, no connection · Discard · Try again · Ctrl S"; a saved
+page draws the mono stamp "Saved 09:14" for a minute, then the page's clean
+line returns. Ctrl S saves and Esc discards wherever the focus is. The foot
+keeps only the clean line — who last changed the page, or who may.
+
+- Breadcrumbs (SE-detail): "Settings / <group> / <page>" — the Management
+  group the page lives in, derived from the management tree's own groups.
+- History: the Activity button takes the board's word — History.
+- View only (SE-locked): the state is on the save tools; the downgrade
+  retention surface wires it in phase 17, when the subscription's read-only
+  state reaches the client.
+- The section registers (SE-section — Shop's rows with their current
+  values) are the surface's next consumers: each row's value is its own
+  source's, so they arrive with the sections' own data work.
+- The two `components/settings-frame/model.test.ts` failures stay
+  pre-existing (the old surface's model tests, on the base commit too).
