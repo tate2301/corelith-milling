@@ -413,8 +413,7 @@ describe("workspace sidebar model", () => {
         "Explore",
         "Build",
         "Setup",
-        // Vane's place closes the modules (VaneForYou).
-        "Vane",
+        // Vane is a layer, not a destination (WK-vane): no section closes the modules.
       ]);
     });
 
@@ -478,7 +477,7 @@ describe("workspace sidebar model", () => {
           "/retail/products/vouchers",
         ],
         "retail-buy": ["/retail/buying/requisitions"],
-        vane: ["/vane", "/vane/working", "/vane/plans", "/vane/done", "/vane/muted"],
+        // Vane is a layer, not a destination (WK-vane): no section of its own.
       });
     });
 
@@ -495,7 +494,7 @@ describe("workspace sidebar model", () => {
           "/retail/buying/requisitions",
         ],
         "retail-setup": ["/retail/manage/sites"],
-        vane: ["/vane", "/vane/working", "/vane/plans", "/vane/done", "/vane/muted"],
+        // Vane is a layer, not a destination (WK-vane): no section of its own.
       });
     });
 

@@ -1,11 +1,21 @@
-import { VANE_NAV_ITEMS, type NavItem } from "@/lib/navigation";
+import { Bell, Check, CircleDottedLine, ListBullets, PushPin } from "@/lib/icons";
+
+import type { NavItem } from "@/lib/navigation";
 
 /**
- * Vane's own pages (the tree board, `/vane`): a module of its own in every
- * workspace (`VANE_NAV_ITEMS`), its mark among the rail's modules; while one
- * of these pages is open the module panel lists them.
+ * Vane's own pages (the tree board, `/vane`). Vane is a layer, not a
+ * destination (WK-vane): no row in the sidebar's tree points at these —
+ * cards, the panel, notifications and the app bar's mark are how a person
+ * reaches them — but while one of them is open the module panel still lists
+ * them, and the page header still shows each its own mark.
  */
-export const VANE_PAGES: NavItem[] = VANE_NAV_ITEMS;
+export const VANE_PAGES: NavItem[] = [
+  { href: "/vane", label: "For you", icon: PushPin, exact: true },
+  { href: "/vane/working", label: "Working on", icon: CircleDottedLine },
+  { href: "/vane/plans", label: "Plans", icon: ListBullets },
+  { href: "/vane/done", label: "Done", icon: Check },
+  { href: "/vane/muted", label: "Muted", icon: Bell },
+];
 
 export function isVanePath(pathname: string): boolean {
   return pathname === "/vane" || pathname.startsWith("/vane/");

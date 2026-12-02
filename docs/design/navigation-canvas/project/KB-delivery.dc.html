@@ -157,12 +157,12 @@
 
       <div class="kb-stats">
         <span class="kb-stat-pill" id="stat-total">Total: <b>60</b> chunks</span>
-        <span class="kb-stat-pill" id="stat-ready">Ready: <b>19</b></span>
+        <span class="kb-stat-pill" id="stat-ready">Ready: <b>15</b></span>
         <span class="kb-stat-pill" id="stat-in-progress">In Progress: <b>0</b></span>
         <span class="kb-stat-pill" id="stat-review">In Review: <b>0</b></span>
-        <span class="kb-stat-pill" id="stat-done">Done: <b>41</b></span>
-        <div class="kb-progress-bar" title="68% Completed">
-          <div class="kb-progress-fill" id="stat-progress-bar" style="width: 68%"></div>
+        <span class="kb-stat-pill" id="stat-done">Done: <b>45</b></span>
+        <div class="kb-progress-bar" title="75% Completed">
+          <div class="kb-progress-fill" id="stat-progress-bar" style="width: 75%"></div>
         </div>
       </div>
     </header>
@@ -4052,12 +4052,20 @@ renderVals() { return {}; }
     ],
     "type": "Refactor",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "Vane destination removed from TR-destinations.",
     "dod": "No Vane row rendered in sidebar tree.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p8-01a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-02 06:30",
+        "text": "The Vane section is gone from the workspace model (lib/workspaces.ts withExplore): no tree row and no section of its own name /vane. Its pages keep their own marks in components/vane/vane-nav.ts, so cards, the panel and the app bar still reach them."
+      }
+    ]
   },
   {
     "id": "P8-02",
@@ -4071,12 +4079,20 @@ renderVals() { return {}; }
     ],
     "type": "UI",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "AB-* and AppBar canvas boards reviewed.",
     "dod": "App-bar button triggers brief overlay with keyboard shortcut and slide animation.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p8-02a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-02 06:30",
+        "text": "Already standing: VaneBarButton in the app bar (mark, count of what is ready, a dot while it works) opens the panel with Ctrl J, Esc closes it, and the panel sits beside the page under the top bar. Verified against AB-Principles: Vane, search and notifications at the right edge, the count only on Vane."
+      }
+    ]
   },
   {
     "id": "P8-03",
@@ -4089,12 +4105,20 @@ renderVals() { return {}; }
     ],
     "type": "Logic",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "Approval criteria from BM-map phase 8 checked.",
     "dod": "High-stakes Vane actions queued into My work approvals with diff preview.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p8-03a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-02 06:30",
+        "text": "High-stakes proposals queue in My work's approvals (vaneWaiting in lib/work/my-work.ts): money, access and send risks, on cards addressed to the person, oldest first; a change-risk proposal stays on its card. Covered by lib/vane/audit-logger.test.ts against the real operation registry."
+      }
+    ]
   },
   {
     "id": "P8-04",
@@ -4108,12 +4132,20 @@ renderVals() { return {}; }
     ],
     "type": "Test",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "Audit schema defined.",
     "dod": "All Vane decisions logged to immutable audit trail; duplicate triggers handle idempotently.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p8-04a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-02 06:30",
+        "text": "lib/vane/audit-logger.ts appends every decision to the platform's hash-chained audit trail: actor, source, schemaVersion, the proposed inputs and the decision timestamp. The engine writes it after the outcome; a decided action is refused (409) before any audit write, so a retried request appends nothing twice."
+      }
+    ]
   },
   {
     "id": "P9-01",

@@ -10,7 +10,6 @@ import {
   REPORTS_NAV_GROUPS,
   REPORTS_NAV_HREFS,
   schoolBandGrant,
-  VANE_NAV_ITEMS,
 } from "@/lib/navigation";
 import { normalizeFeatureKey } from "@/lib/platform/gating/catalog-utils";
 import { filterNavSectionsByEnabledFeatures } from "@/lib/platform/gating/nav-filter";
@@ -1267,12 +1266,15 @@ function rowsForRole(items: NavItem[], role: string | null | undefined): NavItem
 }
 
 /**
- * Explore and Vane, modules of their own (the boards' rail: … Reports,
- * Explore, Documents … and Vane). Explore follows the workspace's Reports,
- * for the owners and managers who may use it, where the workspace has Reports;
- * Vane's pages close the modules in every workspace that has any.
+ * Explore, a module of its own (the boards' rail: … Reports, Explore,
+ * Documents …). Explore follows the workspace's Reports, for the owners and
+ * managers who may use it, where the workspace has Reports.
+ *
+ * Vane is a layer, not a destination (WK-vane): its pages stay reachable —
+ * cards, the panel, notifications all link to them — but it has no row in
+ * the tree and no section of its own.
  */
-function withExploreAndVane(sections: WorkspaceNavSection[], role: string | null | undefined): WorkspaceNavSection[] {
+function withExplore(sections: WorkspaceNavSection[], role: string | null | undefined): WorkspaceNavSection[] {
   if (sections.length === 0) return sections;
   let next = sections;
   const reports = reportsSectionIndex(next);
@@ -1280,10 +1282,6 @@ function withExploreAndVane(sections: WorkspaceNavSection[], role: string | null
   if (reports >= 0 && explore.length > 0 && !next.some((section) => section.id === "explore")) {
     const section: WorkspaceNavSection = { id: "explore", title: "Explore", items: explore, workspaceGroup: "primary" };
     next = [...next.slice(0, reports + 1), section, ...next.slice(reports + 1)];
-  }
-  const vane = rowsForRole(VANE_NAV_ITEMS, role);
-  if (vane.length > 0 && !next.some((section) => section.id === "vane")) {
-    next = [...next, { id: "vane", title: "Vane", items: vane, workspaceGroup: "primary" }];
   }
   return next;
 }
@@ -1344,7 +1342,7 @@ export function getWorkspaceSidebarModel(args: WorkspaceModelArgs): WorkspaceSid
       : buildAdditionalSections(recipe, visibleModules, usedPrimaryHrefs, verticalProduct);
   // Management's full-page surface is behind the rail's gear, never a panel's
   // row (spec/shell.md): a row into it left the panel it was clicked in.
-  const sections = withExploreAndVane(withBuild(
+  const sections = withExplore(withBuild(
     [...primarySections, ...additionalSections]
       .map((section) => {
         const items = section.items.filter((item) => !isSettingsSurfacePath(item.href.split("?")[0] ?? item.href));

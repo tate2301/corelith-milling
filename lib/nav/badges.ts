@@ -1,6 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
-
-import { myWork, type WorkWho } from "@/lib/work/my-work";
+import { myWork, type WorkDb, type WorkWho } from "@/lib/work/my-work";
 
 /**
  * The figures beside the sidebar's rows, for the destinations no module owns
@@ -19,10 +17,7 @@ export const MY_WORK_HREF = "/work";
  * The badges for one person: `{ "/work": "3" }` when something needs them,
  * nothing at all when it does not. A count of 0 leaves the row bare.
  */
-export async function navBadges(
-  db: Pick<PrismaClient, "crmTask" | "crmDailyReport" | "vaneItem" | "vaneTopicStop" | "approvalAction">,
-  who: WorkWho,
-): Promise<Record<string, string>> {
+export async function navBadges(db: WorkDb, who: WorkWho): Promise<Record<string, string>> {
   const view = await myWork(db, who, "inbox");
   const count = view.counts.inbox;
   return count > 0 ? { [MY_WORK_HREF]: String(count) } : {};

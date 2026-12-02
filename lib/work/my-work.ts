@@ -1,9 +1,11 @@
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 
 import { CRM_TASK_TYPE_LABELS } from "@/lib/crm/tasks";
 import { toLogDate } from "@/lib/crm/daily-log";
 import { listWaiting, type WaitingItem } from "@/lib/retail/approvals/waiting";
 import type { SessionLike } from "@/lib/retail/permission-matrix";
+import { vaneOperations } from "@/lib/vane/actions/engine";
+import { findOperation } from "@/lib/operations/registry";
 import { vaneActionSchema } from "@/lib/vane/panel";
 import { audienceFilter, FOR_YOU } from "@/lib/vane/status";
 import { notStopped, stoppedTopics } from "@/lib/vane/topics";
@@ -34,7 +36,14 @@ export type WorkWho = {
   now?: Date;
 };
 
-type Db = Pick<PrismaClient, "crmTask" | "crmDailyReport" | "vaneItem" | "vaneTopicStop" | "approvalAction">;
+/** The client My work reads: each source's tables, and the audit chain the decision engine shares. */
+export type WorkDb = Pick<
+  PrismaClient,
+  "crmTask" | "crmDailyReport" | "vaneItem" | "vaneAction" | "vaneTopicStop" | "approvalAction"
+> &
+  Pick<Prisma.TransactionClient, "platformAuditEvent">;
+
+type Db = WorkDb;
 
 /** Start and end of the local day containing `now`, as the task queues read it (`lib/crm/tasks`). */
 function dayBounds(now: Date): { start: Date; end: Date } {
@@ -186,6 +195,63 @@ function decidedRow(row: {
   };
 }
 
+/**
+ * What makes a Vane action high-stakes (WK-vane): it moves money, it changes
+ * who may do what, or it reaches someone outside the business. Those queue in
+ * My work's approvals; a "change" action stays on its card, where the
+ * morning brief put it.
+ */
+const HIGH_STAKES_RISK = new Set(["money", "access", "send"]);
+
+/**
+ * Vane's proposed actions that wait on this person's yes, oldest first: only
+ * the high-stakes ones (money, permissions, external commitments), and only
+ * those on cards addressed to them — the same audience the cards show to.
+ * The fields a person may change are the diff: what Vane proposed, per input,
+ * on the card they review.
+ */
+async function vaneWaiting(
+  db: Db,
+  who: { companyId: string; userId: string; role?: string | null },
+  stopped: Awaited<ReturnType<typeof stoppedTopics>>,
+  now: Date,
+): Promise<WorkRow[]> {
+  const rows = await db.vaneAction.findMany({
+    where: {
+      companyId: who.companyId,
+      status: "PROPOSED",
+      item: {
+        companyId: who.companyId,
+        status: "OPEN",
+        kind: { in: FOR_YOU },
+        ...audienceFilter(who.userId, who.role),
+        ...notStopped(stopped),
+      },
+    },
+    orderBy: { createdAt: "asc" },
+    take: 10,
+    select: { id: true, kind: true, title: true, createdAt: true },
+  });
+  const registry = vaneOperations();
+  return rows
+    .flatMap((row) => {
+      const action = findOperation(row.kind, registry);
+      if (!action || !HIGH_STAKES_RISK.has(action.risk)) return [];
+      return [
+        {
+          key: `vane-action-${row.id}`,
+          source: "vane" as const,
+          title: row.title,
+          detail: `Vane proposed this. It runs on your approval, with the changes you make to it.`,
+          at: row.createdAt.toISOString(),
+          href: `/vane`,
+          action: { label: "Approve", href: `/vane` },
+          urgent: hoursSince(row.createdAt.toISOString(), now) >= URGENT_AFTER_HOURS,
+        } satisfies WorkRow,
+      ];
+    });
+}
+
 /** My work for one person: every source read once, each with its own gate. */
 export async function myWork(db: Db, who: WorkWho, tab: WorkTab = "inbox"): Promise<WorkView> {
   const now = who.now ?? new Date();
@@ -193,7 +259,7 @@ export async function myWork(db: Db, who: WorkWho, tab: WorkTab = "inbox"): Prom
   const { end } = dayBounds(now);
   const stopped = await stoppedTopics(db, { companyId, userId });
 
-  const [tasks, waiting, vaneItems, todayReport, reports, decidedRows, openTaskCount, unsentReportCount, decidedCount] =
+  const [tasks, waiting, vaneItems, vaneActions, todayReport, reports, decidedRows, openTaskCount, unsentReportCount, decidedCount] =
     await Promise.all([
       db.crmTask.findMany({
         where: { companyId, assignedToId: userId, status: "OPEN" },
@@ -213,6 +279,9 @@ export async function myWork(db: Db, who: WorkWho, tab: WorkTab = "inbox"): Prom
         take: 10,
         select: { id: true, headline: true, body: true, action: true, createdAt: true },
       }),
+      // Vane's high-stakes proposals that wait on this person's yes (P8-03):
+      // money, permissions and external commitments queue with the approvals.
+      vaneWaiting(db, { companyId, userId, role }, stopped, now),
       // Today's report: needs sign-off until it has gone to management.
       db.crmDailyReport.findFirst({
         where: { companyId, userId, reportDate: toLogDate(now) },
@@ -234,7 +303,7 @@ export async function myWork(db: Db, who: WorkWho, tab: WorkTab = "inbox"): Prom
       db.approvalAction.count({ where: { companyId } }),
     ]);
 
-  const needsYou = waiting.items.map((item) => waitingRow(item, now));
+  const needsYou = [...vaneActions, ...waiting.items.map((item) => waitingRow(item, now))];
   const vaneFound = vaneItems.map(vaneRow);
   // "Today" deliberately includes anything already overdue — a task from last
   // week is still today's problem (lib/crm/tasks, the TODAY queue).
@@ -249,6 +318,8 @@ export async function myWork(db: Db, who: WorkWho, tab: WorkTab = "inbox"): Prom
     counts: {
       inbox: needsYou.length + waiting.more + vaneFound.length + today.length,
       tasks: openTaskCount,
+      // Approvals counts what waits for this person's yes, Vane's high-stakes
+      // proposals included, plus the waiting list's own "more".
       approvals: needsYou.length + waiting.more,
       reports: unsentReportCount,
       decided: decidedCount,
