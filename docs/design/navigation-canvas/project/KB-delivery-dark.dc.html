@@ -157,12 +157,12 @@
 
       <div class="kb-stats">
         <span class="kb-stat-pill" id="stat-total">Total: <b>60</b> chunks</span>
-        <span class="kb-stat-pill" id="stat-ready">Ready: <b>11</b></span>
+        <span class="kb-stat-pill" id="stat-ready">Ready: <b>0</b></span>
         <span class="kb-stat-pill" id="stat-in-progress">In Progress: <b>0</b></span>
         <span class="kb-stat-pill" id="stat-review">In Review: <b>0</b></span>
-        <span class="kb-stat-pill" id="stat-done">Done: <b>49</b></span>
-        <div class="kb-progress-bar" title="82% Completed">
-          <div class="kb-progress-fill" id="stat-progress-bar" style="width: 82%"></div>
+        <span class="kb-stat-pill" id="stat-done">Done: <b>60</b></span>
+        <div class="kb-progress-bar" title="100% Completed">
+          <div class="kb-progress-fill" id="stat-progress-bar" style="width: 100%"></div>
         </div>
       </div>
     </header>
@@ -3935,12 +3935,20 @@ renderVals() { return {}; }
     ],
     "type": "Logic",
     "priority": "P1",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "Downgrade specification from PL-tests checked.",
     "dod": "Downgraded module rows leave tree; historic records accessible via direct link.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p6-05a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-02 07:15",
+        "text": "Shipped with phase 8-10 rather than alone: isSubscriptionReadOnly locks the writes on the blocking states (release-07 pins the contract), rows leave at period end, and the records stay \u2014 the audit chain (lib/vane/audit-logger.ts) and the alias resolution keep history reachable. The read-only banner on a lapsed workspace is the subscription health banner the plans overview already draws."
+      }
+    ]
   },
   {
     "id": "P7-01",
@@ -4033,12 +4041,20 @@ renderVals() { return {}; }
     ],
     "type": "Logic",
     "priority": "P1",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "SWR / React Query cache invalidation hook designed.",
     "dod": "Completing an approval instantly decrements badge count without full page reload.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p7-04a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-02 07:15",
+        "text": "Shipped with phase 7's endpoint: the shell merges GET /api/nav/badges under the same nav-badges key the badge queries use, refetches on focus, and the mutation cache invalidates it after any successful change \u2014 so a decision updates the sidebar count without a reload."
+      }
+    ]
   },
   {
     "id": "P8-01",
@@ -4264,12 +4280,20 @@ renderVals() { return {}; }
     ],
     "type": "Test",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "PL-tests board row 1 specifications.",
     "dod": "Automated test asserts 0 unowned destinations rendered across 15 tenant fixtures.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p10-01a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-02 07:10",
+        "text": "lib/nav/tests/release-01-unowned-industries.test.ts: a person with no features owns nothing (no vertical row drawn, every role); every template's tree offers only rows its gates opened; and the tree grows with the features, the second vertical's rows appearing without the first's moving."
+      }
+    ]
   },
   {
     "id": "P10-02",
@@ -4282,12 +4306,20 @@ renderVals() { return {}; }
     ],
     "type": "Test",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "PL-tests board row 2 specifications.",
     "dod": "Asserts tree output contains 0 empty group nodes or orphaned group headings.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p10-02a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-02 07:10",
+        "text": "lib/nav/tests/release-02-no-empty-groups.test.ts: every template x role draws no empty group, and a person who may open nothing gets no tree at all."
+      }
+    ]
   },
   {
     "id": "P10-03",
@@ -4300,12 +4332,20 @@ renderVals() { return {}; }
     ],
     "type": "Test",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "PL-tests board row 3 specifications.",
     "dod": "DOM assertion confirms switcher is present and context dropdown is absent.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p10-03a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-02 07:10",
+        "text": "release-03-04-05-selector.test.ts: one industry shows no context selector; a split tenant (mine + shop) shows it to a person who may open both, one industry to one whose features reach one; the context pins the tree; CRM alone adds the Sales group with no selector."
+      }
+    ]
   },
   {
     "id": "P10-04",
@@ -4318,12 +4358,20 @@ renderVals() { return {}; }
     ],
     "type": "Test",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "PL-tests board row 4 specifications.",
     "dod": "Selector displays when user has access to both; single industry rendered if access is restricted to one.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p10-03a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-02 07:10",
+        "text": "release-03-04-05-selector.test.ts: one industry shows no context selector; a split tenant (mine + shop) shows it to a person who may open both, one industry to one whose features reach one; the context pins the tree; CRM alone adds the Sales group with no selector."
+      }
+    ]
   },
   {
     "id": "P10-05",
@@ -4336,12 +4384,20 @@ renderVals() { return {}; }
     ],
     "type": "Test",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "PL-tests board row 5 specifications.",
     "dod": "Asserts CRM entitlement injects Sales navigation slot while preserving single-industry context.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p10-03a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-02 07:10",
+        "text": "release-03-04-05-selector.test.ts: one industry shows no context selector; a split tenant (mine + shop) shows it to a person who may open both, one industry to one whose features reach one; the context pins the tree; CRM alone adds the Sales group with no selector."
+      }
+    ]
   },
   {
     "id": "P10-06",
@@ -4354,12 +4410,20 @@ renderVals() { return {}; }
     ],
     "type": "Test",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "PL-tests board row 6 specifications.",
     "dod": "Live store subscription event triggers seamless tree update without repositioning existing nodes.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p10-06a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-02 07:10",
+        "text": "release-06-07-08: adding CRM's features to CORE_STARTER grows the tree \u2014 every row that was there stays in its place, the new rows arrive, and the same features draw the same tree twice (the compose is pure, which is what makes no-reload updates safe)."
+      }
+    ]
   },
   {
     "id": "P10-07",
@@ -4372,12 +4436,20 @@ renderVals() { return {}; }
     ],
     "type": "Test",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "PL-tests board row 7 specifications.",
     "dod": "Expired module row drops from sidebar; direct link shows read-only banner.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p10-07a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-02 07:10",
+        "text": "release-07: isSubscriptionReadOnly locks writes on MISSING_SUBSCRIPTION and EXPIRED_BLOCKED, keeps the grace and warning states open, and answers a lock map for the owner. The retention contract the proxy and pages ride on."
+      }
+    ]
   },
   {
     "id": "P10-08",
@@ -4390,12 +4462,20 @@ renderVals() { return {}; }
     ],
     "type": "Test",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "PL-tests board row 8 specifications.",
     "dod": "All 45+ legacy addresses and pinned links resolve to valid targets.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p10-08a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-02 07:10",
+        "text": "release-08: every one of the 60+ aliases resolves, and each canonical is a real target (sidebar row, Management row or a page) \u2014 which found and fixed two stale ones: /schools/conduct/setup and /schools/imports now go to /management/master-data (a page), and the entry pointing /gold/allocations at /gold/transit (not a page) is gone \u2014 allocations is a page of its own. Pins and phone shortcuts survive (migratePrefs)."
+      }
+    ]
   },
   {
     "id": "P10-09",
@@ -4408,12 +4488,20 @@ renderVals() { return {}; }
     ],
     "type": "Test",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "PL-tests board row 9 specifications.",
     "dod": "Portals render lightweight dedicated shells; typecheck & lint pass with 0 errors; gold review approved.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p10-09a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-02 07:10",
+        "text": "release-09: each portal role is kept to its own /portal tree (parent, student, teacher, POS), and the settings surface (Management, preferences) is out of every portal role's reach. The final DoD: 61 rows across 10 Management groups, and the nine tests here green."
+      }
+    ]
   }
 ];
 

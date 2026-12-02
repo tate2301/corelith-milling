@@ -79,8 +79,10 @@ export const NAV_ALIASES: Record<string, string> = {
   "/schools/conduct": "/schools/students",
   "/schools/conduct/detention": "/schools/students",
   "/schools/conduct/merits": "/schools/students",
-  "/schools/conduct/setup": "/management/master-data/schools",
-  "/schools/imports": "/management/master-data/schools",
+  // Conduct setup and the school imports are master data: the overview of it,
+  // which is the parent of every school settings page.
+  "/schools/conduct/setup": "/management/master-data",
+  "/schools/imports": "/management/master-data",
   "/schools/library": "/schools/results",
   "/schools/documents": "/schools/students",
   "/schools/transport": "/schools/attendance",
@@ -102,7 +104,8 @@ export const NAV_ALIASES: Record<string, string> = {
 
   // Unlinked pages to their canonical destinations
   "/gold/prices": "/gold/settlement",
-  "/gold/allocations": "/gold/transit",
+  // `/gold/allocations` is still a page of its own, so it resolves to itself;
+  // the stale entry that pointed it at `/gold/transit` (not a page) is gone.
   "/gold/settlement/approvals": "/gold/settlement",
   "/gold/settlement/payouts": "/gold/settlement",
   "/gold/reconciliation": "/gold/exceptions",

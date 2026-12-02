@@ -75,7 +75,9 @@ describe("NAV_ALIASES and resolveNavAlias", () => {
 
   it("resolves previously unlinked pages to their canonical destinations", () => {
     expect(resolveNavAlias("/gold/prices")).toBe("/gold/settlement");
-    expect(resolveNavAlias("/gold/allocations")).toBe("/gold/transit");
+    // `/gold/allocations` is a page of its own: it resolves to itself, not
+    // through the stale entry that pointed it at `/gold/transit`.
+    expect(resolveNavAlias("/gold/allocations")).toBe("/gold/allocations");
     expect(resolveNavAlias("/gold/settlement/approvals")).toBe("/gold/settlement");
     expect(resolveNavAlias("/gold/settlement/payouts")).toBe("/gold/settlement");
     expect(resolveNavAlias("/gold/reconciliation")).toBe("/gold/exceptions");
