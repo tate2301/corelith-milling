@@ -2901,7 +2901,10 @@ renderVals() { return {}; }
 <script>
 // Kanban interactive client logic
 (function() {
-  const STORAGE_KEY = "corelith_kanban_state_v6";
+  // v7: bumped when the delivery completed (60/60 done) so every viewer's
+  // stored state — last saved mid-delivery — is set aside once and the
+  // canonical, completed plan renders.
+  const STORAGE_KEY = "corelith_kanban_state_v7";
   const DEFAULT_TASKS = [
   {
     "id": "P1-01",
