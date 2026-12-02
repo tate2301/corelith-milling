@@ -81,12 +81,17 @@ export default async function SetupPage() {
               </div>
               <p className="mt-1 text-sm text-muted-foreground">{track.firstTrade}</p>
               {!track.done && track.next ? (
-                <p className="mt-3 text-sm">
-                  <span className="text-muted-foreground">Next: </span>
-                  <span className="font-medium">{track.next.label}</span>
-                  {track.next.blocked ? (
-                    <span className="text-muted-foreground"> · {track.next.blocked.reason}</span>
-                  ) : null}
+                <p className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+                  <span className="text-muted-foreground">
+                    Next: <span className="font-medium text-foreground">{track.next.label}</span>
+                    {track.next.blocked ? ` · ${track.next.blocked.reason}` : null}
+                  </span>
+                  <a
+                    className="rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground"
+                    href={`/setup/${track.id}?step=${track.next.id}`}
+                  >
+                    Continue
+                  </a>
                 </p>
               ) : null}
             </li>
