@@ -190,3 +190,22 @@ period-ended subscription draws "View only" in the bar and the keybinds
 stand down, on every settings page, with no per-page work. The two states'
 pages against the seeded fixtures (ST-buy's onboarding banner, ST-down's
 explainer landing) are the next cut.
+
+## Phase 17 — the two states' pages, the spec for the next cut
+
+The boards' own words, from the state boards:
+
+- **ST-buy**: the purchase composes the new rows in place (release test 6,
+  pure), then the shell draws the onboarding banner — **"Sales and CRM is
+  on · Choose who can use it · Import leads"** — the first action the Users
+  page (roles), the second the CRM's import. The banner rides a dismissed-once
+  flag keyed to the purchase, beside the onboarding provider's.
+- **ST-down**: the row leaves at period end (entitlements gate the features),
+  and the ended module's addresses answer an explainer instead of a refusal —
+  **"Sales and CRM ended on 15 December / Your 34 deals, 112 leads and 9
+  jobs are kept. Adding and editing is off. · Add Sales and CRM · Export
+  deals"** — the first action Plans and apps, the second the module's
+  export. The kept-counts read the module's own records at read time.
+
+Both render against the seeded fixtures; release tests 6 and 7 then assert
+the pages, not only the model.
