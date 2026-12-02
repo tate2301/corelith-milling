@@ -12,7 +12,9 @@ import {
 import { CiGlyphIcon } from "@/components/books/icons/glyph-icon";
 import { PageChrome } from "@/components/layout/page-chrome";
 import { useOptionalShellNav } from "@/components/layout/shell-nav";
+import { useQuery } from "@tanstack/react-query";
 import { FEATURE_CATALOG } from "@/lib/platform/feature-catalog";
+import { resolveFeatureKeyForPath } from "@/lib/platform/gating/route-registry";
 
 /** The module's own words, from the catalog entry the address's key names. */
 function featureName(featureKey: string | null): string | null {
@@ -26,7 +28,18 @@ function featureName(featureKey: string | null): string | null {
  * off, and the two actions — add the module back (Plans and apps) and
  * review what changed last (the workspace's own trail).
  */
-function ModuleEndedCard({ name, from }: { name: string; from: string }) {
+function ModuleEndedCard({ name, featureKey, from }: { name: string; featureKey: string; from: string }) {
+  // "Your 34 deals, 112 leads and 9 jobs are kept" — read at read time, never
+  // stored (ST-down). Nothing countable and the sentence is not drawn.
+  const kept = useQuery({
+    queryKey: ["nav", "kept-counts", featureKey],
+    queryFn: async () => {
+      const response = await fetch(`/api/nav/kept-counts?key=${encodeURIComponent(featureKey)}`);
+      if (!response.ok) throw new Error("Could not read what is kept");
+      return response.json() as Promise<{ sentence: string | null }>;
+    },
+    retry: false,
+  });
   return (
     <div className="w-full max-w-[540px]">
       <div className="overflow-hidden rounded-lg border border-border bg-surface shadow-xs">
@@ -46,9 +59,11 @@ function ModuleEndedCard({ name, from }: { name: string; from: string }) {
             {name} is not on
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-text-muted">
-            This workspace does not run {name} any more. What its records hold
-            is kept; adding and editing is off until it is added back.
+            This workspace does not run {name} any more. Adding and editing is off until it is added back.
           </p>
+          {kept.data?.sentence ? (
+            <p className="mt-1 text-sm leading-relaxed text-text-muted">{kept.data.sentence}.</p>
+          ) : null}
           <p className="mt-2 font-mono text-xs text-text-muted">{from}</p>
         </div>
         <div className="flex flex-col gap-2.5 p-6 sm:flex-row sm:items-center sm:p-7">
@@ -191,15 +206,17 @@ function AccessGateCard() {
 function AccessBlocked() {
   const nav = useOptionalShellNav();
   const from = useSearchParams().get("from");
-  const featureKey = from ? (from.split("?")[0] ?? from) : null;
+  // The module's key from the address's own path (the route table), not from
+  // the path itself — the table keys paths, the catalog keys features.
+  const featureKey = from ? resolveFeatureKeyForPath(from.split("?")[0] ?? from) : null;
   const name = featureName(featureKey);
 
   // The boards' explainer when the address's own module answers: the module
   // ended, the records kept, adding and editing off (ST-down). The gate page
   // is only reached when the workspace's own features refuse the path — the
   // token's enabled features — so a resolving key is a module that is off.
-  if (name) {
-    const card = <ModuleEndedCard name={name} from={from ?? ""} />;
+  if (name && featureKey) {
+    const card = <ModuleEndedCard name={name} featureKey={featureKey} from={from ?? ""} />;
     if (nav) {
       return (
         <>

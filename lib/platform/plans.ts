@@ -105,3 +105,85 @@ export function quoteForAdding({ charges, nextInvoiceDate }: PlansQuoteInput): P
     nextInvoiceDate: nextInvoiceDate ?? null,
   };
 }
+
+/* ---------------------------------------------------------------------- *
+ * The checkout's figures (WK-checkout)
+ *
+ * The board draws a real purchase: "Sales and CRM, 15 of 30 days / US$7.50 /
+ * Tax, 15.5% / US$1.16 / Due now / US$8.66 … Pay US$8.66". The first period
+ * is charged for the days of it the vertical will run; the tax is on that;
+ * what is due now is the two together; and the vertical is active from when
+ * it is paid.
+ * ---------------------------------------------------------------------- */
+
+/** The tax on a purchase: 15.5%, as the board draws it. */
+export const PURCHASE_TAX_RATE = 0.155;
+
+/** Two decimal places of money, on the amounts a purchase works with. */
+export function money2(amount: number): number {
+  return Math.round(amount * 100) / 100;
+}
+
+export type PurchaseQuote = {
+  /** What the vertical adds to the bill, a month. */
+  monthly: number;
+  currency: string;
+  /**
+   * The part of the current period the vertical runs: "15 of 30 days". Null
+   * when the subscription names no period — the month is charged whole.
+   */
+  portion: { daysLeft: number; daysInPeriod: number } | null;
+  /** The monthly charge × the portion of the period left (`US$7.50`). */
+  prorated: number;
+  /** Tax on the prorated charge (`US$1.16`). */
+  tax: number;
+  /** The prorated charge and its tax together (`US$8.66`). */
+  dueNow: number;
+};
+
+/**
+ * What buying a vertical costs today: the part of this period it would run
+ * for, the tax on it, and what is due now. `currentPeriodStart`/`End` are the
+ * subscription's own dates; without them the first month is charged whole.
+ */
+export function purchaseQuote({
+  each,
+  currency,
+  currentPeriodStart,
+  currentPeriodEnd,
+  now = Date.now(),
+}: {
+  each: number;
+  currency: string;
+  currentPeriodStart?: string | null;
+  currentPeriodEnd?: string | null;
+  now?: number;
+}): PurchaseQuote {
+  const start = currentPeriodStart ? Date.parse(currentPeriodStart) : NaN;
+  const end = currentPeriodEnd ? Date.parse(currentPeriodEnd) : NaN;
+  const daysInPeriod = Number.isFinite(start) && Number.isFinite(end)
+    ? Math.max(1, Math.round((end - start) / 86_400_000))
+    : null;
+  const daysLeft = Number.isFinite(end)
+    ? Math.max(0, Math.ceil((end - now) / 86_400_000))
+    : null;
+  const prorated =
+    daysInPeriod && daysLeft !== null
+      ? money2((each * daysLeft) / daysInPeriod)
+      : each;
+  const tax = money2(prorated * PURCHASE_TAX_RATE);
+  return {
+    monthly: each,
+    currency,
+    portion: daysInPeriod && daysLeft !== null ? { daysLeft, daysInPeriod } : null,
+    prorated,
+    tax,
+    dueNow: money2(prorated + tax),
+  };
+}
+
+/** "15 of 30 days" — the portion as the board draws it. */
+export function portionWords(portion: PurchaseQuote["portion"]): string | null {
+  if (!portion) return null;
+  return `${portion.daysLeft} of ${portion.daysInPeriod} days`;
+}

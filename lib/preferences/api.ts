@@ -98,6 +98,18 @@ export type BillingPreferences = {
       reference: string;
     }>;
   };
+  /**
+   * The last vertical bought on Checkout, when one was: the shell's
+   * "… is on" banner (ST-buy) keys its one dismissal to it.
+   */
+  lastPurchase: {
+    id: string;
+    vertical: Vertical;
+    label: string;
+    amount: number;
+    currency: string;
+    paidAt: string | null;
+  } | null;
 };
 
 /** The three Display controls on `Appearance.dc.html`, as the API returns them. */

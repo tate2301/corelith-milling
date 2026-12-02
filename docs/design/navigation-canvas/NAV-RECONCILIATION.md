@@ -226,3 +226,53 @@ Plans surface's own checkout signals it (a dismissed-once flag keyed to the
 purchase, beside the onboarding provider's machinery). The checkout itself —
 the model's purchase step rendered as a page — is the piece the states
 phase and the Plans surface share, and it is the next cut's first move.
+
+## The audit the review asked for — what it found and fixed
+
+The delivered phases were audited board-per-board against the running app;
+four contracts had not reached the boards:
+
+**One address, one row.** The sidebar drew routes under a second section:
+a view's canonical href was never offered to the gates (`visibleAddresses`
+walked `live` alone), so every row fell back to the legacy address another
+row owned; a parent whose own page was not bought borrowed a view's
+(`Sales` opening the customer list — that list twice, in two groups); and
+no rule kept one address to one row. Fixed: canonical-first resolution,
+the parent drops when its own page does not open, repeated addresses fold
+into the first row, and Inventory replaces the Stock and Products rows it
+covers (TR-destinations). The ungated thin destinations now gate on what
+they serve: `/records/*`, `/inventory` and `/buying` open only when a
+redirect target opens, `/retail/fiscal` rides the matrix's `retail.fiscal`
+grant (a cashier never sees the fiscal device's record), and the portal
+refusal runs before the always rows. Four destinations had no page
+(`/records/suppliers`, `/crm/reps/me`, `/schools/students/conduct`,
+`/schools/students/alumni`); they serve their views and the alias map
+points the old addresses at them.
+
+**The app bar's page icon is 16px.** `Icon` carried its size only in
+`.ic`, whose rule lives inside the kit's `.ck` scope — outside it (a
+page-provided mark, a settings header) the glyph stretched to its grid.
+The size is on the element now, and the bar wraps a page-provided mark in
+its own 16px cell (AB-Foundations; AB-Principles 06).
+
+**Management rides its own frame.** `/management` (the Settings home) and
+`/management/roles` rendered as bare pages while every other page in the
+surface rode `ManagementShell`. Both wrap it now: the paint scope, the
+content column and Esc-to-leave are the surface's.
+
+**Plans is a real checkout (WK-checkout).** The board draws a purchase —
+"Sales and CRM, 15 of 30 days / US$7.50 / Tax, 15.5% / US$1.16 / Due now /
+US$8.66 … Pay US$8.66 / Pay by cash or cheque" — and the page drew only
+figures. The purchase exists now: `POST /api/preferences/billing/purchase`
+records the payment settled by hand, puts the vertical on the bill,
+switches its template's features on (never off — a shop that adds the CRM
+keeps its till) and recomputes the price. The billing route answers
+`lastPurchase` with it.
+
+**The states, closed out.** ST-buy: the shell greets a purchase with the
+board's banner — "{Vertical} is on · Choose who can use it · Import leads" —
+keyed to the payment, dismissed once. ST-down: the gate page resolves the
+address's module through the route table (it read the path as a key and
+never fired), and its explainer reads the module's kept records at read
+time — "Your 34 deals, 112 leads and 9 jobs are kept" — from
+`GET /api/nav/kept-counts`.

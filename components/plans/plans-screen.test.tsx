@@ -2,6 +2,7 @@
 import * as React from "react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { BillingPreferences } from "@/lib/preferences/api";
@@ -68,6 +69,10 @@ vi.mock("./use-billing", () => ({
   useBillingPreferences: () => ({ isPending: false, isError: false, error: null, data: BILLING }),
 }));
 
+vi.mock("next-auth/react", () => ({
+  useSession: () => ({ data: null, status: "authenticated", update: undefined }),
+}));
+
 const SECTIONS: MarketSection[] = [
   {
     title: "For your shop",
@@ -88,11 +93,14 @@ function setup(tab: PlansTab) {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   act(() => {
     root!.render(
-      <PageChromeProvider>
-        <PlansScreen tab={tab} sections={SECTIONS} />
-      </PageChromeProvider>,
+      <QueryClientProvider client={client}>
+        <PageChromeProvider>
+          <PlansScreen tab={tab} sections={SECTIONS} />
+        </PageChromeProvider>
+      </QueryClientProvider>,
     );
   });
 }
@@ -147,7 +155,13 @@ describe("PlansScreen", () => {
   it("reviews the quote on Checkout, for the vertical ?module= names", () => {
     setup("checkout");
     expect(text()).toContain("Add Sales and CRM");
+    // The board's own rows (WK-checkout): the part of this period, the tax on
+    // it, what is due now, and the two actions — Pay, by hand.
+    expect(text()).toContain("Due now");
+    expect(text()).toContain("Active from");
+    expect(text()).toContain("When paid");
     expect(text()).toContain("Each month from then");
-    expect(text()).toContain("$38.00");
+    expect(text()).toContain("Pay by");
+    expect(text()).toContain("Tax, 15.5%");
   });
 });

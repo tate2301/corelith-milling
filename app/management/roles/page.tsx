@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
 import { PageChrome } from "@/components/layout/page-chrome";
+import { ManagementShell } from "@/components/settings/management-shell";
 import { authOptions } from "@/lib/auth";
 import { canOpenFor } from "@/lib/nav/gate";
 import { composeNav } from "@/lib/nav/compose";
@@ -52,9 +53,10 @@ export default async function ManagementRolesPage({ searchParams }: { searchPara
   }).filter((role) => !ROLE_COLUMNS.some((column) => column.roleKey === role));
 
   return (
-    <>
+    <ManagementShell>
       <PageChrome title="Roles and rights" />
-      <div className="mx-auto w-full max-w-5xl space-y-12 p-6">
+      {/* The frame pads and scrolls the column; the page draws its map. */}
+      <div className="mx-auto w-full max-w-5xl space-y-12">
         <section aria-labelledby="roles-shop" className="space-y-8">
           <h2 id="roles-shop" className="sr-only">
             The shop’s roles
@@ -145,6 +147,6 @@ export default async function ManagementRolesPage({ searchParams }: { searchPara
           </section>
         ) : null}
       </div>
-    </>
+    </ManagementShell>
   );
 }

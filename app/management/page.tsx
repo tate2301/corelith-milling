@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
 import { PageChrome } from "@/components/layout/page-chrome";
+import { ManagementShell } from "@/components/settings/management-shell";
 import { NeedsYou } from "@/components/settings/needs-you";
 import { RecentChanges } from "@/components/settings/recent-changes";
 import { Sections } from "@/components/settings/sections";
@@ -70,14 +71,18 @@ export default async function ManagementPage({ searchParams }: { searchParams: S
   ];
   const groups = [...composed].sort((a, b) => SECTION_ORDER.indexOf(a.id) - SECTION_ORDER.indexOf(b.id));
 
+  // The Settings home rides the surface's own frame (ManagementShell), like
+  // every other page in Management: the paint scope, the content column and
+  // Esc-to-leave are the surface's, not the page's own to redraw.
   return (
-    <>
+    <ManagementShell>
       <PageChrome title="Management" />
-      <div className="mx-auto w-full max-w-5xl space-y-10 p-6">
+      {/* The frame pads and scrolls the column; the page draws its groups. */}
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-10">
         <NeedsYou items={items} />
         <Sections groups={groups} />
         {recent ? <RecentChanges entries={recent.entries} /> : null}
       </div>
-    </>
+    </ManagementShell>
   );
 }

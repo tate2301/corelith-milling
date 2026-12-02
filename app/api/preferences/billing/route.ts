@@ -5,6 +5,7 @@ import { computeCompanyPricing } from "@/lib/platform/entitlements";
 import { isBillingAdmin } from "@/lib/platform/plans";
 import { getSubscriptionHealth } from "@/lib/platform/subscription";
 import { VERTICAL_ORDER, VERTICALS } from "@/lib/platform/verticals";
+import { latestManualPurchase } from "@/lib/platform/purchase";
 import { prisma } from "@/lib/prisma";
 import { monthBounds } from "@/lib/vane/settings";
 
@@ -143,6 +144,9 @@ export async function GET(request: NextRequest) {
           reference: payment.providerReference,
         })),
       },
+      // The last vertical bought on Checkout — the shell's "… is on" banner
+      // (ST-buy) keys its one dismissal to it.
+      lastPurchase: await latestManualPurchase(companyId),
     });
   } catch (error) {
     console.error("[API] GET /api/preferences/billing error:", error);
