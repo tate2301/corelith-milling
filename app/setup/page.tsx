@@ -1,0 +1,98 @@
+import { getServerSession } from "next-auth";
+import { redirect } from "next/navigation";
+
+import type { Vertical } from "@prisma/client";
+import { PageChrome } from "@/components/layout/page-chrome";
+import { ManagementShell } from "@/components/settings/management-shell";
+import { authOptions } from "@/lib/auth";
+import { isOrgAdminRole } from "@/lib/preferences/nav";
+import { prisma } from "@/lib/prisma";
+import { readSetup, type SetupTrackId } from "@/lib/setup/tracks";
+
+/**
+ * The board's tracks mapped onto the platform's verticals
+ * (`lib/platform/verticals.ts`), for reading the workspace's picks back.
+ */
+const TRACK_TO_VERTICAL: Record<SetupTrackId, Vertical> = {
+  shop: "RETAIL",
+  payroll: "PAYROLL",
+  school: "SCHOOLS",
+  gold: "GOLD",
+  workshop: "WORKSHOP",
+  sales: "CRM",
+  general: "GENERAL",
+};
+
+/**
+ * Setup hub (/setup, SU-Resume): the tracks the workspace runs, each as the
+ * Home board draws it — "Finish setting up the shop · 4 of 7", its steps,
+ * its first trade — with Continue on the first step that is not done. The
+ * workspace has no verticals yet and the hub is Start (SU-Start): "What does
+ * the business do?", the seven, and the plan.
+ *
+ * The reads are the records' (rule 05): nothing here is held on the screen,
+ * and the hub answers "what is left?" the same way every time it opens.
+ */
+export default async function SetupPage() {
+  const session = await getServerSession(authOptions);
+  if (!session?.user) redirect("/login");
+  const user = session.user as { role?: string; companyId: string };
+  if (!isOrgAdminRole(user.role)) redirect("/");
+
+  const verticals = await prisma.companyVertical.findMany({
+    where: { companyId: user.companyId },
+    select: { vertical: true },
+  });
+  const running = new Set(verticals.map((row) => row.vertical.toLowerCase()));
+  // The board's tracks, in the platform's order; a workspace that runs none
+  // yet sees all seven (Start), one that runs some sees its own.
+  const trackOrder = Object.keys(TRACK_TO_VERTICAL) as SetupTrackId[];
+  const ids = running.size > 0 ? trackOrder.filter((id) => running.has(TRACK_TO_VERTICAL[id])) : trackOrder;
+  const tracks = await readSetup(user.companyId, ids.length > 0 ? ids : undefined);
+
+  return (
+    <ManagementShell>
+      <PageChrome title="Setup" />
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-6">
+        <header className="space-y-1">
+          <h1 className="text-xl font-semibold tracking-tight">Setup</h1>
+          <p className="text-sm text-muted-foreground">
+            Setup ends at the first trade — the first sale, the first payslip, the first receipt. What
+            is left for Home names itself here until it is done.
+          </p>
+        </header>
+        <ul className="space-y-3">
+          {tracks.map((track) => (
+            <li
+              key={track.id}
+              className="rounded-lg border bg-[var(--surface)] p-5 shadow-xs"
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-base font-semibold tracking-tight">
+                  {track.done ? track.label : `Finish setting up ${track.label.toLowerCase()}`}
+                </h2>
+                <span className="font-mono text-sm text-muted-foreground">
+                  {track.done
+                    ? "Done"
+                    : `${track.steps.filter((step) => step.done).length} of ${track.steps.length}`}
+                  {" · "}
+                  {track.minutes} min
+                </span>
+              </div>
+              <p className="mt-1 text-sm text-muted-foreground">{track.firstTrade}</p>
+              {!track.done && track.next ? (
+                <p className="mt-3 text-sm">
+                  <span className="text-muted-foreground">Next: </span>
+                  <span className="font-medium">{track.next.label}</span>
+                  {track.next.blocked ? (
+                    <span className="text-muted-foreground"> · {track.next.blocked.reason}</span>
+                  ) : null}
+                </p>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </ManagementShell>
+  );
+}

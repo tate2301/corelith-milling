@@ -276,3 +276,31 @@ address's module through the route table (it read the path as a key and
 never fired), and its explainer reads the module's kept records at read
 time — "Your 34 deals, 112 leads and 9 jobs are kept" — from
 `GET /api/nav/kept-counts`.
+
+## Phase 19 — started: the read model, the API, the hub
+
+The guided setup's foundation is in (`lib/setup/tracks.ts`): the seven
+tracks verbatim (Shop 6·18, Payroll 5·20, School 4, Gold 4, Workshop 4,
+Sales 4, Stock and finance 4), every step carrying its done-read and its
+blocked-read — rule 05 (done is read from the data) and rule 07 (a blocked
+step names who can unblock it) as Prisma counts against the workspace's
+own records: a paired till, an approved run and a paid batch, a receipt
+allocated to an issued invoice, a deal past New, a pour with two
+different witnesses. `readSetup`/`readTrack` answer the frame's state —
+steps, done, next ("Next: Tax and NSSA numbers"), minutes. Paired test
+against a real Postgres.
+
+`GET /api/setup` serves it (org admins alone); `POST` records Start's
+picks ("What you run") onto the workspace's verticals, mapped from the
+board's track names to the platform's. `/setup` renders the hub
+(SU-Home's cards — "Finish setting up the shop · 4 of 7", Next, the first
+trade) on the Management frame; the account menu carries "Setup · 3 left"
+(SU-Resume).
+
+**What is left of the setup boards:** the frame itself (the 56px bar with
+Save and exit, the 280px steps aside, the 720px column, the 64px foot —
+phone folded), the per-step screens (each step's form, SU-Retail-1..5,
+SU-Payroll-1..3, SU-Phone), the Start wizard's steps 2–3 (The business,
+Your plan), resume (`?step=` deep links) and the blocked-step actions
+("Ask Rudo Moyo", "Invite a manager"). The SU-Gaps list stands as the
+board wrote it.

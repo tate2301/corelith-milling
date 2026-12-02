@@ -4,10 +4,12 @@ import * as React from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { useRouter } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
+import { useQuery } from "@tanstack/react-query";
 
 import { useGuidedMode } from "@/hooks/use-guided-mode";
 import { useShellNav } from "@/components/layout/shell-nav";
 import { useShell } from "@/components/layout/shell-state";
+import { isOrgAdminRole } from "@/lib/preferences/nav";
 import { Switch } from "@/components/workspace/switch";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +36,20 @@ export function WorkspaceSwitcher({ compact = false }: WorkspaceSwitcherProps) {
   const { enabled: guided, setGuidedMode } = useGuidedMode();
   const user = session?.user as User | undefined;
   const line = personLine(user?.name ?? user?.email, user?.role);
+  // Setup walks the owner (SU-Resume: "Setup · 3 left", from the account
+  // menu), so the entry is the workspace's admins'.
+  const isOrgAdmin = isOrgAdminRole(user?.role);
+  const setup = useQuery({
+    queryKey: ["setup", "left"],
+    queryFn: async () => {
+      const response = await fetch("/api/setup");
+      if (!response.ok) throw new Error("Could not read setup");
+      return response.json() as Promise<{ tracks: Array<{ done: boolean }> }>;
+    },
+    enabled: Boolean(isOrgAdmin),
+    refetchOnWindowFocus: false,
+  });
+  const leftToSet = setup.data ? setup.data.tracks.filter((track) => !track.done).length : 0;
 
   const mark = (size?: number) => (
     <span className={styles.wsMark} style={size ? { width: size, height: size } : undefined}>
@@ -110,6 +126,15 @@ export function WorkspaceSwitcher({ compact = false }: WorkspaceSwitcherProps) {
               <span className={styles.lbl}>Notifications</span>
             </a>
           </DropdownMenu.Item>
+          {isOrgAdmin ? (
+            <DropdownMenu.Item asChild onSelect={go("/setup")}>
+              <a className={styles.kid} href="/setup">
+                <ChromeIcon name="ready" className={styles.ic14} />
+                <span className={styles.lbl}>Setup</span>
+                {leftToSet > 0 ? <span className={styles.kbd}>{leftToSet} left</span> : null}
+              </a>
+            </DropdownMenu.Item>
+          ) : null}
           {shell.width === "phone" ? null : (
             <DropdownMenu.Item
               className={styles.kid}
