@@ -207,5 +207,12 @@ The boards' own words, from the state boards:
   deals"** — the first action Plans and apps, the second the module's
   export. The kept-counts read the module's own records at read time.
 
-Both render against the seeded fixtures; release tests 6 and 7 then assert
-the pages, not only the model.
+**ST-down is wired**: the gate's refusal carries the address with it
+(`/access-blocked?from=…`), and the gate page answers with the boards'
+explainer when the address's own module answers — the module's words from
+the feature catalog, the records kept, adding and editing off, the two
+actions (Plans and apps › Discover; the workspace's own trail). The
+generic refusal card keeps every other denial. The kept-counts ("Your 34
+deals, 112 leads and 9 jobs") read the module's records at read time —
+they land with the explainer's next cut, with the counts per module.
+Release tests 6 and 7 then assert the pages, not only the model.
