@@ -3,11 +3,12 @@ import { redirect } from "next/navigation";
 
 import type { Vertical } from "@prisma/client";
 import { PageChrome } from "@/components/layout/page-chrome";
+import { StartWizard } from "@/components/setup/start-wizard";
 import { ManagementShell } from "@/components/settings/management-shell";
 import { authOptions } from "@/lib/auth";
 import { isOrgAdminRole } from "@/lib/preferences/nav";
 import { prisma } from "@/lib/prisma";
-import { readSetup, type SetupTrackId } from "@/lib/setup/tracks";
+import { readSetup, SETUP_TRACKS, type SetupTrackId } from "@/lib/setup/tracks";
 
 /**
  * The board's tracks mapped onto the platform's verticals
@@ -44,8 +45,26 @@ export default async function SetupPage() {
     select: { vertical: true },
   });
   const running = new Set(verticals.map((row) => row.vertical.toLowerCase()));
-  // The board's tracks, in the platform's order; a workspace that runs none
-  // yet sees all seven (Start), one that runs some sees its own.
+
+  const company = await prisma.company.findUnique({
+    where: { id: user.companyId },
+    select: { name: true },
+  });
+
+  // A workspace that runs nothing yet is starting (SU-Start): the three steps
+  // before any track. One that runs something sees its hub (SU-Home).
+  if (running.size === 0) {
+    // The plan rows every pick could leave, from the track definitions the
+    // server reads (the wizard filters them to its own picks at step 3).
+    const plan = SETUP_TRACKS.map((track) => ({
+      id: track.id as string,
+      label: track.label,
+      steps: track.steps.length,
+      minutes: track.steps.reduce((sum, step) => sum + step.minutes, 0),
+    }));
+    return <StartWizard workspaceName={company?.name ?? "Your workspace"} plan={plan} />;
+  }
+
   const trackOrder = Object.keys(TRACK_TO_VERTICAL) as SetupTrackId[];
   const ids = running.size > 0 ? trackOrder.filter((id) => running.has(TRACK_TO_VERTICAL[id])) : trackOrder;
   const tracks = await readSetup(user.companyId, ids.length > 0 ? ids : undefined);
