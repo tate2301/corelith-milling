@@ -221,19 +221,20 @@ shortcuts and the paired POS shell exactly as they are.
 
 ## 5. Deliverables checklist
 
-- [ ] Phase 1: canonical addresses + aliases.
-- [ ] Phase 2: registry v3 + tests.
-- [ ] Phase 3: primary industry identity + compose.
-- [ ] Phase 4: sidebar parts + six-view cap.
-- [ ] Phase 5: management tree (61 rows).
-- [ ] Phase 6: plans and apps route.
-- [ ] Phase 7: my work.
-- [ ] Phase 8: Vane as layer.
-- [ ] Phase 9: rail, phone, arrange.
-- [ ] Phase 10: release tests green.
-- [ ] `pnpm typecheck` and `pnpm lint` green.
-- [ ] Preview verified on `hurudza-creative` tenant.
-- [ ] PR opened with filled template and preview link.
+- [x] Phase 1: canonical addresses + aliases.
+- [x] Phase 2: registry v3 + tests.
+- [x] Phase 3: primary industry identity + compose.
+- [x] Phase 4: sidebar parts + six-view cap.
+- [x] Phase 5: management tree (61 rows).
+- [x] Phase 6: plans and apps route.
+- [x] Phase 7: my work.
+- [x] Phase 8: Vane as layer.
+- [x] Phase 9: rail, phone, arrange.
+- [x] Phase 10: release tests green.
+- [x] `pnpm typecheck` and `pnpm lint` green.
+- [ ] Preview verified on `hurudza-creative` tenant — the preview link is
+  on the PR; a person still has to open it and look.
+- [x] PR opened with filled template and preview link (#274).
 
 ## 6. References
 
