@@ -78,25 +78,33 @@ export async function latestManualPurchase(companyId: string) {
 }
 
 /** One vertical, enabled feature by feature flag — `setFeature`'s upserts without the console's audit stack. */
-async function enableFeature(companyId: string, featureKey: string, reason: string) {
-  const catalog = FEATURE_CATALOG.find((feature) => feature.key === featureKey);
-  const data = {
-    name: catalog?.name ?? featureKey,
-    description: catalog?.description ?? `Feature flag for ${featureKey}`,
-    domain: catalog?.domain ?? null,
-    defaultEnabled: catalog?.defaultEnabled ?? false,
-    isActive: true,
-  };
-  const feature = await prisma.platformFeature.upsert({
-    where: { key: featureKey },
-    update: data,
-    create: { key: featureKey, ...data },
-    select: { id: true },
-  });
-  await prisma.companyFeatureFlag.upsert({
-    where: { companyId_featureId: { companyId, featureId: feature.id } },
-    update: { isEnabled: true, reason },
-    create: { companyId, featureId: feature.id, isEnabled: true, reason },
+async function enableFeatures(companyId: string, featureKeys: readonly string[], reason: string) {
+  if (featureKeys.length === 0) return;
+  // One transaction, not a round trip per feature: a template carries a
+  // hundred keys, and a sequential loop of standalone upserts costs a
+  // round trip each (purchase.test times out on it).
+  await prisma.$transaction(async (tx) => {
+    for (const featureKey of featureKeys) {
+      const catalog = FEATURE_CATALOG.find((feature) => feature.key === featureKey);
+      const data = {
+        name: catalog?.name ?? featureKey,
+        description: catalog?.description ?? `Feature flag for ${featureKey}`,
+        domain: catalog?.domain ?? null,
+        defaultEnabled: catalog?.defaultEnabled ?? false,
+        isActive: true,
+      };
+      const feature = await tx.platformFeature.upsert({
+        where: { key: featureKey },
+        update: data,
+        create: { key: featureKey, ...data },
+        select: { id: true },
+      });
+      await tx.companyFeatureFlag.upsert({
+        where: { companyId_featureId: { companyId, featureId: feature.id } },
+        update: { isEnabled: true, reason },
+        create: { companyId, featureId: feature.id, isEnabled: true, reason },
+      });
+    }
   });
 }
 
@@ -150,10 +158,7 @@ export async function purchaseVertical({
 
   // Its template's features switch on, except the ones its own template
   // holds back — and never anything another vertical already switched on.
-  for (const featureKey of templateFeatures) {
-    if (disabled.has(featureKey)) continue;
-    await enableFeature(companyId, featureKey, reason);
-  }
+    await enableFeatures(companyId, templateFeatures.filter((key) => !disabled.has(key)), reason);
 
   // The payment: settled by hand the day it was taken. The idempotency key
   // is ours alone — one per purchase attempt, never a gateway's.
