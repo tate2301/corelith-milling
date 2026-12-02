@@ -11,8 +11,9 @@ import { canRoleOpenRetailPath } from "@/lib/retail/nav";
 import { schoolAccess } from "@/lib/schools/access";
 import { isPortalUser } from "@/lib/platform/gating/portal-isolation";
 import { getVisibleSettingsNavEntries } from "@/lib/settings/management-nav";
+import { isOrgAdminRole } from "@/lib/preferences/nav";
 import { navSections, schoolBandGrant } from "@/lib/navigation";
-import { composeManagement } from "./management";
+import { composeManagement, isManagementPath } from "./management";
 import { canAccessRouteWithToken } from "@/lib/platform/gating/enforcer";
 import { resolveAlternativeFeatureKeysForPath, resolveFeatureKeyForPath } from "@/lib/platform/gating/route-registry";
 import { NAV_NODES } from "./registry";
@@ -202,11 +203,35 @@ function managementLinksOpen(who: Who, open: (href: string) => boolean): Set<str
   return new Set([...MANAGEMENT_LINKS].filter(([, id]) => rows.has(id)).map(([href]) => href));
 }
 
-/** `canOpen` for `composeNav`: a page with a query is open when its path is. */
+/**
+ * The addresses a Management row may be gated on: the surface's own pages
+ * (`isManagementPath`) and Plans and apps — the billing administrator's
+ * destination, which the surface carries but no product owns.
+ */
+function isManagementRowPath(path: string): boolean {
+  return path === "/plans" || isManagementPath(path);
+}
+
+/** `canOpen` for `composeNav` and `composeManagement`: a page with a query is open when its path is. */
 export function canOpenFor(who: Who): (href: string) => boolean {
   const open = visibleAddresses(who);
   const paths = new Set([...open].map(pathOf));
-  const base = (href: string) => open.has(href) || paths.has(pathOf(href));
+  // A Management row gated by its own address (Shop, People and pay — never
+  // a registry row) opens when its address passes the same checks the
+  // registry's rows pass. The fallback answers only those addresses: the
+  // sidebar's product pages (an industry selector's probes, a redirect
+  // target) stay answered by the registry alone, and a portal role —
+  // refused by the shell's isolation before anything else — reaches none.
+  const base = (href: string) => {
+    if (open.has(href) || paths.has(pathOf(href))) return true;
+    if (!isManagementRowPath(pathOf(href))) return false;
+    // The SN boards: the address-backed rows (Shop, Finance's Books, People
+    // and pay, CRM's settings) are the workspace's admins' — a cashier's tree
+    // is Your account alone. A portal role is refused by the shell's
+    // isolation before anything else.
+    if (!isOrgAdminRole(who.role as never) || !managementAllows(who.role)) return false;
+    return visible(href, who);
+  };
   const management = managementLinksOpen(who, base);
   return (href) => base(href) || management.has(href);
 }

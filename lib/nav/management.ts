@@ -49,7 +49,7 @@ const address = (href?: string): ManagementGate => ({ kind: "address", href });
 
 export const MANAGEMENT_GROUPS: readonly ManagementGroup[] = [
   { id: "workspace", label: "Workspace", items: [
-    { id: "general", label: "General", icon: "workspace", href: "/preferences/organization", gate: settings("organization") },
+    { id: "general", label: "General", icon: "chart-of-accounts", href: "/preferences/organization", gate: settings("organization") },
     { id: "branding", label: "Branding", icon: "branding", href: "/preferences/organization/branding", gate: settings("branding"), match: ["/settings/branding"] },
     { id: "sites", label: "Sites", icon: "site", href: "/preferences/organization/sites", gate: settings("sites"), match: ["/management/master-data/operations/sites", "/retail/manage/sites"] },
     { id: "departments", label: "Departments", icon: "department", href: "/preferences/organization/departments", gate: settings("departments"), match: ["/management/master-data/hr/departments"] },
@@ -125,6 +125,9 @@ export const MANAGEMENT_GROUPS: readonly ManagementGroup[] = [
     { id: "incidents", label: "Incidents", icon: "incident", href: "/compliance/incidents", gate: settings("incidents") },
     { id: "training", label: "Training", icon: "training", href: "/compliance/training", gate: settings("training") },
   ] },
+  // Plans and apps is the foot's destination (TR-destinations) — Billing and
+  // Marketplace "move to Plans and apps" (Mgmt-Map), which is where they live;
+  // it is not a Management row.
   { id: "account", label: "Your account", items: [
     { id: "profile", label: "Profile", icon: "profile", href: "/preferences/profile", gate: settings("profile") },
     { id: "mynotif", label: "Notifications", icon: "bell", href: "/preferences/notifications", gate: settings("notifications") },

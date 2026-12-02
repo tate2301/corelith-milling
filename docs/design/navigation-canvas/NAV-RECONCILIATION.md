@@ -304,3 +304,30 @@ SU-Payroll-1..3, SU-Phone), the Start wizard's steps 2–3 (The business,
 Your plan), resume (`?step=` deep links) and the blocked-step actions
 ("Ask Rudo Moyo", "Invite a manager"). The SU-Gaps list stands as the
 board wrote it.
+
+## The Settings section audit — SN boards, as delivered
+
+**The gate could not open a Management row.** `canOpenFor`'s answer was the
+registry's addresses alone; every `address()`-gated management row (Shop's
+10, Finance's Books 5, People and pay's 3, CRM's settings 12, Compliance's 4)
+is no registry address, so no role ever saw them — the SN boards' trees were
+dead rows. `canOpenFor` now falls back to the address checks themselves, but
+only for Management's own paths (`isManagementRowPath`): the sidebar's
+product pages stay answered by the registry alone, so an industry selector's
+probes and a redirect target never widen, and a portal role reaches none
+(release test 9 holds).
+
+**The SN role-narrowing**: the address-backed rows are the workspace's
+admins' (SN-cashier: Your account alone). The remaining deltas between the
+code and the SN boards are the settings rail's own entries — a manager's
+Access (the rail grants `users`), a cashier's Job grades and Operations —
+which predate this delivery; open for the author, with the SN board each
+came from.
+
+**Overview and Plans and apps** (SN-owner-retail) are not Management rows:
+Overview is the Management entry itself (the foot's gear), and Plans and
+apps is the foot's own destination (TR-destinations) — Billing and
+Marketplace "move to Plans and apps" (Mgmt-Map), which is where they live.
+Mgmt-Map's 64 destinations in 12 groups vs the code's 62 in 10 is the same
+author question: the code folds Apps into Workspace (Integrations, Alerts
+and Vane) and Money+Books into Finance; the board splits them.
