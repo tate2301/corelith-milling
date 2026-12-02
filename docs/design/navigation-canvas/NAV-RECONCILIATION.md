@@ -181,3 +181,12 @@ keeps only the clean line — who last changed the page, or who may.
 - **The phone** (Mgmt-Phone, SE-phone): the phone bar draws the same tree
   the sidebar does (phase 9's), and the save tools' states are the boards'
   own (phase 15) — verified by the sidebar and settings suites.
+
+## Phase 17 — started, as delivered
+
+**SE-locked is wired**: the save tools answer the subscription's own state
+from the session (`isSubscriptionReadOnly` — release test 7's contract) — a
+period-ended subscription draws "View only" in the bar and the keybinds
+stand down, on every settings page, with no per-page work. The two states'
+pages against the seeded fixtures (ST-buy's onboarding banner, ST-down's
+explainer landing) are the next cut.

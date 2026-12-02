@@ -1,8 +1,10 @@
 "use client";
 
 import * as React from "react";
+import { useSession } from "next-auth/react";
 
 import { Button } from "@/components/workspace/button";
+import { isSubscriptionReadOnly } from "@/lib/platform/subscription";
 
 /**
  * The settings save bar, in the app bar (SE-detail, SE-bar): the page's own
@@ -41,9 +43,19 @@ const clock = (at: number) =>
 export function SettingsSaveTools(state: SettingsSaveToolsState) {
   const { count, saving, savedAt, justSaved, error, viewOnly, onDiscard, onSave } = state;
 
+  // The downgrade retention surface (SE-locked): a period-ended subscription
+  // reads, never writes — the bar says so.
+  const { data: session } = useSession();
+  const claims = session?.user as { subscriptionHealth?: string | null; tenantStatus?: string | null } | undefined;
+  const downgraded = isSubscriptionReadOnly({
+    subscriptionHealth: claims?.subscriptionHealth,
+    tenantStatus: claims?.tenantStatus,
+  });
+  const readsOnly = Boolean(viewOnly) || downgraded;
+
   // Ctrl S saves; Esc discards — wherever the focus is.
   React.useEffect(() => {
-    if (viewOnly) return;
+    if (readsOnly) return;
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
@@ -57,9 +69,9 @@ export function SettingsSaveTools(state: SettingsSaveToolsState) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [count, saving, viewOnly, onDiscard, onSave]);
+  }, [count, saving, readsOnly, onDiscard, onSave]);
 
-  if (viewOnly) {
+  if (readsOnly) {
     return (
       <span className="text-sm font-medium text-muted-foreground" role="status">
         View only
