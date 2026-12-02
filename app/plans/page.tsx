@@ -1,11 +1,15 @@
+import { getServerSession } from "next-auth";
+import { redirect } from "next/navigation";
+
 import type { Metadata } from "next";
 
 import { PlansScreen } from "@/components/plans/plans-screen";
 import type { AuthenticatedSession } from "@/lib/auth-core/types";
+import { authOptions } from "@/lib/auth";
 import { offeredTemplates } from "@/lib/library/reports";
 import { readWorkspaceLibrary } from "@/lib/library/workspace";
 import { readMarketplace, verticalName } from "@/lib/management/marketplace";
-import { plansTabFrom, requirePlansAccess } from "@/lib/platform/plans";
+import { isBillingAdmin, plansTabFrom } from "@/lib/platform/plans";
 import { prisma } from "@/lib/prisma";
 import { readableSources } from "@/lib/reports/custom/sources";
 
@@ -16,17 +20,22 @@ export const metadata: Metadata = { title: "Plans and apps" };
  * for and what it could add (TR-destinations, "The foot"), where Billing and
  * the Marketplace went when their two settings pages dissolved (WK-plans).
  *
- * The bill itself — Overview, Invoices and orders, Checkout — is read from
- * `/api/preferences/billing` on the client, gated by the same billing_admin
- * authority the route asked here; Discover's catalogue is read here, because
- * it is the workspace's own data the server already has.
+ * The route's gate is `billing_admin` — the workspace's own admins and its
+ * finance officer (TR-destinations) — asked here over the session because the
+ * module itself must stay client-safe (the sidebar reads `isBillingAdmin`
+ * from it). The bill is read from `/api/preferences/billing` on the client
+ * behind the same authority; Discover's catalogue is read here, because it is
+ * the workspace's own data the server already has.
  */
 export default async function PlansPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const session = (await requirePlansAccess()) as AuthenticatedSession;
+  const session = (await getServerSession(authOptions)) as AuthenticatedSession | null;
+  if (!session?.user) redirect("/login");
+  if (!isBillingAdmin(session.user.role)) redirect("/");
+
   const params = await searchParams;
   const tab = plansTabFrom(params);
   // `?module=` names the vertical whose quote Checkout reviews (Discover's Add

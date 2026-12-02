@@ -1,8 +1,3 @@
-import { getServerSession } from "next-auth";
-import { redirect } from "next/navigation";
-
-import { authOptions } from "@/lib/auth";
-
 /**
  * Plans and apps (/plans): the one route for what the workspace pays for and
  * what it could add (TR-destinations, "The foot").
@@ -13,7 +8,12 @@ import { authOptions } from "@/lib/auth";
  * administrator had to know the way between. The fourth, Checkout, is the
  * quote for adding a vertical: what the next invoice becomes, worked out live
  * from the same pricing Billing has always read.
+ *
+ * Client-safe by design: the sidebar (`shell-nav.tsx`) reads `isBillingAdmin`
+ * from here, so this module may not import the server's session stack — the
+ * route gate lives in the page, over `getServerSession`.
  */
+
 export const PLANS_TABS = ["overview", "discover", "invoices", "checkout"] as const;
 
 export type PlansTab = (typeof PLANS_TABS)[number];
@@ -64,22 +64,6 @@ export const BILLING_ADMIN_ROLES = ["SUPERADMIN", "MANAGER", "FINANCE_OFFICER"] 
 
 export function isBillingAdmin(role: string | null | undefined): boolean {
   return (BILLING_ADMIN_ROLES as readonly string[]).includes(String(role ?? "").trim().toUpperCase());
-}
-
-/**
- * The session of a billing administrator, or a redirect: to login when nobody
- * is signed in, to Home when the person is not one. The route asks this; the
- * API asks `isBillingAdmin` itself so it never depends on a page render.
- */
-export async function requirePlansAccess() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) {
-    redirect("/login");
-  }
-  if (!isBillingAdmin((session.user as { role?: string | null }).role)) {
-    redirect("/");
-  }
-  return session;
 }
 
 /* ---------------------------------------------------------------------- *

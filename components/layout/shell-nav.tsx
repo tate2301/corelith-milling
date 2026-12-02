@@ -49,6 +49,8 @@ export const NAV_BADGES_KEY = ["nav-badges"] as const;
 const BOOKS_BADGES_KEY = [...NAV_BADGES_KEY, "books"] as const;
 /** The registered extensions' row figures, start page and phone bar, under the same key so a change refreshes them. */
 const EXTENSION_NAV_KEY = [...NAV_BADGES_KEY, "extensions"] as const;
+/** My work's count of what needs this person (`GET /api/nav/badges`), under the same key. */
+const WORK_BADGES_KEY = [...NAV_BADGES_KEY, "work"] as const;
 
 const NO_BADGES: Record<string, string> = {};
 
@@ -201,6 +203,16 @@ export function ShellNavProvider({
     refetchOnWindowFocus: true,
   });
 
+  // My work's count of what needs this person (P7-02): the row belongs to
+  // everyone, so the query runs whenever the session is known.
+  const workBadgesQuery = useQuery({
+    queryKey: WORK_BADGES_KEY,
+    queryFn: () => fetchJson<{ badges: Record<string, string> }>("/api/nav/badges"),
+    enabled: sessionStatus === "authenticated",
+    staleTime: 60_000,
+    refetchOnWindowFocus: true,
+  });
+
   // What registered extensions add: counts on their rows, this person's start
   // page and phone bar (`/api/extensions/nav`). Nothing to ask without one.
   const hasExtensions = registeredExtensions.length > 0;
@@ -228,6 +240,7 @@ export function ShellNavProvider({
   const conditions = (mounted ? badgesQuery.data?.conditions : undefined) ?? shopConditions;
   const retailBadges = mounted ? badgesQuery.data?.badges : undefined;
   const booksBadges = mounted ? booksQuery.data?.badges : undefined;
+  const workBadges = mounted ? workBadgesQuery.data?.badges : undefined;
   const buildBadges = mounted && onBuild ? buildQuery.data?.badges : undefined;
   const extensionNav = mounted ? extensionQuery.data : undefined;
   const extensionBadges = extensionNav?.badges;
@@ -235,10 +248,10 @@ export function ShellNavProvider({
   const extensionHidden = extensionNav?.hidden;
   const badges = React.useMemo(
     () =>
-      retailBadges || booksBadges || buildBadges || extensionBadges
-        ? { ...retailBadges, ...booksBadges, ...buildBadges, ...extensionBadges }
+      retailBadges || booksBadges || buildBadges || extensionBadges || workBadges
+        ? { ...retailBadges, ...booksBadges, ...buildBadges, ...extensionBadges, ...workBadges }
         : NO_BADGES,
-    [booksBadges, buildBadges, extensionBadges, retailBadges],
+    [booksBadges, buildBadges, extensionBadges, retailBadges, workBadges],
   );
 
   // Management: the one sanctioned swap. Its rows keep the gates they had.

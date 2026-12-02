@@ -157,12 +157,12 @@
 
       <div class="kb-stats">
         <span class="kb-stat-pill" id="stat-total">Total: <b>60</b> chunks</span>
-        <span class="kb-stat-pill" id="stat-ready">Ready: <b>22</b></span>
+        <span class="kb-stat-pill" id="stat-ready">Ready: <b>19</b></span>
         <span class="kb-stat-pill" id="stat-in-progress">In Progress: <b>0</b></span>
         <span class="kb-stat-pill" id="stat-review">In Review: <b>0</b></span>
-        <span class="kb-stat-pill" id="stat-done">Done: <b>38</b></span>
-        <div class="kb-progress-bar" title="63% Completed">
-          <div class="kb-progress-fill" id="stat-progress-bar" style="width: 63%"></div>
+        <span class="kb-stat-pill" id="stat-done">Done: <b>41</b></span>
+        <div class="kb-progress-bar" title="68% Completed">
+          <div class="kb-progress-fill" id="stat-progress-bar" style="width: 68%"></div>
         </div>
       </div>
     </header>
@@ -3954,12 +3954,20 @@ renderVals() { return {}; }
     ],
     "type": "Route",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "WK-mywork board inspected.",
     "dod": "Work list displays aggregated actionable items; tabs on own row, filters below.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p7-01a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-01 22:35",
+        "text": "Phase 7 shipped: /work renders Inbox, Tasks, Approvals, Daily reports and Decided from ?tab= (the phase-1 spellings still open them), one list of what needs this person, each source behind the gate it already had."
+      }
+    ]
   },
   {
     "id": "P7-02",
@@ -3973,12 +3981,20 @@ renderVals() { return {}; }
     ],
     "type": "Logic",
     "priority": "P1",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "TR-slots rule 5 (counts only for things needing a person) checked.",
     "dod": "Returns count of items requiring user action; zero totals returned.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p7-02a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-01 22:35",
+        "text": "GET /api/nav/badges answers the sidebar's My work count: needs-you plus Vane's open cards plus today, never a total; leaves the row bare when nothing waits, and the shell merges it under the same nav-badges key."
+      }
+    ]
   },
   {
     "id": "P7-03",
@@ -3991,12 +4007,20 @@ renderVals() { return {}; }
     ],
     "type": "Test",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "Role personas from BM-map phase 7 created.",
     "dod": "Each persona sees strictly their own actionable work items.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p7-03a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-01 22:35",
+        "text": "Integration suite passing (8): lib/work/my-work.test.ts gives five users across five roles their own tasks, cards and approvals, counts what needs them, and never shows another workspace's rows."
+      }
+    ]
   },
   {
     "id": "P7-04",
