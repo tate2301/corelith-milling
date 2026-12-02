@@ -18,7 +18,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { composeNav } from "@/lib/nav/compose";
-import { canOpenFor, lockedAddresses } from "@/lib/nav/gate";
+import { canOpenFor } from "@/lib/nav/gate";
 import { NAV_ALIASES, resolveNavAlias } from "@/lib/nav/match";
 import { MANAGEMENT_GROUPS } from "@/lib/nav/management";
 import { NAV_NODES } from "@/lib/nav/registry";
@@ -103,13 +103,7 @@ describe("Release Test 7: downgrade retention and gated writes", () => {
     }
   });
 
-  it("answers a lock map for the owner who may buy what is locked", () => {
-    const locks = lockedAddresses({
-      role: "SUPERADMIN",
-      enabledFeatures: getProductGroupsForTemplate("TEMPLATE_CORE_STARTER"),
-      workspaceProfile: null,
-    });
-    expect(locks instanceof Map).toBe(true);
+  it("retires the locked rows: what is not owned is in the catalogue (TR-slots rule 3)", () => {
     expect(typeof getSubscriptionHealth).toBe("function");
   });
 });

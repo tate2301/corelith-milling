@@ -37,6 +37,8 @@ const CORE_PAGE_FEATURE_ROUTES: FeatureRouteEntry[] = [
   { scope: "page", prefix: "/payroll/runs", featureKey: "hr.payroll" },
   { scope: "page", prefix: "/payroll/disbursements", featureKey: "hr.disbursements" },
   { scope: "page", prefix: "/payroll/compensation", featureKey: "hr.compensation-rules" },
+  // The umbrella, for the tree: Pay runs draws it, gated like its children.
+  { scope: "page", prefix: "/payroll", featureKey: "hr.payroll" },
   { scope: "page", prefix: "/people/leave/holidays", featureKey: "hr.leave" },
   { scope: "page", prefix: "/people/leave", featureKey: "hr.leave" },
   { scope: "page", prefix: "/people/rosters", featureKey: "hr.employees" },

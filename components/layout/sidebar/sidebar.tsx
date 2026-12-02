@@ -27,8 +27,6 @@ export type SidebarProps = {
   contextSelector?: React.ReactNode;
   /** The foot. */
   foot: React.ReactNode;
-  /** Where the owner adds what the workspace has not bought; null for everyone else. */
-  addHref?: string | null;
   /** Whether to show the Plans and apps row in Slot 8. */
   showPlans?: boolean;
   /** Closes the sidebar once a destination is chosen (the phone's More). */
@@ -54,7 +52,6 @@ export function Sidebar({
   switcher,
   contextSelector,
   foot,
-  addHref,
   showPlans = false,
   onNavigate,
   extra,
@@ -150,16 +147,7 @@ export function Sidebar({
           ) : null}
           {/* Slot 8: Plans and apps */}
           {showPlans ? (
-            <div className={styles.grp}>
-              {row(plansNode)}
-            </div>
-          ) : addHref ? (
-            <div className={styles.grp}>
-              <Link href={addHref} className={styles.add} onClick={onNavigate}>
-                <ChromeIcon name="add" className={styles.ic} />
-                <span>Add Books, People and more</span>
-              </Link>
-            </div>
+            <div className={styles.grp}>{row(plansNode)}</div>
           ) : null}
           {extra}
         </nav>

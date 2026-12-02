@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 
 import { composeNav, normalizeContext } from "@/lib/nav/compose";
 import { canOpenFor } from "@/lib/nav/gate";
+import { VERTICAL_NAV_GROUPS } from "@/lib/workspace-products";
 import { getProductGroupsForTemplate } from "./helpers";
 import { deriveEligibleIndustries, shouldShowIndustrySelector } from "@/lib/workspace-products";
 
@@ -43,9 +44,15 @@ describe("Release Test 4: two industries, selector for the authorised", () => {
     const industries = industriesFor(who);
     expect(industries.length).toBe(2);
     expect(shouldShowIndustrySelector(industries)).toBe(true);
-    // Both destinations are places this person may actually open.
+    // Each industry's own row is a place this person may actually open: the
+    // selector's hrefs are the switcher's targets, the rows are the tree's.
     const open = canOpenFor(who);
-    for (const industry of industries) expect(open(industry.href)).toBe(true);
+    const tree = composeNav({ canOpen: open });
+    for (const industry of industries) {
+      const row = tree.find((group) => VERTICAL_NAV_GROUPS.includes(group.id) && normalizeContext(group.id) === normalizeContext(industry.id));
+      expect(row, `${industry.id} drew no group`).toBeTruthy();
+      expect(open(row!.items[0]!.href), `${industry.id}'s first row`).toBe(true);
+    }
   });
 
   it("shows one industry to a person whose features reach only one, and no selector", () => {

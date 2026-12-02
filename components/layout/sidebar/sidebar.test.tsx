@@ -105,10 +105,10 @@ describe("Sidebar", () => {
     root = createRoot(host);
     act(() => {
       root!.render(
-        <Sidebar groups={groups} active={null} pathname="/" badges={{}} prefs={NO_PREFS} onPref={() => {}} switcher={null} foot={null} addHref="/preferences/organization/billing" />,
+        <Sidebar groups={groups} active={null} pathname="/" badges={{}} prefs={NO_PREFS} onPref={() => {}} switcher={null} foot={null} showPlans />,
       );
     });
-    expect(host.querySelector('a[href="/preferences/organization/billing"]')?.textContent).toBe("Add Books, People and more");
+    expect(host.querySelector('a[href="/plans"]')?.textContent).toContain("Plans and apps");
   });
 
   it("keeps hidden nodes in More until it is opened", () => {

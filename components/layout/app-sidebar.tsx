@@ -127,7 +127,6 @@ export function AppSidebar({ inDrawer = false, railOnly = false }: { inDrawer?: 
         contextSelector={contextSelector}
         showPlans={nav.showPlans}
         foot={foot}
-        addHref={nav.addHref}
         onNavigate={onNavigate}
         extra={inCrm && !inDrawer ? <SidebarCrmCollections /> : null}
         phone={inDrawer}

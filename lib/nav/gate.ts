@@ -6,11 +6,16 @@ import {
   extensionNavAddresses,
   extensionNavGroups,
 } from "@/lib/extensions/registry";
+import { isBillingAdmin } from "@/lib/platform/plans";
+import { canRoleOpenRetailPath } from "@/lib/retail/nav";
+import { schoolAccess } from "@/lib/schools/access";
+import { isPortalUser } from "@/lib/platform/gating/portal-isolation";
 import { getVisibleSettingsNavEntries } from "@/lib/settings/management-nav";
+import { navSections, schoolBandGrant } from "@/lib/navigation";
 import { composeManagement } from "./management";
 import { canAccessRouteWithToken } from "@/lib/platform/gating/enforcer";
 import { resolveFeatureKeyForPath } from "@/lib/platform/gating/route-registry";
-import { getWorkspaceOptions, getWorkspaceSidebarModel } from "@/lib/workspaces";
+import { NAV_NODES } from "./registry";
 
 import type { NavGroupId } from "./registry";
 
@@ -23,27 +28,99 @@ type Who = {
 const pathOf = (href: string) => href.split("?")[0] ?? href;
 
 /**
- * Every address this person may open, as the sidebar they have today draws it.
+ * Every address this person may open, asked of the v3 registry.
  *
- * The existing model already asks every check there is (the feature for the
- * route, the role's route limits, retail grants, campus grants, Books'
- * visibility), so the new sidebar asks it rather than keeping a second copy
- * that could drift. Taken across every workspace the tenant has, because the
- * new sidebar does not split by product. This is the bridge until the checks
- * move out of `getWorkspaceSidebarModel` (BUILD.md, phase 10).
+ * Each address the registry names — a row or one of its `live` alternates —
+ * is gated on the checks that own it: the feature the route registry keys it
+ * to (`canAccessRouteWithToken`, with the alternative keys), the role's route
+ * limits (`isRouteAllowedForRole`), the retail permission matrix for
+ * `/retail/*` rows (`canRoleOpenRetailPath`), and the campus persona grants
+ * for `/schools/*` rows (`schoolAccess`, with the band each row falls back
+ * to).
+ *
+ * The always rows are the slots that say Always (TR-slots): Home, My work and
+ * Help for every signed-in person, Plans and apps for the billing
+ * administrator (`isBillingAdmin`), and the Management entry — the settings
+ * surface narrows itself per role.
+ *
+ * Taken across every workspace the tenant has, because the sidebar does not
+ * split by product: features are the tenant's, so the union is the same for
+ * each.
  */
 export function visibleAddresses(who: Who): Set<string> {
   const seen = new Set<string>();
-  for (const workspace of getWorkspaceOptions(who)) {
-    const model = getWorkspaceSidebarModel({ ...who, activeWorkspaceId: workspace.id });
-    for (const section of model.sections) {
-      for (const item of section.items) seen.add(item.href);
+  for (const node of NAV_NODES) {
+    for (const view of node.views ?? node.kids ?? []) {
+      for (const candidate of view.live ?? [view.href]) {
+        if (visible(candidate, who)) seen.add(candidate);
+      }
+    }
+    for (const candidate of node.live ?? [node.href]) {
+      if (visible(candidate, who)) seen.add(candidate);
     }
   }
   for (const href of extensionNavAddresses(registeredExtensions)) {
     if (extensionAddressOpens(who, href)) seen.add(href);
   }
   return seen;
+}
+
+/**
+ * The addresses that are always drawn, whatever the role or features
+ * (TR-slots): Home, My work, Help, the Management entry — and Plans and apps
+ * for the billing administrator.
+ */
+const ALWAYS_OPEN: ReadonlySet<string> = new Set(["/", "/work", "/help", "/management"]);
+
+/** The gate one registry address passes: the checks that own it. */
+function visible(href: string, who: Who): boolean {
+  const path = pathOf(href);
+  if (ALWAYS_OPEN.has(path)) return true;
+  if (path === "/plans") return isBillingAdmin(who.role);
+  if ((path === "/management" || path.startsWith("/management/")) && !managementAllows(who.role)) return false;
+
+  if (!canAccessRouteWithToken(path, who.enabledFeatures).allowed) return false;
+  if (!isRouteAllowedForRole(who.role, path)) return false;
+  if ((path === "/retail" || path.startsWith("/retail/")) && !canRoleOpenRetailPath(who.role, path, null)) return false;
+  if ((path === "/schools" || path.startsWith("/schools/")) && !campusAllows(path, who.role)) return false;
+  return true;
+}
+
+/**
+ * The campus persona grants, keyed by the address the grant is on: the school
+ * section's own rows, with the band grant each falls back to. A role the
+ * persona model does not describe is not refused by these grants — reading
+ * that silence as "no" would empty the rail rather than tailor it.
+ */
+const CAMPUS_GRANTS = (() => {
+  const section = navSections.find((section) => section.id === "schools");
+  if (!section) return new Map<string, { resource: string; action: string }>();
+  return new Map(
+    section.items.map((item) => {
+      const grant = item.grant ?? (item.group ? schoolBandGrant(item.group) : null);
+      return [
+        item.href.split("?")[0]!,
+        grant ? { resource: grant.resource, action: grant.action ?? "view" } : null,
+      ] as const;
+    }),
+  );
+})();
+
+function campusAllows(pathname: string, role: string | null | undefined): boolean {
+  const grant = CAMPUS_GRANTS.get(pathname);
+  if (!grant) return true;
+  const access = schoolAccess(role);
+  if (!access.persona) return true;
+  return access.can(grant.resource as never, grant.action as never);
+}
+
+/**
+ * The Management entry is not for the portal roles: the portal isolation
+ * middleware redirects them from main routes to their portal, so the tree
+ * never offers them a door that answers a redirect.
+ */
+function managementAllows(role: string | null | undefined): boolean {
+  return !isPortalUser(role as never);
 }
 
 /**
@@ -57,18 +134,12 @@ function extensionAddressOpens(who: Who, href: string): boolean {
   return canAccessRouteWithToken(path, who.enabledFeatures).allowed && isRouteAllowedForRole(who.role, path);
 }
 
-/** The price each locked page shows, by address: Books' pages the workspace's plan does not include. */
-export function lockedAddresses(who: Who): Map<string, string> {
-  const locks = new Map<string, string>();
-  for (const workspace of getWorkspaceOptions(who)) {
-    const model = getWorkspaceSidebarModel({ ...who, activeWorkspaceId: workspace.id });
-    for (const section of model.sections) {
-      for (const item of section.items) if (item.lock) locks.set(pathOf(item.href), item.lock);
-    }
-  }
-  return locks;
-}
-
+/**
+ * The locked rows retired (TR-slots rule 3: no row is ever greyed, locked or
+ * hinted — what is not owned is in the catalogue and nowhere else, at Plans
+ * and apps › Discover). What is left of the price mechanism is the map the
+ * owner's tree used to read: gone.
+ */
 const MANAGEMENT_LINKS = extensionManagementLinks(registeredExtensions);
 
 /**

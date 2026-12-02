@@ -11,7 +11,7 @@ import type { NavItem } from "@/lib/navigation";
 import { isRouteAllowedForRole } from "@/lib/auth-core/role-routes";
 import { GearSix } from "@/lib/icons";
 import { logoInitials } from "@/lib/nav/initials";
-import { canOpenFor, lockedAddresses, navLayoutFor, visibleAddresses } from "@/lib/nav/gate";
+import { canOpenFor, navLayoutFor, visibleAddresses } from "@/lib/nav/gate";
 import { isBillingAdmin } from "@/lib/platform/plans";
 import { composeNav, type ComposedGroup } from "@/lib/nav/compose";
 import { activeNav, type ActiveNav } from "@/lib/nav/match";
@@ -81,7 +81,6 @@ export type ShellNav = {
    * pages the plan leaves out are not in the sidebar, greyed or otherwise, and
    * the owner sees one row that adds them. Null for everyone else.
    */
-  addHref: string | null;
   /** Figures a Management page has already loaded, for its rows, by settings entry id (`SettingsFrame`'s `railCounts`). */
   managementCounts: Record<string, number>;
   setManagementCounts: (counts: Record<string, number> | null) => void;
@@ -268,12 +267,12 @@ export function ShellNavProvider({
     searchParams?.get("context") ?? null,
   );
   const { groups, active } = React.useMemo(() => {
-    // What the workspace's plan does not include is not in the sidebar at all
-    // (Model rule 05); the owner's one row adds it (`addHref`).
+    // The tree draws what the gates open; what the workspace has not bought
+    // is in the catalogue, nowhere in the tree (TR-slots rule 3 — the locked
+    // rows retired with the gate's move into the registry).
     const may = canOpenFor(modelArgs);
-    const locks = lockedAddresses(modelArgs);
     const leftOut = new Set(extensionHidden ?? []);
-    const allowed = (href: string) => may(href) && !locks.has(href.split("?")[0] ?? href) && !leftOut.has(href);
+    const allowed = (href: string) => may(href) && !leftOut.has(href);
     const unmet = hiddenRetailNavHrefs(conditions, badges);
     const layout = navLayoutFor(open, workspaceProfile);
     const here = activeNav(composeNav({ canOpen: allowed, context: activeContext, ...layout }), pathname, searchParams);
@@ -295,10 +294,6 @@ export function ShellNavProvider({
       return same ? current : next;
     });
   }, []);
-  const addHref = React.useMemo(
-    () => (role === "SUPERADMIN" && lockedAddresses(modelArgs).size > 0 ? "/plans" : null),
-    [modelArgs, role],
-  );
   // Plans and apps is the billing administrator's destination (TR-destinations):
   // gated by the billing_admin authority alone, never by an app's feature gates.
   const showPlans = React.useMemo(() => isBillingAdmin(role), [role]);
@@ -342,7 +337,6 @@ export function ShellNavProvider({
       managementGroups,
       inManagement,
       managementActive,
-      addHref,
       managementCounts,
       setManagementCounts,
       groups,
@@ -364,7 +358,7 @@ export function ShellNavProvider({
       setActiveContext,
       showPlans,
     }),
-    [active, activeHref, activeContext, addHref, badges, extensionNav, managementCounts, setManagementCounts, brand, companyName, front, groups, inManagement, managementActive, managementGroups, pageItem, pending, refused, refusalNoun, role, showPlans],
+    [active, activeHref, activeContext, badges, extensionNav, managementCounts, setManagementCounts, brand, companyName, front, groups, inManagement, managementActive, managementGroups, pageItem, pending, refused, refusalNoun, role, showPlans],
   );
 
   return <ShellNavContext.Provider value={value}>{children}</ShellNavContext.Provider>;
