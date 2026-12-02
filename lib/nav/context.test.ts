@@ -13,7 +13,10 @@ const allOpen = () => true;
 describe("Phase 3 — Primary industry and contexts", () => {
   describe("Rule 2: Group heading suppression", () => {
     it("suppresses heading for a group with only 1 item (label is empty string)", () => {
-      // Allow only one item from huchu (Shift report)
+      // Allow only one huchu row (Shift report). Customers stays out of the
+      // mine's group: the gold context draws no other industry, and the
+      // Customers row rides the industry group only where that industry is
+      // the one drawn — with /records/customers closed it is nowhere.
       const groups = composeNav({
         canOpen: (href) => href === "/shift-report",
         products: ["huchu"],

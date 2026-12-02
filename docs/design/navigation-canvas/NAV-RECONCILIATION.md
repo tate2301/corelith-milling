@@ -1,0 +1,89 @@
+# The Navigation page — all 71 boards, reconciled
+
+Read 2 December 2026 against `nav-canvas-delivery` (PR #274, phases 1–10).
+Every board's tree was extracted from the board file itself
+(`navigation-boards-extracted.json` in this folder — the machine-readable
+audit). 54 boards draw a sidebar; the other 17 are spec, ledger and table
+boards with no tree of their own. Both dark twins of every tree read the same
+content — verified, nothing dark-only.
+
+## The boards, and what each asks the code
+
+### Spec boards (no tree) — read, reconciled into the plan
+
+| Board | Says | Code status |
+| --- | --- | --- |
+| `Model` | the composition rules the registry, compose and gate implement | ✅ implemented (`lib/nav/compose.ts`, `gate.ts`) |
+| `Registry` | every row: address, "lives today" address, feature key, right | ✅ registry; ⚠ a few rows' feature keys differ from the template keys — phase 12 |
+| `Matrix` | who sees what at Gumbo Stores, role by role | 🔶 partially — phase 12 audits each row |
+| `Inspiration` | notes only | n/a |
+| `Problems` | context switches found and fixed | ✅ the context behaviour `compose.ts` implements |
+| `LG-registry` / `LG-rest` / `LG-management` | the ledgers (they are on the Ledger page, mirrored here) | ✅ aliases + registry + management tree |
+
+### Tree boards (per context and role) — the recipes, reconciled
+
+| Board | Person | Tree the board draws | Code status |
+| --- | --- | --- | --- |
+| `SB-owner` | Retail owner | Home, My work 5 · **Retail 2** (Sales, Shifts and cash-ups, Lay-bys, **Customers**, Products, Fiscal exceptions) · Stock and buying · Finance · People · Reports · Pinned ×3 · Settings | 🔴 composed: no top group, no Finance, no People; Customers sits in its own group; Products drawn under Stock. **Phase 11/12** |
+| `SB-owner-kept` | same, arranged | Retail folded, More 2, pins | 🔴 same roots; arrangement itself ✅ (phase 9) |
+| `SB-arrange` | arrange state | same tree, drag/hide | ✅ phase 9 |
+| `SB-manager` | Shop manager | Home, My work 4 · Retail (Sales…Fiscal exceptions) · Stock and buying · People · Reports · Pinned (Refunds to check) · Settings | 🔴 same roots as SB-owner; also no pinned Pages row |
+| `SB-cashier` | Cashier | Home, My work 1 · Retail (Sales, Shifts and cash-ups, Customers) · Settings | 🔴 composed draws Lay-bys too, no top group |
+| `SB-accountant` | Outside accountant | Home, My work 3 · **Finance expanded** (Overview, Sales invoices, Spending, Bank and cash, Tax, Reports) · Reports · Settings — **no People, no Stock** | 🔴 composed: no books group at all, People and Stock drawn |
+| `SB-starter` | Starter, Tender only | Home, My work 2 · Retail (6 rows) · Stock and buying · Finance · Reports · Settings | 🔴 same roots |
+| `SB-mine` | Mine + shop owner | ctx "The mine" · Home, My work 4 · **Mine 2** (Production, Gold chain, Settlements, Exceptions) · Stock and buying · Finance · People · Reports · Pinned · Settings | 🔴 close! composed draws the gold group and shared rows; the ctx selector and the industry-context row under the switcher are the phase 3/4 work — verify rendering |
+| `SB-bursar` | School bursar | Home, My work 2 · School (Students, Fees, Boarding, Families) · Finance · Reports · Pinned · Settings | 🔴 composed draws Students, School day, Fees, Families, Boarding — order and set differ; no top group |
+| `SB-crm-sales` | CRM sales lead | Home, My work 6 · **Sales 4** (Overview, Pipeline, Leads, Customers, Activities, Performance) · Reports · Pinned ×2 · Settings | 🔴 close — composed has the rows; no top group; the head count semantics are unresolved (see below) |
+| `SB-crm-fitter` | Fitting firm (trade's words) | Home, My work 3 · **Work** (Jobs, Documents) · Stock and buying · Settings | ✅ this is extension behaviour (`nav.labels` + narrow rights) — the fixture extension pins it |
+| `Main` / `RecordPanelShut` / `Peek` / `Jump` | Retail pages with the record panel and cross-tree highlight | same tree as SB-owner; Jump shows Finance expanded with its six views | 🔴 same roots; ✅ the record panel and highlight behaviour exist |
+| `CRM-Deal` / `CRM-Pipeline` | CRM pages with panel | same tree as SB-crm-sales | 🔴 same roots |
+| `Rail` / `Phone` | collapsed + phone | same trees, rail/phone rendering | ✅ phase 9 (tree content = SB-owner's roots) |
+| `Management` / `Mgmt-Users` / `Mgmt-Phone` | the Management tree | ten groups; 61 rows; role-narrowed | 🔴 tree data ✅ (phase 5) but the rendered Management pages still draw the old settings rail — **completion-plan phase 14** |
+| `MG-owner` / `MG-manager` / `MG-mine` / `MG-school` / `MG-crm` / `MG-starter` / `MG-accountant` | the Management tree per role | role-narrowed 61-row trees | 🔴 data ✅ (phase 5); surface ❌ (phase 14); two findings: `MG-crm`'s Finance group draws **only Money and tax** (the money rows are feature-gated in the boards, role-only in `canViewPreferenceItem` — gap), `MG-starter` has no Accountant export etc. |
+| `TR-mgmt` | the full Management tree incl. Sales group | the complete 61-row reference | ✅ the tree data matches `TR-mgmt` exactly |
+
+### The model the 71 boards specify together
+
+1. **Nine slots** (TR-slots): switcher · industry context (2+ industries) ·
+   Home, My work (count) · the primary industry in its own words · Sales when
+   owned · the shared groups **Stock and buying, Finance, People, Reports**,
+   each once · Pinned · Plans and apps · foot (sync, Management, Help,
+   collapse). The SB boards draw Management as the tree's last row labelled
+   **Settings** — TR-slots puts it in the foot. Reconciled reading: the row is
+   the Management entry; the foot keeps sync/help/collapse. **Open with the
+   author** (TR-slots vs SB-*).
+2. **Customers live in Sales, or in the industry where Sales is not owned**
+   (slot 6). ✅ fixed in `compose.ts` this round (`moveCustomersToIndustry`) —
+   SB-owner's Retail group draws Customers; a CRM tree keeps it in Sales.
+3. **Products and Stock are Retail's rows; everywhere else one Inventory and
+   one Buying row** (§14). The registry keys Products and Stock to the shared
+   group — for a Retail tree they must ride the Retail group. **Gap** (same
+   ride-in shape as Customers) — phase 12.
+4. **Extra modules ride in every context, once, like Finance — never
+   selector options** (CX-rules): the two-industry boards draw "Workshop" as a
+   collapsed row next to the shared groups. Compose filters non-context
+   verticals out entirely. **Gap** — phase 12.
+5. **The industry group head carries a count** (SB-owner Retail 2, SB-crm-sales
+   Sales 4, SB-mine Mine 2 — narrow roles: none). The semantics are not stated
+   on the boards. **Open question for the author.**
+6. **The industry context row under the switcher** ("The mine", `button.ctx`)
+   names the current industry when the selector shows. ✅ phase 3/4 — verify
+   the render.
+7. **Role narrowing** draws the shared groups only to people whose features
+   open them (SB-accountant: Finance + Reports, no People, no Stock), and the
+   industry's rows only to the roles the module grants (SB-cashier: three
+   rows). The composed tree narrows correctly **once the gate is registry-truth**
+   — today it is old-model truth. **Phase 11.**
+8. **The five destinations with no page** — `/management`, `/records/customers`,
+   `/retail/fiscal`, `/gold/settlement`, `/books/reports` — their rows resolve
+   through `live:` into old handlers. **Phases 13–14.**
+
+## Where this leaves the delivery
+
+The ten shipped phases built the system; the boards audit shows the rendered
+tree still measures against the old model, and five destinations are
+addresses without pages. `navigation-completion-plan.md` (phases 11–19) is
+the plan to close exactly this. The boards test
+(`lib/nav/tests/boards.test.ts`) is the executable reconciliation — it is
+committed **skipped** with the audit it ran: turning it on is phase 12's done
+when, after the gate migration (11).

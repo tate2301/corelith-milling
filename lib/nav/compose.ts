@@ -138,5 +138,32 @@ export function composeNav({
       groups.push({ id, label, items });
     }
   }
+  moveCustomersToIndustry(groups, canOpen);
   return groups;
+}
+
+/**
+ * Customers live in Sales, or in the industry where Sales is not owned
+ * (TR-slots slot 6). The registry keys the Customers row to the Sales group,
+ * because that is where it lives for a CRM workspace; when the workspace does
+ * not run Sales, the row rides inside the current industry's own group —
+ * a shop's tree draws Customers in Retail — and in the company overview, which
+ * draws no industry group, it does not render at all.
+ */
+function moveCustomersToIndustry(groups: ComposedGroup[], canOpen: (href: string) => boolean): void {
+  if (groups.some((group) => group.id === "crm")) return;
+  const industry = groups.find((group) => VERTICAL_NAV_GROUPS.includes(group.id) && !group.id.startsWith("ext."));
+  if (!industry) return;
+  const customers = NAV_NODES.find((node) => node.group === "crm" && node.id === "customers");
+  if (!customers) return;
+  const resolved = resolve(customers, canOpen);
+  if (!resolved) return;
+  industry.items.push({
+    ...customers,
+    href: resolved,
+    views: [],
+    kids: [],
+  });
+  // The boards draw it after the industry's own rows.
+  industry.items.sort((a, b) => (a.id === "customers" ? 1 : b.id === "customers" ? -1 : 0));
 }
