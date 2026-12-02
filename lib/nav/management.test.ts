@@ -19,9 +19,9 @@ describe("composeManagement", () => {
     expect(out.at(-1)!.id).toBe("account");
   });
 
-  it("reduces management rows to exactly 61 rows across 10 groups", () => {
+  it("reduces management rows to exactly 62 rows across 10 groups", () => {
     const allItems = MANAGEMENT_GROUPS.flatMap((group) => group.items);
-    expect(allItems.length).toBe(61);
+    expect(allItems.length).toBe(62);
 
     const groupIds = MANAGEMENT_GROUPS.map((g) => g.id);
     expect(groupIds).toEqual([

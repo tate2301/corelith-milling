@@ -168,3 +168,16 @@ keeps only the clean line — who last changed the page, or who may.
   source's, so they arrive with the sections' own data work.
 - The two `components/settings-frame/model.test.ts` failures stay
   pre-existing (the old surface's model tests, on the base commit too).
+
+## Phase 16 — Roles and rights, and the phone, as delivered
+
+- **`/management/roles`** — the tree row the Mgmt-Map board names (People
+  and access: Users, Roles and rights, Job grades), drawing what each right
+  does per role: the shop's roles read the roles board's own rows, each
+  right naming its key and the tree rows it lights, from the same grants the
+  gate asks; the workspace's other roles compose the tree and name the
+  registry's feature key for each drawn row. The published Management
+  numbers move to 62 rows across the ten groups (the row the board adds).
+- **The phone** (Mgmt-Phone, SE-phone): the phone bar draws the same tree
+  the sidebar does (phase 9's), and the save tools' states are the boards'
+  own (phase 15) — verified by the sidebar and settings suites.

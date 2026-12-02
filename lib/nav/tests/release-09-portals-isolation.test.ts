@@ -56,7 +56,7 @@ export const NAV_RELEASE_TESTS = 9;
 describe("the final DoD", () => {
   it("holds the registry and the Management file to their published numbers", async () => {
     const { MANAGEMENT_GROUPS } = await import("@/lib/nav/management");
-    expect(MANAGEMENT_GROUPS.flatMap((group) => group.items).length).toBe(61);
+    expect(MANAGEMENT_GROUPS.flatMap((group) => group.items).length).toBe(62);
     expect(MANAGEMENT_GROUPS.length).toBe(10);
   });
 

@@ -60,6 +60,7 @@ export const MANAGEMENT_GROUPS: readonly ManagementGroup[] = [
   ] },
   { id: "access", label: "Access", items: [
     { id: "users", label: "Users", icon: "people", href: "/preferences/organization/users", gate: settings("users"), match: ["/management/users"] },
+    { id: "roles", label: "Roles and rights", icon: "key", href: "/management/roles", gate: settings("users") },
     { id: "grades", label: "Job grades", icon: "job-grade", href: "/management/master-data/hr/job-grades", gate: settings("job-grades") },
   ] },
   { id: "finance", label: "Finance", items: [
