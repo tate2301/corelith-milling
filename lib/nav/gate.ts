@@ -70,10 +70,14 @@ export function visibleAddresses(who: Who): Set<string> {
   const seen = new Set<string>();
   for (const node of NAV_NODES) {
     for (const view of node.views ?? node.kids ?? []) {
+      // A view that opens a Management row rides Management's own model —
+      // the management-links channel in `canOpenFor` — never the registry's.
+      if (view.management) continue;
       for (const candidate of view.live ?? [view.href]) {
         if (visible(candidate, who)) seen.add(candidate);
       }
     }
+    if (node.management) continue;
     for (const candidate of node.live ?? [node.href]) {
       if (visible(candidate, who)) seen.add(candidate);
     }
