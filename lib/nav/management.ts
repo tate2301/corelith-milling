@@ -16,6 +16,7 @@
 export type ManagementGroupId =
   | "workspace"
   | "access"
+  | "plans"
   | "finance"
   | "shop"
   | "sales"

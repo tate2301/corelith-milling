@@ -125,3 +125,24 @@ Where a destination's views are also the module's own tab strip (Gold's
 `GoldShell`), the strip's words are the module's (Sales, Pricing,
 Settlements) and the boards' are the registry's — reconciling those words is
 the phase-18 audit's.
+## Phase 14 — the Settings home, as delivered
+
+`/management` renders the SE-home surface — **Needs you** from the sources
+that hold it (invites not accepted from the members' own Invited state;
+Finance setup from Books' set-up steps, drawn only for a workspace that runs
+Books; plan renewal from the subscription's period end — the fiscal device
+certificate returns with the fiscal-device work, which holds no expiry
+today), **Sections** (the workspace's own groups — the tree's groups,
+role-narrowed by the same gates the tree asks, plus Plans and apps for the
+billing administrator, in the boards' own order), and **Recent changes**
+(the activity log, for the workspace's administrators).
+
+Notes for the author:
+- The section rail's order is the boards' (Access before Workspace); the
+  tree's own order holds for the tree.
+- The board's "Find a setting / Ctrl K" affordance is the app bar's — it
+  rides with the phase-18 audit.
+- The old `SettingsFrame` rail retires route by route (phase 15), not in
+  one cut (§3 Sequencing).
+- The two `components/settings-frame/model.test.ts` failures are
+  pre-existing on the base commit — the old surface's own model tests.
