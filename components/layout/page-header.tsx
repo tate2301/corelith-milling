@@ -72,7 +72,7 @@ function primaryShortcut(primary: PagePrimary | null): string | undefined {
  * primary as a plus. On a record the tools give way to ⋯.
  */
 export function PageHeader() {
-  const { actions, identity, primary, phoneMenu } = usePageChrome();
+  const { actions, identity, primary, selection, phoneMenu } = usePageChrome();
   const nav = useShellNav();
   const shell = useShell();
   const pathname = usePathname();
@@ -103,8 +103,9 @@ export function PageHeader() {
   const showMembers = pathname === "/crm" || pathname.startsWith("/crm/");
 
   return (
-    // 56px with its bottom line, plus the notch on a phone.
-    <header className="box-border h-[calc(56px+env(safe-area-inset-top))] flex-none bg-[var(--surface)] pt-[env(safe-area-inset-top)] shadow-[inset_0_-1px_0_var(--line)]">
+    <>
+      {/* 56px with its bottom line, plus the notch on a phone. */}
+      <header className="box-border h-[calc(56px+env(safe-area-inset-top))] flex-none bg-[var(--surface)] pt-[env(safe-area-inset-top)] shadow-[inset_0_-1px_0_var(--line)]">
       {/* ≥720px */}
       <div className={bar.bar}>
         <div className={bar.left}>
@@ -288,6 +289,19 @@ export function PageHeader() {
         ) : null}
       </div>
     </header>
+
+    {/* The selection's dock (AB-Record): "The bar does not change. Actions
+        for the selection dock beneath it." — the count, the actions, ✕. */}
+    {selection ? (
+      <div className={bar.selection} role="region" aria-label="Actions for the selected rows">
+        <b className="font-mono">{selection.count} selected</b>
+        {selection.children}
+        <button type="button" aria-label="Clear the selection" onClick={selection.onClear} className={bar.selClear}>
+          <ChromeIcon name="close" className={bar.ic14} />
+        </button>
+      </div>
+    ) : null}
+    </>
   );
 }
 

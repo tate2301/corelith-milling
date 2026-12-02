@@ -45,6 +45,20 @@ export type PageIdentity = {
 export type PagePicker = { label: string; options: Array<{ key: string; label: string; href: string }> };
 
 /**
+ * The selection's dock (AB-Record): "The bar does not change. Actions for the
+ * selection dock beneath it." A list that has rows picked registers them here,
+ * and the strip draws under the app bar — the count, the actions, and ✕.
+ */
+export type PageSelection = {
+  /** How many rows are picked. */
+  count: number;
+  /** Clears the selection — the strip's ✕. */
+  onClear: () => void;
+  /** The selection's actions, beside the count (Approve, Print, Export). */
+  children: React.ReactNode;
+};
+
+/**
  * The page's one primary action, at the right of the header. A create action
  * carries the plus; a record verb does not. It goes to `href`, opens the sheet
  * `?sheet=<kind>` over this page, or runs `onClick`. On a phone a create
@@ -92,6 +106,8 @@ type PageChromeContextValue = {
   setIdentity: (identity: PageIdentity | null) => void;
   primary: PagePrimary | null;
   setPrimary: (primary: PagePrimary | null) => void;
+  selection: PageSelection | null;
+  setSelection: (selection: PageSelection | null) => void;
 };
 
 const PageChromeContext = React.createContext<PageChromeContextValue | null>(null);
@@ -101,10 +117,11 @@ function PageChromeProvider({ children }: { children: React.ReactNode }) {
   const [phoneMenu, setPhoneMenu] = React.useState<PageMenuItem[] | null>(null);
   const [identity, setIdentity] = React.useState<PageIdentity | null>(null);
   const [primary, setPrimary] = React.useState<PagePrimary | null>(null);
+  const [selection, setSelection] = React.useState<PageSelection | null>(null);
 
   const value = React.useMemo(
-    () => ({ actions, setActions, phoneMenu, setPhoneMenu, identity, setIdentity, primary, setPrimary }),
-    [actions, phoneMenu, identity, primary],
+    () => ({ actions, setActions, phoneMenu, setPhoneMenu, identity, setIdentity, primary, setPrimary, selection, setSelection }),
+    [actions, phoneMenu, identity, primary, selection],
   );
 
   return <PageChromeContext.Provider value={value}>{children}</PageChromeContext.Provider>;
@@ -116,6 +133,15 @@ function usePageChrome() {
     throw new Error("usePageChrome must be used within PageChromeProvider");
   }
   return context;
+}
+
+/**
+ * The chrome of the page this sits in, when there is one — null inside a
+ * dialog or anywhere else the shell's bar does not reach, so a component can
+ * fall back to its own placement instead of throwing.
+ */
+function useOptionalPageChrome() {
+  return React.useContext(PageChromeContext);
 }
 
 /**
@@ -223,4 +249,4 @@ function PageActions({ children }: { children: React.ReactNode }) {
   return null;
 }
 
-export { PageChromeProvider, PageChrome, PageActions, usePageChrome };
+export { PageChromeProvider, PageChrome, PageActions, usePageChrome, useOptionalPageChrome };
