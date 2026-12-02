@@ -216,3 +216,13 @@ generic refusal card keeps every other denial. The kept-counts ("Your 34
 deals, 112 leads and 9 jobs") read the module's records at read time —
 they land with the explainer's next cut, with the counts per module.
 Release tests 6 and 7 then assert the pages, not only the model.
+
+## Phase 17 — what ST-buy still waits on
+
+The banner's words and actions are the boards' own: **"Sales and CRM is on ·
+Choose who can use it · Import leads"** — the first the Users page (roles),
+the second the CRM's import. It draws when a purchase completes; the
+Plans surface's own checkout signals it (a dismissed-once flag keyed to the
+purchase, beside the onboarding provider's machinery). The checkout itself —
+the model's purchase step rendered as a page — is the piece the states
+phase and the Plans surface share, and it is the next cut's first move.
