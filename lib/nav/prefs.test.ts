@@ -57,7 +57,10 @@ describe("parsePrefs", () => {
   it("survives bad storage", () => {
     expect(parsePrefs(null)).toEqual(NO_PREFS);
     expect(parsePrefs("{nope")).toEqual(NO_PREFS);
-    expect(parsePrefs('{"pinned":[1,"a"],"hidden":"x"}')).toEqual({ ...NO_PREFS, pinned: ["a"] });
+    // "a" is not a registry id, so the migration drops it (pins.ts); only
+    // ids the v3 registry draws survive a read.
+    expect(parsePrefs('{"pinned":[1,"a"],"hidden":"x"}')).toEqual(NO_PREFS);
+    expect(parsePrefs('{"pinned":["stock","a"],"hidden":"x"}')).toEqual({ ...NO_PREFS, pinned: ["stock"] });
   });
 });
 
@@ -71,8 +74,9 @@ describe("the person's order", () => {
   });
 
   it("reads a stored order and pinned pages, dropping what is not the shape", () => {
+    // "x" is not a registry id, so the migration drops it with the junk.
     const parsed = parsePrefs(JSON.stringify({ order: { stock: ["x", 2], bad: "y" }, pages: [{ href: "/a", label: "A" }, { href: "nope", label: "B" }] }));
-    expect(parsed.order).toEqual({ stock: ["x"] });
+    expect(parsed.order).toEqual({});
     expect(parsed.pages).toEqual([{ href: "/a", label: "A", icon: null }]);
   });
 });

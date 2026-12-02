@@ -157,12 +157,12 @@
 
       <div class="kb-stats">
         <span class="kb-stat-pill" id="stat-total">Total: <b>60</b> chunks</span>
-        <span class="kb-stat-pill" id="stat-ready">Ready: <b>15</b></span>
+        <span class="kb-stat-pill" id="stat-ready">Ready: <b>11</b></span>
         <span class="kb-stat-pill" id="stat-in-progress">In Progress: <b>0</b></span>
         <span class="kb-stat-pill" id="stat-review">In Review: <b>0</b></span>
-        <span class="kb-stat-pill" id="stat-done">Done: <b>45</b></span>
-        <div class="kb-progress-bar" title="75% Completed">
-          <div class="kb-progress-fill" id="stat-progress-bar" style="width: 75%"></div>
+        <span class="kb-stat-pill" id="stat-done">Done: <b>49</b></span>
+        <div class="kb-progress-bar" title="82% Completed">
+          <div class="kb-progress-fill" id="stat-progress-bar" style="width: 82%"></div>
         </div>
       </div>
     </header>
@@ -4158,12 +4158,20 @@ renderVals() { return {}; }
     ],
     "type": "UI",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "Rail boards in States reviewed.",
     "dod": "Rail mode renders flyout on hover/click; matches desktop hierarchy exactly.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p9-01a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-02 06:45",
+        "text": "Already standing: components/layout/sidebar/rail.tsx renders the collapsed rail (a mark per row, hairlines between groups) and opens the group's canonical tree in a flyout on hover and focus \u2014 the same composed groups the sidebar draws, pins excepted (the rail keeps every page in its group)."
+      }
+    ]
   },
   {
     "id": "P9-02",
@@ -4176,12 +4184,20 @@ renderVals() { return {}; }
     ],
     "type": "UI",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "Phone boards in States inspected.",
     "dod": "Mobile drawer opens with smooth touch gestures; quick access pins visible.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p9-02a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-02 06:45",
+        "text": "Already standing: PhoneBar (components/layout/sidebar/phone-bar.tsx) \u2014 four destinations and More; More opens the drawer with the same tree, and the extension's chosen rows or the person's pins fill the bar. The drawer is MobileNav; pins visible in the tree it opens."
+      }
+    ]
   },
   {
     "id": "P9-03",
@@ -4195,12 +4211,20 @@ renderVals() { return {}; }
     ],
     "type": "Logic",
     "priority": "P1",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "TR-slots rule 8 (arrangement rules) reviewed.",
     "dod": "Arrangement state saved in preferences; invalid mutations rejected.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p9-03a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-02 06:45",
+        "text": "Already standing: lib/nav/prefs.ts \u2014 folded, hidden (More), opened, per-group order and pinned, parsed from storage and written back per workspace (components/layout/sidebar/use-nav-prefs.ts). Invalid shapes are dropped on read; the mutation helpers keep the rules (a row is never both pinned and hidden)."
+      }
+    ]
   },
   {
     "id": "P9-04",
@@ -4214,12 +4238,20 @@ renderVals() { return {}; }
     ],
     "type": "Test",
     "priority": "P0",
-    "status": "ready",
+    "status": "done",
     "assignee": "Specialist",
     "reviewer": "gold-reviewer",
     "dor": "Existing pin schema inspected.",
     "dod": "Pins mapped through alias resolver; legacy pins continue to function flawlessly.",
-    "comments": []
+    "comments": [
+      {
+        "id": "c-p9-04a",
+        "author": "Specialist",
+        "role": "specialist",
+        "date": "2026-12-02 06:45",
+        "text": "lib/nav/pins.ts: migratePrefs maps a saved arrangement onto the v3 rows \u2014 old ids onto their successors (onhand -> stock, money -> finance, the retail insights -> one Insights view), a pinned page's old address through the alias resolver \u2014 and drops what neither registry knows. parsePrefs applies it on read; storage is never rewritten. pins.test.ts pins 12 cases."
+      }
+    ]
   },
   {
     "id": "P10-01",
