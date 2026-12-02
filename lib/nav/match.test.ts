@@ -80,7 +80,7 @@ describe("NAV_ALIASES and resolveNavAlias", () => {
     expect(resolveNavAlias("/gold/allocations")).toBe("/gold/allocations");
     expect(resolveNavAlias("/gold/settlement/approvals")).toBe("/gold/settlement");
     expect(resolveNavAlias("/gold/settlement/payouts")).toBe("/gold/settlement");
-    expect(resolveNavAlias("/gold/reconciliation")).toBe("/gold/exceptions");
+    expect(resolveNavAlias("/gold/reconciliation")).toBe("/gold/reconciliation");
     expect(resolveNavAlias("/gold/audit")).toBe("/gold/exceptions");
     expect(resolveNavAlias("/retail/shifts/end-of-day/days")).toBe("/retail/shifts");
     expect(resolveNavAlias("/retail/buying/orders/vane")).toBe("/buying");

@@ -113,6 +113,15 @@ describe("Release Test 7: downgrade retention and gated writes", () => {
 });
 
 describe("Release Test 8: aliases and phone shortcuts resolve", () => {
+  it("serves every destination its own page: no row falls through to a live alternate", () => {
+    // TR-destinations: "Addresses in the last column are the canonical ones;
+    // every old address stays as an alias." A row's own address serves a page
+    // — the sidebar resolves a view's alternates, never a row's home.
+    for (const node of NAV_NODES) {
+      expect(routeExists(node.href), `${node.id} (${node.href}) has no page of its own`).toBe(true);
+    }
+  });
+
   it("resolves every alias to a valid target: a sidebar row, a Management row, or a page", () => {
     expect(Object.keys(NAV_ALIASES).length).toBeGreaterThanOrEqual(45);
     for (const [alias, canonical] of Object.entries(NAV_ALIASES)) {

@@ -87,3 +87,41 @@ the plan to close exactly this. The boards test
 (`lib/nav/tests/boards.test.ts`) is the executable reconciliation — it is
 committed **skipped** with the audit it ran: turning it on is phase 12's done
 when, after the gate migration (11).
+
+## Phase 13 — the five destinations, as delivered
+
+The five addresses serve their own pages (release test 8 now checks every
+registry row's own address against the app's routes — no row falls through a
+`live:` alternate):
+
+- **`/gold/settlement`** serves the pipeline (the Settlements view); the old
+  `/gold/settlement/receipts` and `/gold/receipt` stay as its aliases. The
+  views are the boards' four — Settlements, Payouts, Reconciliation, Prices —
+  and the registry carries them. **The Approvals view is retired**: it was
+  never a board view; the alias map routes `/gold/settlement/approvals` to the
+  destination and the approvals flow stays inside the pipeline.
+- **`/gold/reconciliation`** is the destination's Reconciliation view — a
+  thin surface pointing at where the matching lives today (the pipeline and
+  the corrections in Exceptions). The old redirect stub is gone, and the
+  alias entry that sent the address to Exceptions is retired with it.
+  **Open for the author:** the view's own surface, when drawn, replaces the
+  pointer.
+- **`/records/customers`** draws the retail context's list; the CRM context
+  lands on `/crm/companies`, as the resolver did. Contacts
+  (`/records/contacts`) and Statements (`/records/statements`) are the other
+  views; each serves its view by serving where its content is
+  (`/crm/people`, `/books/customers`).
+- **`/retail/fiscal`** draws the board's two views as states (`?state=`);
+  their panels are thin — the records live with the tills' end of day, which
+  no standalone source holds yet. **Open for the author:** the fiscal
+  exceptions' own list, when the fiscal-device work lands it.
+- **`/books/reports`** draws its six views as tabs; each is its own page, so
+  the root is the destination's map.
+- **`/management`** serves the gear's address with the role-narrowed section
+  spine (`composeManagement` on the settings rail's own gates) — the surface
+  the SE boards draw is phase 14's.
+
+Where a destination's views are also the module's own tab strip (Gold's
+`GoldShell`), the strip's words are the module's (Sales, Pricing,
+Settlements) and the boards' are the registry's — reconciling those words is
+the phase-18 audit's.

@@ -195,7 +195,7 @@ const CORE_NAV_NODES: readonly NavNode[] = [
     views: [
       { id: "cust-list", label: "Customers", icon: "customer", href: "/records/customers", live: ["/retail/customers", "/crm/companies"] },
       { id: "cust-contacts", label: "Contacts", icon: "guardian", href: "/records/contacts", live: ["/crm/people"] },
-      { id: "cust-statements", label: "Statements", icon: "statement", href: "/records/customers?view=statements", live: ["/books/customers"] },
+      { id: "cust-statements", label: "Statements", icon: "statement", href: "/records/statements", live: ["/books/customers"] },
     ],
   }),
   createNode({
@@ -395,9 +395,13 @@ const CORE_NAV_NODES: readonly NavNode[] = [
     group: "huchu",
     live: ["/gold/settlement/receipts"],
     views: [
-      { id: "gold-settle", label: "Settlements", icon: "receipt", href: "/gold/settlement/receipts" },
+      // The boards' four views (TR-destinations): the pipeline, the payouts,
+      // the reconciliation, and today's price. The pipeline is the
+      // destination's own view; the old addresses stay as aliases.
+      { id: "gold-settle", label: "Settlements", icon: "receipt", href: "/gold/settlement", live: ["/gold/settlement/receipts"] },
       { id: "gold-payouts", label: "Payouts", icon: "money", href: "/gold/settlement/payouts" },
-      { id: "gold-approvals", label: "Approvals", icon: "checklist", href: "/gold/settlement/approvals" },
+      { id: "gold-reconciliation", label: "Reconciliation", icon: "transfer", href: "/gold/reconciliation" },
+      { id: "gold-prices", label: "Prices", icon: "price-list", href: "/gold/prices" },
     ],
   }),
   createNode({

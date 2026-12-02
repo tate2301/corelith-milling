@@ -108,7 +108,8 @@ export const NAV_ALIASES: Record<string, string> = {
   // the stale entry that pointed it at `/gold/transit` (not a page) is gone.
   "/gold/settlement/approvals": "/gold/settlement",
   "/gold/settlement/payouts": "/gold/settlement",
-  "/gold/reconciliation": "/gold/exceptions",
+  // `/gold/reconciliation` is the destination's own Reconciliation view now;
+  // it serves its page, so it needs no alias.
   "/gold/audit": "/gold/exceptions",
   "/retail/shifts/end-of-day/days": "/retail/shifts",
   "/retail/buying/orders/vane": "/buying",

@@ -112,7 +112,7 @@ describe("registry", () => {
   });
 
   it("keeps a child under its parent's address unless consolidating across legacy routes", () => {
-    const consolidated = new Set(["work", "customers", "activities", "buying", "sales", "inventory", "attendance", "production", "settlements", "payruns", "disbursements", "statutory", "fiscal-exceptions", "reports"]);
+    const consolidated = new Set(["work", "customers", "activities", "buying", "sales", "inventory", "attendance", "production", "settlement", "payruns", "disbursements", "statutory", "fiscal-exceptions", "reports"]);
     for (const node of NAV_NODES) {
       if (node.group === "books" || consolidated.has(node.id)) continue;
       for (const kid of node.kids ?? []) {
@@ -187,7 +187,7 @@ describe("composeNav", () => {
   it("keeps every child's address under its parent's, whatever the person may open", () => {
     const rights = [everything, (h: string) => h.startsWith("/crm"), (h: string) => /^\/(retail|books)/.test(h), (h: string) => h === "/retail/sales?state=held"];
     // Once every page has moved, there is no `live` and the rule holds for what is drawn.
-    const consolidated = new Set(["work", "customers", "activities", "buying", "sales", "inventory", "attendance", "production", "settlements", "payruns", "disbursements", "statutory", "fiscal-exceptions", "reports"]);
+    const consolidated = new Set(["work", "customers", "activities", "buying", "sales", "inventory", "attendance", "production", "settlement", "payruns", "disbursements", "statutory", "fiscal-exceptions", "reports"]);
     const homed = NAV_NODES.map((n) => ({ ...n, live: undefined, kids: n.kids?.map((k) => ({ ...k, live: undefined })) }));
     const home = new Map(NAV_NODES.map((n) => [n.id, n.href.split("?")[0]!]));
     for (const canOpen of rights) {
