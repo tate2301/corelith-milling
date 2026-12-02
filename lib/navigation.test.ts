@@ -113,8 +113,10 @@ describe("the sidebar for each template and role", () => {
       for (const item of group.items) {
         const kidIds = item.kids.map((kid) => kid.id);
         expect(new Set(kidIds).size, `${item.label} lists a child twice`).toBe(kidIds.length);
-        // One visible child is not a list: the page opens it instead.
-        expect(item.kids.length === 1, `${item.label} has one child`).toBe(false);
+        // The parent opens its own page; a child of the same address is that
+        // page twice (the dedupe drops it). A single child that is another
+        // page — Disbursements with Outstanding — is a real list.
+        expect(item.kids.some((kid) => kid.href === item.href), `${item.label} opens a child of its own page`).toBe(false);
       }
     }
   });

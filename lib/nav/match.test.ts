@@ -65,9 +65,11 @@ describe("NAV_ALIASES and resolveNavAlias", () => {
     expect(resolveNavAlias("/schools/classes")).toBe("/management/master-data/schools/classes");
     expect(resolveNavAlias("/schools/subjects")).toBe("/management/master-data/schools/subjects");
     expect(resolveNavAlias("/schools/academics")).toBe("/management/master-data/schools/years");
-    expect(resolveNavAlias("/schools/alumni")).toBe("/schools/students");
+    // The Students destination's own views (TR-destinations): the behaviour
+    // log and the alumni directory serve them, so they highlight the row.
+    expect(resolveNavAlias("/schools/alumni")).toBe("/schools/students/alumni");
     expect(resolveNavAlias("/schools/boarding/welfare")).toBe("/schools/boarding");
-    expect(resolveNavAlias("/schools/conduct")).toBe("/schools/students");
+    expect(resolveNavAlias("/schools/conduct")).toBe("/schools/students/conduct");
     expect(resolveNavAlias("/schools/library")).toBe("/schools/results");
     expect(resolveNavAlias("/schools/transport")).toBe("/schools/attendance");
     expect(resolveNavAlias("/schools/homework")).toBe("/schools/results");

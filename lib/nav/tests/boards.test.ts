@@ -37,7 +37,10 @@ describe("the SB-* boards, as the tree composes them", () => {
       "Customers",
       "Products",
     ]);
-    expect(tree.stock).toEqual(["Inventory", "Buying", "Stock"]);
+    // Inventory replaces Products and Stock (TR-destinations): the foundation
+    // row covers the stock pages, and the Retail catalogue rides the Retail
+    // group (PL-law §14). The Stock row is retired.
+    expect(tree.stock).toEqual(["Inventory", "Buying"]);
     expect(tree.books).toContain("Finance");
     // The People group narrows to the workforce roles (the boards omit it for the bursar and the accountant); the SB-owner board draws it, and the roles narrowing covers it.
     expect(tree.people).toContain("Staff");
@@ -64,10 +67,10 @@ describe("the SB-* boards, as the tree composes them", () => {
     const tree = drawn("BURSAR", getClientTemplateFeatureKeys("TEMPLATE_SCHOOLS"));
     expect(tree.top).toEqual(["Home", "My work"]);
     // The board draws Boarding for the bursar; the persona grants refuse it
-    // (boarding:allocate-bed is the warden's verb). The board omits The
-    // school day; the bursar holds schools.academics view, so the code draws
-    // it. Both documented in NAV-RECONCILIATION.md for the author.
-    expect(tree.campus).toEqual(["Students", "School day", "Fees", "Families"]);
+    // (boarding:allocate-bed is the warden's verb), and the board omits The
+    // school day — the persona refuses attendance too, so the code draws the
+    // board exactly: Students, Fees, Families.
+    expect(tree.campus).toEqual(["Students", "Fees", "Families"]);
     expect(tree.books).toContain("Finance");
     expect(tree.people).toBeUndefined();
     expect(tree.insights).toContain("Reports");

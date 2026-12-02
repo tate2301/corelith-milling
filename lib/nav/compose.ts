@@ -67,7 +67,13 @@ export function normalizeContext(context?: string | null): string | null {
 
 /** The first address a page has that this person may open, or null. */
 function resolve(node: NavKid, canOpen: (href: string) => boolean): string | null {
-  for (const candidate of node.live ?? [node.href]) {
+  // The canonical address first (TR-destinations: "Addresses in the last
+  // column are the canonical ones; every old address stays as an alias") —
+  // the destination's own page, now that the destinations are built. The
+  // legacy `live` addresses are the fallback, and never the first choice:
+  // a live address another row owns is that row's, not this one's.
+  if (canOpen(node.href)) return node.href;
+  for (const candidate of node.live ?? []) {
     if (canOpen(candidate)) return candidate;
   }
   return null;
@@ -119,8 +125,13 @@ export function composeNav({
         if (href) views.push({ ...view, href, label: labels[view.id] ?? view.label });
       }
       const own = resolve(node, canOpen);
-      if (!own && views.length === 0) continue;
-      const href = own ?? views[0]!.href;
+      // A parent opens only its own address (TR-destinations: every
+      // destination has one). A row whose page the workspace has not bought
+      // does not borrow a view's — a till-less "Sales" row that opens the
+      // customer list is that list twice, and the view's own row (Customers,
+      // in Sales) is where it belongs.
+      if (!own) continue;
+      const href = own;
       // Rule 1: The tree opens at most six views under a row.
       const resolvedViews = (views.length > 1 ? views : []).slice(0, 6);
       items.push({
@@ -140,7 +151,60 @@ export function composeNav({
   }
   moveCustomersToIndustry(groups, canOpen);
   moveRetailsRowsToIndustry(groups);
+  dropRowsTheFoundationCovers(groups);
+  dropRepeatedAddresses(groups);
+  // The drops can empty a group, or leave one row where two were: the
+  // heading rules (one row loses its heading; none drops the group) are
+  // re-applied on what is left.
+  for (let i = groups.length - 1; i >= 0; i -= 1) {
+    if (groups[i].items.length === 0) {
+      groups.splice(i, 1);
+    } else if (groups[i].items.length === 1) {
+      groups[i].label = "";
+    }
+  }
   return groups;
+}
+
+/**
+ * The foundation's Inventory row covers the stock pages (TR-destinations:
+ * Inventory *replaces* Products, Stock). Where it renders, the Retail
+ * catalogue rows do not — except the Products row that rode the Retail
+ * group (PL-law §14), which is Retail's own and stays.
+ */
+function dropRowsTheFoundationCovers(groups: ComposedGroup[]): void {
+  const stock = groups.find((group) => group.id === "stock");
+  if (!stock) return;
+  const covered = stock.items.some((node) => node.id === "inventory");
+  if (!covered) return;
+  stock.items = stock.items.filter((node) => node.id !== "stock" && node.id !== "products");
+}
+
+/**
+ * One address, one row ("shown once per context"). A row that resolves where
+ * an earlier row already opens is the same page twice — the first keeps the
+ * address — and a kid that resolves where its parent, or any row, already
+ * opens adds nothing. Every row is settled before any kid, so a row always
+ * wins over a view tucked under another row.
+ */
+function dropRepeatedAddresses(groups: ComposedGroup[]): void {
+  const taken = new Set<string>();
+  for (const group of groups) {
+    group.items = group.items.filter((node) => {
+      if (taken.has(node.href)) return false;
+      taken.add(node.href);
+      return true;
+    });
+  }
+  for (const group of groups) {
+    for (const node of group.items) {
+      node.kids = node.kids.filter((kid) => {
+        if (kid.href === node.href || taken.has(kid.href)) return false;
+        taken.add(kid.href);
+        return true;
+      });
+    }
+  }
 }
 
 /**

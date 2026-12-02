@@ -109,7 +109,11 @@ export function PageHeader() {
       <div className={bar.bar}>
         <div className={bar.left}>
           <h1 className={bar.crumb}>
-            {identity?.icon ? identity.icon : pageIconName && NAV_ICONS[pageIconName] ? (
+            {identity?.icon ? (
+              <span className={bar.pgWrap} aria-hidden="true">
+                {identity.icon}
+              </span>
+            ) : pageIconName && NAV_ICONS[pageIconName] ? (
               <NavIcon name={pageIconName} className={bar.pg} />
             ) : pageIcon ? (
               createElement(pageIcon, { className: bar.pg, "aria-hidden": true })

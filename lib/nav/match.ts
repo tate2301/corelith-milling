@@ -36,6 +36,10 @@ export const NAV_ALIASES: Record<string, string> = {
   "/stores/price-lists": "/retail/products/price-lists",
   "/stores/receive": "/buying",
   "/stores/fuel": "/maintenance/fuel",
+  // The Inventory destination's own views (TR-destinations): the unified
+  // stock page redirects there, so the tree highlights the view's row.
+  "/retail/stock/movements": "/inventory?view=movements",
+  "/retail/stock/counts": "/inventory?view=counts",
 
   // Accounting tree (/accounting/*, eighteen)
   "/accounting": "/books",
@@ -73,10 +77,12 @@ export const NAV_ALIASES: Record<string, string> = {
   "/schools/classes": "/management/master-data/schools/classes",
   "/schools/subjects": "/management/master-data/schools/subjects",
   "/schools/academics": "/management/master-data/schools/years",
-  "/schools/alumni": "/schools/students",
+  // The Students destination's own views (TR-destinations): the behaviour
+  // log and the alumni directory serve them, so the tree highlights them.
+  "/schools/conduct": "/schools/students/conduct",
+  "/schools/alumni": "/schools/students/alumni",
   "/schools/boarding/welfare": "/schools/boarding",
   "/schools/conduct/pastoral": "/schools/students",
-  "/schools/conduct": "/schools/students",
   "/schools/conduct/detention": "/schools/students",
   "/schools/conduct/merits": "/schools/students",
   // Conduct setup and the school imports are master data: the overview of it,

@@ -170,11 +170,13 @@ describe("composeNav", () => {
     expect(groups.map((g) => g.id)).toEqual(["top"]);
   });
 
-  it("shows a parent whose own page is closed when a child is open, and opens the child", () => {
+  it("drops a parent whose own page is closed, even when a child is open", () => {
+    // TR-destinations: every destination owns its address. A parent whose
+    // page this person cannot open does not borrow a child's — the child is
+    // its own destination, and the parent row would be that page twice.
     const groups = composeNav({ canOpen: (href) => href === "/retail/sales?state=held" });
     const sales = groups.flatMap((g) => g.items).find((i) => i.id === "sales");
-    expect(sales?.href).toBe("/retail/sales?state=held");
-    expect(sales?.kids).toEqual([]);
+    expect(sales).toBeUndefined();
   });
 
   it("collapses a parent with one visible child to a plain row", () => {
@@ -235,8 +237,10 @@ describe("activeNav", () => {
   const groups = composeNav({ canOpen: () => true });
   const query = (s: string) => new URLSearchParams(s);
 
-  it("picks the child that shares its parent's address", () => {
-    expect(activeNav(groups, "/retail/sales", query(""))).toMatchObject({ nodeId: "sales", kidId: "sales-all" });
+  it("picks the parent when the child that shared its address is folded into it", () => {
+    // The dedupe drops a kid of the parent's own address — the parent opens it —
+    // so the parent is the row that stands for the page.
+    expect(activeNav(groups, "/retail/sales", query(""))).toMatchObject({ nodeId: "sales", kidId: null });
   });
 
   it("picks a child by its query", () => {

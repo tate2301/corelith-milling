@@ -14,7 +14,7 @@ import { getVisibleSettingsNavEntries } from "@/lib/settings/management-nav";
 import { navSections, schoolBandGrant } from "@/lib/navigation";
 import { composeManagement } from "./management";
 import { canAccessRouteWithToken } from "@/lib/platform/gating/enforcer";
-import { resolveFeatureKeyForPath } from "@/lib/platform/gating/route-registry";
+import { resolveAlternativeFeatureKeysForPath, resolveFeatureKeyForPath } from "@/lib/platform/gating/route-registry";
 import { NAV_NODES } from "./registry";
 
 import type { NavGroupId } from "./registry";
@@ -73,12 +73,16 @@ export function visibleAddresses(who: Who): Set<string> {
       // A view that opens a Management row rides Management's own model —
       // the management-links channel in `canOpenFor` — never the registry's.
       if (view.management) continue;
-      for (const candidate of view.live ?? [view.href]) {
+      // The canonical href first, then the legacy `live` alternates. The
+      // alternates alone would leave the destination's own address out of
+      // the set — and the tree resolves canonically now (compose's `resolve`),
+      // so a view whose alternates another row owns would be that row's twice.
+      for (const candidate of [view.href, ...(view.live ?? [])]) {
         if (visible(candidate, who)) seen.add(candidate);
       }
     }
     if (node.management) continue;
-    for (const candidate of node.live ?? [node.href]) {
+    for (const candidate of [node.href, ...(node.live ?? [])]) {
       if (visible(candidate, who)) seen.add(candidate);
     }
   }
@@ -98,17 +102,38 @@ const ALWAYS_OPEN: ReadonlySet<string> = new Set(["/", "/work", "/help", "/manag
 /** The gate one registry address passes: the checks that own it. */
 function visible(href: string, who: Who): boolean {
   const path = pathOf(href);
+  // The portal roles are refused before the always rows: a portal never draws
+  // the Management entry, whatever TR-slots says is always open.
+  if ((path === "/management" || path.startsWith("/management/")) && !managementAllows(who.role)) return false;
   if (ALWAYS_OPEN.has(path)) return true;
   if (path === "/plans") return isBillingAdmin(who.role);
-  if ((path === "/management" || path.startsWith("/management/")) && !managementAllows(who.role)) return false;
   if (!rowRolesAllow(path, who.role)) return false;
 
   if (!canAccessRouteWithToken(path, who.enabledFeatures).allowed) return false;
   if (!isRouteAllowedForRole(who.role, path)) return false;
   if ((path === "/retail" || path.startsWith("/retail/")) && !canRoleOpenRetailPath(who.role, path, null)) return false;
   if ((path === "/schools" || path.startsWith("/schools/")) && !campusAllows(path, who.role)) return false;
+  // A destination whose page is a thin redirect opens only when one of the
+  // pages it serves opens — the route itself is ungated, and the page would
+  // only bounce a person none of its views would have.
+  const targets = PAGE_REDIRECTS[path];
+  if (targets && !targets.some((target) => visible(target, who))) return false;
   return true;
 }
+
+/**
+ * The destinations whose canonical page is a thin redirect (TR-destinations):
+ * each maps to the pages it serves. A row shows when one of those opens for
+ * this person — the redirect would answer nothing otherwise.
+ */
+const PAGE_REDIRECTS: Record<string, readonly string[]> = {
+  "/records/customers": ["/retail/customers", "/crm/companies"],
+  "/records/contacts": ["/crm/people"],
+  "/records/statements": ["/books/customers"],
+  "/records/suppliers": ["/retail/buying/suppliers", "/books/suppliers"],
+  "/inventory": ["/retail/stock", "/retail/products"],
+  "/buying": ["/retail/buying/orders", "/books/orders"],
+};
 
 /**
  * The campus persona grants, keyed by the address the grant is on: the school
@@ -190,8 +215,37 @@ const CORE_PRODUCT_PREFIXES: Array<[NavGroupId, string[]]> = [
   ["tender", ["/retail"]],
   ["crm", ["/crm"]],
   ["campus", ["/schools"]],
-  ["huchu", ["/gold", "/maintenance"]],
+  ["huchu", ["/gold"]],
+  ["assets", ["/maintenance"]],
+  ["payroll", ["/payroll"]],
 ];
+
+/**
+ * The feature families that mean a workspace runs a product (the route
+ * table's keys): `retail.*` is Retail's, `crm.*` the CRM's, and so on. An
+ * address under a product's prefixes only *means* the product when the
+ * feature that opens it is that product's own — `/retail/customers` opens
+ * on `crm.customers`, so a CRM workspace is not running a shop, and a
+ * school's `/retail/products` arrives on a `stores.*` key, so it is not
+ * running a catalogue either.
+ */
+const PRODUCT_FEATURE_FAMILIES: Partial<Record<NavGroupId, readonly string[]>> = {
+  tender: ["retail"],
+  crm: ["crm"],
+  campus: ["schools"],
+  huchu: ["gold"],
+  assets: ["maintenance"],
+  payroll: ["payroll"],
+};
+
+/** The feature key that opens this address on its own, or null when none does. */
+function loneGrantingKey(path: string): string | null {
+  const keys = [resolveFeatureKeyForPath(path), ...resolveAlternativeFeatureKeysForPath(path)];
+  for (const key of keys) {
+    if (key && canAccessRouteWithToken(path, [key]).allowed) return key;
+  }
+  return null;
+}
 
 /** Each product group and the addresses that mean a workspace runs it; a row an extension adds to a core product group counts for it. */
 const PRODUCT_PREFIXES: Array<[NavGroupId, string[]]> = [
@@ -215,8 +269,21 @@ const PRODUCT_PREFIXES: Array<[NavGroupId, string[]]> = [
  */
 export function productGroupsFor(open: Set<string>, profile: string | null | undefined): NavGroupId[] {
   const own: Record<string, NavGroupId> = { SCHOOLS: "campus", GOLD_MINE: "huchu", RETAIL: "tender" };
-  const running = PRODUCT_PREFIXES.filter(([, prefixes]) =>
-    [...open].some((href) => prefixes.some((prefix) => pathOf(href) === prefix || pathOf(href).startsWith(`${prefix}/`))),
+  const paths = [...open].map(pathOf);
+  const running = PRODUCT_PREFIXES.filter(([id, prefixes]) =>
+    paths.some((path) => {
+      const prefix = prefixes.find((candidate) => path === candidate || path.startsWith(`${candidate}/`));
+      if (!prefix) return false;
+      // An address the route table keys to another product's feature does not
+      // mean this product runs (see PRODUCT_FEATURE_FAMILIES): a CRM
+      // workspace opens `/retail/customers` on `crm.customers`, and a school
+      // opens `/retail/products` on a `stores.*` key.
+      const families = PRODUCT_FEATURE_FAMILIES[id];
+      if (!families) return true;
+      const key = loneGrantingKey(path);
+      if (!key) return true;
+      return families.includes(key.split(".")[0] ?? key);
+    }),
   ).map(([id]) => id);
   const first = own[String(profile ?? "").toUpperCase()] ?? running.find((id) => id.startsWith("ext."));
   return first && running.includes(first) ? [first, ...running.filter((id) => id !== first)] : running;

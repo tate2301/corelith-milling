@@ -88,8 +88,11 @@ describe("Release Test 1: zero unowned industries", () => {
     const after = rowsOf(both);
     // The mine's rows are all still there.
     for (const id of before) expect(after.has(id), `${id} left the tree`).toBe(true);
-    // And the shop's arrived (the floor's own row, in the tender group).
-    expect(after.has("sales")).toBe(true);
-    expect(before.has("sales")).toBe(false);
+    // And the shop's arrived: the CRM's own destination (Pipeline) — a row
+    // that only opens on the CRM's features. The till's Sales row needs
+    // `retail.pos`, which neither template grants: it is not the row that
+    // grows here, and a parent never borrows a child's page to pretend.
+    expect(after.has("deals")).toBe(true);
+    expect(before.has("deals")).toBe(false);
   });
 });

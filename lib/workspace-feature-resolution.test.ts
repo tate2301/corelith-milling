@@ -435,6 +435,9 @@ describe("workspace sidebar model", () => {
         "/retail/shifts",
         "/retail/laybys",
         "/retail/shifts/end-of-day",
+        // The fiscal device's exceptions: the matrix's to refuse (a cashier
+        // never sees the device's record), never the till's.
+        "/retail/fiscal",
         "/retail/customers",
       ]);
     });

@@ -1,4 +1,4 @@
-import { CashRegister, Clock, Package, Receipt, SquaresFour, Storefront, Users } from "@/lib/icons";
+import { CashRegister, Clock, Package, Receipt, SquaresFour, Stamp, Storefront, Users } from "@/lib/icons";
 
 import type { RetailNavModule } from "./types";
 
@@ -25,6 +25,9 @@ export const floorNav: RetailNavModule = {
     { href: "/retail/laybys", icon: Package, label: "Lay-bys", requires: [["retail.laybys", "view"]] },
     // After Lay-bys: the day closes after its last sale and hand-over.
     { href: "/retail/shifts/end-of-day", icon: Clock, label: "End of day", requires: [["retail.end-of-day", "view"]] },
+    // The fiscal device's exceptions (TR-destinations): the matrix's to refuse —
+    // a cashier never sees the device's record (the Roles board: Fiscal device R).
+    { href: "/retail/fiscal", icon: Stamp, label: "Fiscal exceptions", requires: [["retail.fiscal", "view"]] },
     { href: "/retail/customers", icon: Users, label: "Customers", requires: [["retail.customers", "view"]] },
   ],
 };

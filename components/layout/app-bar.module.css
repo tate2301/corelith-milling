@@ -45,6 +45,24 @@
   color: var(--ink-3);
 }
 
+/* A page-provided mark, whatever the page hands: the bar owns its size
+   (AB-Foundations: the page icon is 16px; AB-Principles 06: a page cannot
+   change the bar). The `.ck` scope that sizes `.ic` is not the bar's. */
+.pgWrap {
+  flex: none;
+  display: inline-flex;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+}
+
+.pgWrap svg,
+.pgWrap img {
+  width: 16px;
+  height: 16px;
+}
+
 .par {
   flex: none;
   color: var(--ink-3);
