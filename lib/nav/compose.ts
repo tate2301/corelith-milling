@@ -183,9 +183,10 @@ function dropRowsTheFoundationCovers(groups: ComposedGroup[]): void {
 /**
  * One address, one row ("shown once per context"). A row that resolves where
  * an earlier row already opens is the same page twice — the first keeps the
- * address — and a kid that resolves where its parent, or any row, already
- * opens adds nothing. Every row is settled before any kid, so a row always
- * wins over a view tucked under another row.
+ * address — and a kid that resolves where another row, or another kid,
+ * already opens adds nothing. A kid that shares its own parent's address is
+ * the parent's view (SB-crm-sales: Overview under Sales), and stays: rows
+ * are settled first, so a row always wins over a view tucked under another.
  */
 function dropRepeatedAddresses(groups: ComposedGroup[]): void {
   const taken = new Set<string>();
@@ -199,7 +200,9 @@ function dropRepeatedAddresses(groups: ComposedGroup[]): void {
   for (const group of groups) {
     for (const node of group.items) {
       node.kids = node.kids.filter((kid) => {
-        if (kid.href === node.href || taken.has(kid.href)) return false;
+        // The parent's own page is its first view, not a duplicate.
+        if (kid.href === node.href) return true;
+        if (taken.has(kid.href)) return false;
         taken.add(kid.href);
         return true;
       });

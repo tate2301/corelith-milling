@@ -237,10 +237,8 @@ describe("activeNav", () => {
   const groups = composeNav({ canOpen: () => true });
   const query = (s: string) => new URLSearchParams(s);
 
-  it("picks the parent when the child that shared its address is folded into it", () => {
-    // The dedupe drops a kid of the parent's own address — the parent opens it —
-    // so the parent is the row that stands for the page.
-    expect(activeNav(groups, "/retail/sales", query(""))).toMatchObject({ nodeId: "sales", kidId: null });
+  it("picks the child that shares its parent's address", () => {
+    expect(activeNav(groups, "/retail/sales", query(""))).toMatchObject({ nodeId: "sales", kidId: "sales-all" });
   });
 
   it("picks a child by its query", () => {

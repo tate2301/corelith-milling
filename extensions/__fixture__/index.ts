@@ -110,8 +110,9 @@ export const fixtureExtension: CorelithExtension = {
     ],
     order: ["ext.fixture", "stock", "ext.fixture.gate"],
     // The trade's words for core's own: the Stock and buying group is Stores,
-    // and its On hand view is the stores' word for it. The v3 registry made the
-    // old `onhand` row the `stock` node, so the label names that node's view.
-    labels: { groups: { stock: "Stores" }, rows: { "stock-onhand": "Stock" } },
+    // and its on-hand view is the stores' word for it. Inventory replaced
+    // the old On hand row (TR-destinations), so the word labels the
+    // `inventory` node's Availability view now.
+    labels: { groups: { stock: "Stores" }, rows: { "inv-avail": "Stock" } },
   },
 };

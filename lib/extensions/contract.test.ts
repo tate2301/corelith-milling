@@ -178,8 +178,9 @@ describe("an extension's layout, figures and people", () => {
     expect(ids.slice(0, 3)).toEqual(["ext.fixture", "stock", "ext.fixture.gate"]);
     const stock = groups.find((group) => group.id === "stock");
     expect(stock?.label).toBe("Stores");
-    // The v3 registry made the old On hand row the `stock` node's view.
-    expect(stock?.items.find((item) => item.id === "stock")?.views?.find((view) => view.id === "stock-onhand")?.label).toBe("Stock");
+    // The trade's word for on-hand: Inventory replaced the old On hand row
+    // (TR-destinations), so the label names the `inventory` node's view.
+    expect(stock?.items.find((item) => item.id === "inventory")?.views?.find((view) => view.id === "inv-avail")?.label).toBe("Stock");
   });
 
   it("leaves a workspace that does not run it in core's order and words", () => {
