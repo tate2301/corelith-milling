@@ -139,7 +139,24 @@ export function composeNav({
     }
   }
   moveCustomersToIndustry(groups, canOpen);
+  moveRetailsRowsToIndustry(groups);
   return groups;
+}
+
+/**
+ * Products is Retail's row (PL-law §14). The registry keys it to the shared
+ * Stock and buying group; when the workspace runs Retail, the row rides the
+ * Retail group, and the shared group keeps Inventory and Buying.
+ */
+function moveRetailsRowsToIndustry(groups: ComposedGroup[]): void {
+  const tender = groups.find((group) => group.id === "tender");
+  const stock = groups.find((group) => group.id === "stock");
+  if (!tender || !stock) return;
+  const rider = stock.items.find((node) => node.id === "products");
+  if (!rider) return;
+  stock.items = stock.items.filter((node) => node !== rider);
+  // The boards draw it after the industry's own rows.
+  tender.items.push(rider);
 }
 
 /**
@@ -151,13 +168,24 @@ export function composeNav({
  * draws no industry group, it does not render at all.
  */
 function moveCustomersToIndustry(groups: ComposedGroup[], canOpen: (href: string) => boolean): void {
-  if (groups.some((group) => group.id === "crm")) return;
+  // Sales is owned when the person may open one of its own rows — a CRM tree
+  // draws Customers in Sales. A workspace without the CRM features draws only
+  // the Customers row from this group, and the boards move it into the
+  // industry's own group.
+  const salesGroup = groups.find((group) => group.id === "crm");
+  if (salesGroup) {
+    const owned = salesGroup.items.filter((node) => node.id !== "customers");
+    if (owned.length > 0) return;
+  }
   const industry = groups.find((group) => VERTICAL_NAV_GROUPS.includes(group.id) && !group.id.startsWith("ext."));
   if (!industry) return;
   const customers = NAV_NODES.find((node) => node.group === "crm" && node.id === "customers");
   if (!customers) return;
   const resolved = resolve(customers, canOpen);
   if (!resolved) return;
+  // Confirmed: the row leaves Sales' group and rides the industry's. An empty
+  // group does not render (compose drops it on the pass through groups).
+  if (salesGroup) groups.splice(groups.indexOf(salesGroup), 1);
   industry.items.push({
     ...customers,
     href: resolved,

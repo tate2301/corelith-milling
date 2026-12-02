@@ -75,15 +75,21 @@ describe("Release Test 1: zero unowned industries", () => {
 
   it("grows the tree when the features grow: a second vertical's rows appear", () => {
     const mine = getProductGroupsForTemplate("TEMPLATE_GOLD_MINE");
-    const shop = getProductGroupsForTemplate("TEMPLATE_RETAIL");
+    const shop = getProductGroupsForTemplate("TEMPLATE_CRM");
     const both = [...new Set([...mine, ...shop])];
 
-    const before = offered("MANAGER", mine);
-    const after = offered("MANAGER", both);
+    // Rows are compared by node id — the resolved addresses move when the
+    // features move (the Customers row's live alternates are feature-gated).
+    const rowsOf = (feats: string[]) => {
+      const groups = composeNav({ canOpen: canOpenFor({ role: "MANAGER", enabledFeatures: feats, workspaceProfile: null }) });
+      return new Set(groups.flatMap((group) => group.items.flatMap((node) => [node.id, ...node.kids.map((kid) => kid.id)])));
+    };
+    const before = rowsOf(mine);
+    const after = rowsOf(both);
     // The mine's rows are all still there.
-    for (const path of before) expect(after).toContain(path);
+    for (const id of before) expect(after.has(id), `${id} left the tree`).toBe(true);
     // And the shop's arrived (the floor's own row, in the tender group).
-    expect(after).toContain("/retail/sales");
-    expect(before).not.toContain("/retail/sales");
+    expect(after.has("sales")).toBe(true);
+    expect(before.has("sales")).toBe(false);
   });
 });

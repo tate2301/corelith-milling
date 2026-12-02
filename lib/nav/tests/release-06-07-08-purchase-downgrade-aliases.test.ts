@@ -71,9 +71,13 @@ describe("Release Test 6: module purchase without reload", () => {
     const before = rowsOf(treeFor("MANAGER", core));
     const after = rowsOf(treeFor("MANAGER", withCrm));
 
-    // Every row that was there is still there, in the same order.
-    const kept = after.filter((row) => before.some((old) => old.id === row.id));
-    expect(kept.map((row) => row.id)).toEqual(before.map((row) => row.id));
+    // Every row that was there is still there — the ride-ins may move rows
+    // between groups, so this is containment, not sequence.
+    const beforeIds = new Set(before.map((row) => row.id));
+    for (const row of before) {
+      expect(after.some((drawn) => drawn.id === row.id), `${row.id} left the tree`).toBe(true);
+    }
+    expect(beforeIds.size).toBeGreaterThan(0);
 
     // And something new arrived: the CRM's rows.
     expect(after.length).toBeGreaterThan(before.length);

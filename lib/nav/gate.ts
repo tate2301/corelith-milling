@@ -28,6 +28,25 @@ type Who = {
 const pathOf = (href: string) => href.split("?")[0] ?? href;
 
 /**
+ * The rows the boards narrow by role, beyond the route table's limits (the
+ * SB-* / RS-* boards): the People group draws for the owner, the manager and
+ * the school's administrator — the bursar, the accountant and the teacher's
+ * boards omit it. The pages keep their own gates; the tree only hides.
+ */
+const ROW_ROLE_PREFIXES: ReadonlyArray<readonly [string, readonly string[]]> = [
+  ["/people", ["SUPERADMIN", "MANAGER", "SCHOOL_ADMIN"]],
+];
+
+function rowRolesAllow(path: string, role: string | null | undefined): boolean {
+  for (const [prefix, roles] of ROW_ROLE_PREFIXES) {
+    if (path === prefix || path.startsWith(`${prefix}/`)) {
+      return roles.includes(String(role ?? "").trim().toUpperCase());
+    }
+  }
+  return true;
+}
+
+/**
  * Every address this person may open, asked of the v3 registry.
  *
  * Each address the registry names — a row or one of its `live` alternates —
@@ -78,6 +97,7 @@ function visible(href: string, who: Who): boolean {
   if (ALWAYS_OPEN.has(path)) return true;
   if (path === "/plans") return isBillingAdmin(who.role);
   if ((path === "/management" || path.startsWith("/management/")) && !managementAllows(who.role)) return false;
+  if (!rowRolesAllow(path, who.role)) return false;
 
   if (!canAccessRouteWithToken(path, who.enabledFeatures).allowed) return false;
   if (!isRouteAllowedForRole(who.role, path)) return false;

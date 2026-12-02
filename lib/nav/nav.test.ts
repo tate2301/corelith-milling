@@ -205,7 +205,7 @@ describe("composeNav", () => {
   });
 
   it("takes the first live address the person may open", () => {
-    const groups = composeNav({ canOpen: (href) => href === "/crm/companies" || href === "/" });
+    const groups = composeNav({ canOpen: (href) => href === "/crm/companies" || href === "/" || href === "/crm" });
     const customers = groups.flatMap((g) => g.items).find((i) => i.id === "customers");
     expect(customers?.href).toBe("/crm/companies");
   });
