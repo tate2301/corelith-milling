@@ -4,7 +4,7 @@ import * as React from "react";
 import { useSession } from "next-auth/react";
 
 import { Button } from "@/components/workspace/button";
-import { isSubscriptionReadOnly } from "@/lib/platform/subscription";
+import { isSubscriptionReadOnly } from "@/lib/platform/subscription-claims";
 
 /**
  * The settings save bar, in the app bar (SE-detail, SE-bar): the page's own
