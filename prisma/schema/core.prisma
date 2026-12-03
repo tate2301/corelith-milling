@@ -6709,6 +6709,11 @@ model RetailSale {
   approvedByName String?
   /// FLR-01: a refund's goods went back on the shelf; false = written off instead.
   restocked      Boolean   @default(true)
+  /// SU-Gaps (Test sale) + rule 06: a test sale says it is a test, prints as one
+  /// and never reaches the books or the fiscal device — no journal, no fiscal
+  /// number, hidden from reports. A regular sale is `false` and all of those
+  /// stay exactly as they were.
+  isTest         Boolean   @default(false)
   saleType       RetailSaleType @default(SALE)
   subtotal       Decimal @default(0) @db.Decimal(14, 2)
   discountAmount Decimal @default(0) @db.Decimal(14, 2)
