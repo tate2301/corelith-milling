@@ -27,7 +27,7 @@ export const SHOP_TYPE_CHOICES = [
 /** What a step's content is: a quick form, or a link to its own surface. */
 export type StepScreen =
   | { kind: "shop-type"; chosen: string | null }
-  | { kind: "your-shop"; name: string; town: string }
+  | { kind: "your-shop"; name: string; town: string; phone: string; address: string; receiptFooter: string }
   | { kind: "link"; label: string; href: string; words: string };
 
 export function StepScreen({ screen }: { screen: StepScreen }) {
@@ -37,6 +37,9 @@ export function StepScreen({ screen }: { screen: StepScreen }) {
   const [shopType, setShopType] = React.useState(screen.kind === "shop-type" ? screen.chosen : null);
   const [shopName, setShopName] = React.useState(screen.kind === "your-shop" ? screen.name : "");
   const [town, setTown] = React.useState(screen.kind === "your-shop" ? screen.town : "");
+  const [phone, setPhone] = React.useState(screen.kind === "your-shop" ? screen.phone : "");
+  const [address, setAddress] = React.useState(screen.kind === "your-shop" ? screen.address : "");
+  const [receiptFooter, setReceiptFooter] = React.useState(screen.kind === "your-shop" ? screen.receiptFooter : "");
 
   /** Everything saves as you go (rule 02): the save refreshes the reads. */
   const save = async (body: Record<string, unknown>) => {
@@ -106,11 +109,38 @@ export function StepScreen({ screen }: { screen: StepScreen }) {
             onChange={(event) => setTown(event.target.value)}
           />
         </label>
+        <label className="block space-y-1.5">
+          <span className="block text-sm font-medium">Phone</span>
+          <input
+            className="h-9 w-full rounded-[7px] bg-[var(--surface)] px-3 shadow-[0_0_0_1px_var(--line)]"
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
+          />
+        </label>
+        <label className="block space-y-1.5">
+          <span className="block text-sm font-medium">Address</span>
+          <input
+            className="h-9 w-full rounded-[7px] bg-[var(--surface)] px-3 shadow-[0_0_0_1px_var(--line)]"
+            value={address}
+            onChange={(event) => setAddress(event.target.value)}
+          />
+        </label>
+        <label className="block space-y-1.5">
+          {/* SU-Retail-1: "Message at the foot of the slip" — the receipt footer. */}
+          <span className="block text-sm font-medium">Message at the foot of the slip</span>
+          <input
+            className="h-9 w-full rounded-[7px] bg-[var(--surface)] px-3 shadow-[0_0_0_1px_var(--line)]"
+            value={receiptFooter}
+            onChange={(event) => setReceiptFooter(event.target.value)}
+          />
+        </label>
         {error ? <p className="text-sm text-[var(--bad)]">{error}</p> : null}
         <button
           type="button"
           disabled={busy || !shopName.trim()}
-          onClick={() => void save({ step: "your-shop", name: shopName, town })}
+          onClick={() =>
+            void save({ step: "your-shop", name: shopName, town, phone, address, receiptFooter })
+          }
           className="h-9 rounded-[8px] bg-[var(--action-fill)] px-4 text-sm font-medium text-[var(--on-action)] disabled:bg-[var(--tray)] disabled:text-[var(--faint)]"
         >
           Continue

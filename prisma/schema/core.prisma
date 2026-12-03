@@ -461,6 +461,10 @@ model CompanyVertical {
   id        String   @id @default(uuid())
   companyId String
   vertical  Vertical
+  /// SU-Map: "A workspace that runs several verticals gets several tracks, in
+  /// the order the owner picks." Start's flow writes it; the plan and the hub
+  /// read it back.
+  position  Int      @default(0)
   addedAt   DateTime @default(now())
   company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
@@ -5202,6 +5206,10 @@ enum RetailBusinessType {
 model RetailShopProfile {
   companyId          String             @id
   businessType       RetailBusinessType @default(GENERAL)
+  /// SU-Retail-1: the kind the owner picked ("Grocery", "Hardware", …). The
+  /// licence class is `businessType` (a bottle store is LIQUOR); this echoes
+  /// the board's own word back, so the aside and the Home card can draw it.
+  shopKind           String?
   /// Liquor: the till asks for an ID check before selling anything that needs one.
   ageCheck           Boolean            @default(true)
   /// Liquor: age-restricted lines stop selling outside the licence hours,

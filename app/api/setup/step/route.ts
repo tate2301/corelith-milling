@@ -47,9 +47,9 @@ export async function POST(request: NextRequest) {
       }
       await prisma.retailShopProfile.upsert({
         where: { companyId },
-        update: { businessType },
-        create: { companyId, businessType },
-        select: { businessType: true },
+        update: { businessType, shopKind: picked },
+        create: { companyId, businessType, shopKind: picked },
+        select: { businessType: true, shopKind: true },
       });
       return successResponse({ step, businessType: picked });
     }
@@ -57,16 +57,31 @@ export async function POST(request: NextRequest) {
     if (step === "your-shop") {
       const name = typeof body?.name === "string" ? body.name.trim() : "";
       const town = typeof body?.town === "string" ? body.town.trim() : "";
+      const phone = typeof body?.phone === "string" ? body.phone.trim() : "";
+      const address = typeof body?.address === "string" ? body.address.trim() : "";
       const receiptFooter = typeof body?.receiptFooter === "string" ? body.receiptFooter.trim() : "";
       if (!name) return errorResponse("A shop name is required", 400);
-      const site = await prisma.site.create({
-        data: {
-          name,
-          code: name.slice(0, 8).toUpperCase().replace(/\W/g, "") || "SHOP",
-          location: town || null,
-          companyId,
-        },
+      // SU-Retail-1: "Shop name / Town / Phone / Address" — the first site is
+      // the shop's own; a later save updates it rather than growing a second.
+      const profile = await prisma.retailShopProfile.findUnique({
+        where: { companyId },
+        select: { defaultSiteId: true },
       });
+      const data = {
+        name,
+        location: [town, address].filter(Boolean).join(", ") || null,
+        phone: phone || null,
+      };
+      const site = profile?.defaultSiteId
+        ? await prisma.site.update({ where: { id: profile.defaultSiteId }, data, select: { id: true } })
+        : await prisma.site.create({
+            data: {
+              ...data,
+              code: name.slice(0, 8).toUpperCase().replace(/\W/g, "") || "SHOP",
+              companyId,
+            },
+            select: { id: true },
+          });
       // The shop's first site is its own: the profile's default.
       await prisma.retailShopProfile.upsert({
         where: { companyId },
@@ -74,14 +89,13 @@ export async function POST(request: NextRequest) {
         create: { companyId, defaultSiteId: site.id },
         select: { defaultSiteId: true },
       });
-      if (receiptFooter) {
-        await prisma.retailReceiptSettings.upsert({
-          where: { companyId },
-          update: { footer: receiptFooter },
-          create: { companyId, footer: receiptFooter },
-          select: { companyId: true },
-        });
-      }
+      // "Message at the foot of the slip" (SU-Retail-1) — the receipt footer.
+      await prisma.retailReceiptSettings.upsert({
+        where: { companyId },
+        update: { footer: receiptFooter || null },
+        create: { companyId, footer: receiptFooter || null },
+        select: { companyId: true },
+      });
       return successResponse({ step, siteId: site.id });
     }
 

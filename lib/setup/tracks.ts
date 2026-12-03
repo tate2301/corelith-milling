@@ -28,11 +28,14 @@ export type SetupBlock = {
   who: string;
 };
 
-/** The reader that answers whether one step is done. */
-type DoneRead = (companyId: string) => Promise<boolean>;
+/** What a step's read answers: done, and the figure it earned (SU-Home: a done step shows its result — "Grocery", "162 products", "Till 1"). */
+export type StepRead = { done: boolean; figure: string | null };
+
+/** The reader that answers whether one step is done, and with what figure. */
+type DoneRead = (companyId: string) => Promise<boolean | StepRead>;
 
 /** The reader that answers what blocks one step, or null when nothing does. */
-type BlockRead = (companyId: string) => Promise<SetupBlock | null>;
+type BlockRead = (companyId: string, actingUserId?: string | null) => Promise<SetupBlock | null>;
 
 export type SetupStep = {
   id: string;
@@ -64,11 +67,26 @@ const PAY_APPROVE_ROLES = ["SUPERADMIN", "MANAGER"] as const;
 const any = (read: (companyId: string) => Promise<number>): DoneRead => async (companyId) =>
   (await read(companyId)) > 0;
 
+/** A done-read with the figure its records earn: "162 products", "4 approved". */
+const withFigure = (
+  read: (companyId: string) => Promise<StepRead>,
+): DoneRead => async (companyId) => read(companyId);
+
+/** A count read with its figure: done when any exist, the count as the figure. */
+const counted = (
+  read: (companyId: string) => Promise<number>,
+  words: (count: number) => string,
+): DoneRead => async (companyId) => {
+  const count = await read(companyId);
+  return { done: count > 0, figure: count > 0 ? words(count) : null };
+};
+
 /** What blocks a step, read from a count: the sentence when the count is zero, nothing when it is not. */
 const blockedUnless = (
-  read: (companyId: string) => Promise<number>,
+  read: (companyId: string, actingUserId?: string | null) => Promise<number>,
   sentence: SetupBlock,
-): BlockRead => async (companyId) => ((await read(companyId)) > 0 ? null : sentence);
+): BlockRead => async (companyId, actingUserId) =>
+  (await read(companyId, actingUserId)) > 0 ? null : sentence;
 
 /* ---------------------------------------------------------------------- *
  * The tracks, as SU-Map draws them. The steps are the board's own, in its
@@ -85,36 +103,68 @@ export const SETUP_TRACKS: readonly SetupTrack[] = [
         id: "shop-type",
         label: "Shop type",
         minutes: 1,
-        done: any((companyId) => prisma.retailShopProfile.count({ where: { companyId } })),
+        // SU-Home: "Shop type / Grocery" — the kind the owner picked.
+        done: withFigure(async (companyId) => {
+          const profile = await prisma.retailShopProfile.findUnique({
+            where: { companyId },
+            select: { shopKind: true, businessType: true },
+          });
+          const done = Boolean(profile);
+          return { done, figure: profile?.shopKind ?? (profile?.businessType === "LIQUOR" ? "Bottle store" : done ? "General dealer" : null) };
+        }),
       },
       {
         id: "your-shop",
         label: "Your shop",
         minutes: 2,
-        done: any((companyId) =>
-          prisma.retailShopProfile.count({ where: { companyId, defaultSiteId: { not: null } } }),
-        ),
+        // SU-Retail-1's done card: "Your shop: Hillside, Harare".
+        done: withFigure(async (companyId) => {
+          const site = await prisma.site.findFirst({
+            where: { company: { id: companyId }, isActive: true },
+            orderBy: { createdAt: "asc" },
+            select: { name: true, location: true },
+          });
+          return { done: Boolean(site), figure: site ? [site.name, site.location].filter(Boolean).join(", ") : null };
+        }),
       },
       {
         id: "products",
         label: "Products and prices",
         minutes: 6,
-        done: any((companyId) => prisma.productPrice.count({ where: { companyId } })),
+        // SU-Retail-5: "Products: 162, 40 priced".
+        done: withFigure(async (companyId) => {
+          const [total, priced] = await Promise.all([
+            prisma.product.count({ where: { companyId, isActive: true } }),
+            prisma.productPrice.count({ where: { companyId } }),
+          ]);
+          return { done: priced > 0, figure: priced > 0 ? `${total}, ${priced} priced` : null };
+        }),
       },
       {
         id: "tills",
         label: "Tills and payments",
         minutes: 4,
-        done: any((companyId) =>
-          // `pairedAt` is non-nullable: paired means nothing has unpaired it.
-          prisma.retailDevice.count({ where: { companyId, unpairedAt: null } }),
-        ),
+        // SU-Retail-5: "Till 1, cash and EcoCash".
+        done: withFigure(async (companyId) => {
+          const device = await prisma.retailDevice.findFirst({
+            where: { companyId, unpairedAt: null },
+            select: { label: true, register: { select: { name: true } } },
+          });
+          return {
+            done: Boolean(device),
+            figure: device?.label ?? device?.register.name ?? null,
+          };
+        }),
       },
       {
         id: "staff",
         label: "Staff and PINs",
         minutes: 3,
-        done: any((companyId) => prisma.retailTillPin.count({ where: { companyId } })),
+        // SU-Retail-5: "Staff: 3 with PINs".
+        done: counted(
+          (companyId) => prisma.retailTillPin.count({ where: { companyId } }),
+          (n) => `${n} with PINs`,
+        ),
         // Blocked only while no till is paired: a PIN is set on a till.
         blocked: blockedUnless(
           (companyId) =>
@@ -126,7 +176,11 @@ export const SETUP_TRACKS: readonly SetupTrack[] = [
         id: "test-sale",
         label: "A test sale",
         minutes: 2,
-        done: any((companyId) => prisma.retailSale.count({ where: { companyId } })),
+        // SU-Retail-5: "Test sale: Rung and printed" — only a test one counts.
+        done: counted(
+          (companyId) => prisma.retailSale.count({ where: { companyId, isTest: true } }),
+          () => "Rung and printed",
+        ),
         // The test sale is a sale the books never see (rule 06); the flag that
         // marks one is a gap the board names (SU-Gaps) and lands with the till.
         blocked: blockedUnless(
@@ -146,19 +200,41 @@ export const SETUP_TRACKS: readonly SetupTrack[] = [
         id: "employees",
         label: "Employees",
         minutes: 4,
-        done: any((companyId) => prisma.employee.count({ where: { companyId } })),
+        // SU-Payroll-3: "Employees: 4 people".
+        done: counted(
+          (companyId) => prisma.employee.count({ where: { companyId, isActive: true } }),
+          (n) => `${n} ${n === 1 ? "person" : "people"}`,
+        ),
       },
       {
         id: "pay",
         label: "Pay",
         minutes: 5,
-        done: any((companyId) => prisma.fixedSalary.count({ where: { employee: { companyId } } })),
+        // SU-Payroll-3: "Pay: 4 approved".
+        done: counted(
+          (companyId) => prisma.fixedSalary.count({ where: { employee: { companyId, isActive: true } } }),
+          (n) => `${n} approved`,
+        ),
       },
       {
         id: "cycle",
         label: "Cycle and tax",
         minutes: 4,
-        done: any((companyId) => prisma.payrollPeriod.count({ where: { companyId } })),
+        // SU-Payroll-3: "Cycle and tax: Monthly · 2 numbers missing".
+        done: withFigure(async (companyId) => {
+          const [periods, missing] = await Promise.all([
+            prisma.payrollPeriod.count({ where: { companyId } }),
+            prisma.employee.count({
+              where: { companyId, isActive: true, OR: [{ taxNumber: null }, { nssaNumber: null }] },
+            }),
+          ]);
+          const cycle = await prisma.company.findUnique({ where: { id: companyId }, select: { payrollCycle: true } });
+          const word = cycle?.payrollCycle === "FORTNIGHTLY" ? "Fortnightly" : "Monthly";
+          return {
+            done: periods > 0,
+            figure: periods > 0 ? `${word}${missing > 0 ? ` · ${missing} number${missing === 1 ? "" : "s"} missing` : ""}` : null,
+          };
+        }),
         blocked: blockedUnless(
           (companyId) => prisma.payeTable.count({ where: { companyId } }),
           { reason: "Statutory tables not on file", who: "an accountant" },
@@ -168,9 +244,24 @@ export const SETUP_TRACKS: readonly SetupTrack[] = [
         id: "first-run",
         label: "First pay run",
         minutes: 4,
-        done: any((companyId) =>
-          prisma.payrollRun.count({ where: { companyId, status: "APPROVED" } }),
-        ),
+        // SU-Payroll-3: "First pay run: November 2026, approved".
+        done: withFigure(async (companyId) => {
+          const run = await prisma.payrollRun.findFirst({
+            where: { companyId, status: { in: ["APPROVED", "POSTED"] } },
+            orderBy: { createdAt: "desc" },
+            select: { period: { select: { startDate: true } } },
+          });
+          const months = [
+            "January", "February", "March", "April", "May", "June",
+            "July", "August", "September", "October", "November", "December",
+          ];
+          return {
+            done: Boolean(run),
+            figure: run
+              ? `${months[run.period.startDate.getMonth()]} ${run.period.startDate.getFullYear()}, approved`
+              : null,
+          };
+        }),
         blocked: blockedUnless(
           (companyId) =>
             prisma.payrollRun.count({ where: { companyId, status: { in: ["SUBMITTED", "APPROVED"] } } }),
@@ -181,14 +272,33 @@ export const SETUP_TRACKS: readonly SetupTrack[] = [
         id: "pay-out",
         label: "Pay and payslips",
         minutes: 3,
-        done: any((companyId) =>
-          prisma.disbursementBatch.count({ where: { companyId, status: "PAID" } }),
-        ),
-        // One person cannot pay alone (SU-Gaps): the step says Needs a second
-        // person until a second approver exists.
+        // SU-Payroll-3: "Paid: US$ 1,179.50, cash".
+        done: withFigure(async (companyId) => {
+          const batch = await prisma.disbursementBatch.findFirst({
+            where: { companyId, status: "PAID" },
+            orderBy: { createdAt: "desc" },
+            select: { totalAmount: true, currency: true, method: true },
+          });
+          return {
+            done: Boolean(batch),
+            figure: batch
+              ? `${batch.currency} ${Number(batch.totalAmount).toLocaleString("en-US", { minimumFractionDigits: 2 })}, ${batch.method.toLowerCase()}`
+              : null,
+          };
+        }),
+        // One person cannot pay alone (SU-Gaps #6): the step says Needs a second
+        // person until an approver OTHER THAN the person reading exists — a
+        // solo owner cannot approve their own payout (the batch API refuses it).
         blocked: blockedUnless(
-          (companyId) =>
-            prisma.user.count({ where: { companyId, role: { in: [...PAY_APPROVE_ROLES] } } }),
+          (companyId, actingUserId) =>
+            prisma.user.count({
+              where: {
+                companyId,
+                isActive: true,
+                role: { in: [...PAY_APPROVE_ROLES] },
+                ...(actingUserId ? { id: { not: actingUserId } } : {}),
+              },
+            }),
           { reason: "Needs a second person", who: "a manager" },
         ),
       },
@@ -390,16 +500,46 @@ export const SETUP_TRACKS: readonly SetupTrack[] = [
         label: "First invoice",
         minutes: 3,
         done: any((companyId) => prisma.salesInvoice.count({ where: { companyId } })),
-        blocked: blockedUnless(
-          (companyId) => prisma.customer.count({ where: { companyId } }),
-          { reason: "No customer", who: "a bookkeeper" },
-        ),
+        // SU-Map: "Blocked until … No customer. No open period" — the period
+        // an entry falls in has to be open (SU-Gaps #11).
+        blocked: async (companyId) => {
+          const customers = await prisma.customer.count({ where: { companyId } });
+          if (customers === 0) return { reason: "No customer", who: "a bookkeeper" };
+          const now = new Date();
+          const open = await prisma.accountingPeriod.count({
+            where: {
+              companyId,
+              status: "OPEN",
+              startDate: { lte: now },
+              endDate: { gte: now },
+            },
+          });
+          return open === 0
+            ? { reason: "No open period", who: "an accountant" }
+            : null;
+        },
       },
     ],
   },
 ];
 
 export const SETUP_TRACK_IDS: readonly SetupTrackId[] = SETUP_TRACKS.map((track) => track.id);
+
+/** The board's track ids mapped onto the platform's verticals (`lib/platform/verticals.ts`), for reading the owner's picks back. */
+export const TRACK_TO_VERTICAL: Record<SetupTrackId, string> = {
+  shop: "RETAIL",
+  payroll: "PAYROLL",
+  school: "SCHOOLS",
+  gold: "GOLD",
+  workshop: "WORKSHOP",
+  sales: "CRM",
+  general: "GENERAL",
+};
+
+/** The verticals a workspace could run mapped back onto the board's tracks. */
+const VERTICAL_TO_TRACK: Record<string, SetupTrackId> = Object.fromEntries(
+  Object.entries(TRACK_TO_VERTICAL).map(([track, vertical]) => [vertical, track as SetupTrackId]),
+);
 
 export function setupTrack(id: string): SetupTrack | null {
   return SETUP_TRACKS.find((track) => track.id === id) ?? null;
@@ -414,6 +554,11 @@ export type SetupStepState = {
   label: string;
   minutes: number;
   done: boolean;
+  /**
+   * What the step's records earned (SU-Home: a done step shows its result —
+   * "Grocery", "162 products", "4 approved"), or null when it is not done.
+   */
+  figure: string | null;
   /** What blocks it, when something does (rule 07). */
   blocked: SetupBlock | null;
 };
@@ -435,13 +580,22 @@ export type SetupTrackState = {
  * One track, read from the records. A step is done when its read says so; a
  * step that is not done carries what blocks it, read the same way. The track
  * is done when every step is (its first trade has happened).
+ *
+ * `actingUserId` is the person reading (rule 07: a blocked step names who can
+ * unblock it — and whether THIS person is one of them).
  */
-export async function readTrack(companyId: string, track: SetupTrack): Promise<SetupTrackState> {
+export async function readTrack(
+  companyId: string,
+  track: SetupTrack,
+  actingUserId?: string | null,
+): Promise<SetupTrackState> {
   const steps: SetupStepState[] = [];
   for (const step of track.steps) {
-    const done = await step.done(companyId);
-    const blocked = done ? null : step.blocked ? await step.blocked(companyId) : null;
-    steps.push({ id: step.id, label: step.label, minutes: step.minutes, done, blocked });
+    const read = await step.done(companyId);
+    const done = typeof read === "boolean" ? read : read.done;
+    const figure = typeof read === "boolean" ? null : read.figure;
+    const blocked = done ? null : step.blocked ? await step.blocked(companyId, actingUserId) : null;
+    steps.push({ id: step.id, label: step.label, minutes: step.minutes, done, figure, blocked });
   }
   const next = steps.find((step) => !step.done) ?? null;
   return {
@@ -455,15 +609,30 @@ export async function readTrack(companyId: string, track: SetupTrack): Promise<S
   };
 }
 
-/** Every track the workspace runs, read from the records, in the order given. */
+/**
+ * Every track the workspace runs, read from the records, in the order the
+ * owner picked them (SU-Map: "in the order the owner picks" — Start wrote the
+ * positions onto the verticals), or the given ids when they name them.
+ */
 export async function readSetup(
   companyId: string,
-  ids: readonly SetupTrackId[] = SETUP_TRACK_IDS,
+  ids?: readonly SetupTrackId[],
+  actingUserId?: string | null,
 ): Promise<SetupTrackState[]> {
+  const picked = ids
+    ? Promise.resolve(new Map(ids.map((id, index) => [TRACK_TO_VERTICAL[id] ?? id, index] as const)))
+    : prisma.companyVertical
+        .findMany({ where: { companyId }, orderBy: { position: "asc" }, select: { vertical: true } })
+        .then((rows) => new Map(rows.map((row, index) => [row.vertical, index] as const)));
+  const positions = await picked;
+  const runOrder = [...positions.keys()]
+    .map((vertical) => VERTICAL_TO_TRACK[vertical as keyof typeof VERTICAL_TO_TRACK])
+    .filter((id): id is SetupTrackId => Boolean(id));
+  const order = runOrder.length > 0 ? runOrder : (ids ?? SETUP_TRACK_IDS);
   const states: SetupTrackState[] = [];
-  for (const id of ids) {
+  for (const id of order) {
     const track = setupTrack(id);
-    if (track) states.push(await readTrack(companyId, track));
+    if (track) states.push(await readTrack(companyId, track, actingUserId));
   }
   return states;
 }

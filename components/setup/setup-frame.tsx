@@ -126,11 +126,33 @@ export function SetupFrame({
         <button
           type="button"
           onClick={saveAndExit}
-          className="rounded-[7px] px-3 py-1.5 text-sm font-medium text-[var(--ink-2)] hover:bg-[var(--tray)]"
+          className="rounded-[7px] px-3 py-1.5 text-sm font-medium text-[var(--ink-2)] hover:bg-[var(--tray)] max-[719px]:hidden"
         >
           Save and exit
         </button>
+        {/* SU-Principles (Phone): "52px: back, Step 2 of 6 and the step name,
+            close" — a ✕, not the desktop words. */}
+        <button
+          type="button"
+          aria-label="Close"
+          onClick={saveAndExit}
+          className="hidden grid size-8 place-items-center rounded-[7px] text-[var(--ink-3)] hover:bg-[var(--tray)] max-[719px]:grid"
+        >
+          ✕
+        </button>
       </header>
+
+      {/* SU-Principles (Phone): "A progress rail under the bar" — a strip
+          under the 52px bar, filling as far as the current step. */}
+      <div
+        aria-hidden="true"
+        className="hidden h-[3px] flex-none bg-[var(--tray)] max-[719px]:block"
+      >
+        <div
+          className="h-full bg-[var(--action-fill)] transition-[width] duration-200"
+          style={{ width: `${((current.index + 1) / current.total) * 100}%` }}
+        />
+      </div>
 
       <div className="flex min-h-0 flex-1">
         {/* The aside: every step with its time; a done step shows its result. */}
@@ -160,8 +182,10 @@ export function SetupFrame({
                   <span className="min-w-0 flex-1">
                     <span className="block truncate">{step.label}</span>
                     <span className="block truncate text-xs text-[var(--ink-3)]">
+                      {/* SU-Principles: "a done step shows its result" — the
+                          figure its records earned, not the word Done. */}
                       {step.done
-                        ? "Done"
+                        ? (step.figure ?? "Done")
                         : step.blocked
                           ? `Needs ${step.blocked.who}`
                           : `${step.minutes} min`}
@@ -204,9 +228,12 @@ export function SetupFrame({
           <button
             type="button"
             onClick={skip}
-            className="h-8 rounded-[7px] px-3 text-sm text-[var(--ink-2)] hover:bg-[var(--tray)]"
+            className="h-8 rounded-[7px] px-3 text-sm text-[var(--ink-2)] hover:bg-[var(--tray)] max-[719px]:h-11 max-[719px]:w-full max-[719px]:text-center"
           >
-            Skip for now
+            {/* SU-Phone: the phone says "Skip", and stacks it full width over
+                the primary. */}
+            <span className="max-[719px]:hidden">Skip for now</span>
+            <span className="hidden max-[719px]:inline">Skip</span>
           </button>
           <button
             type="button"
