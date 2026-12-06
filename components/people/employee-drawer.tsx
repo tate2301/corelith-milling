@@ -41,6 +41,30 @@ export type EmployeeDrawerForm = {
   isActive: boolean;
 };
 
+/** Optional fields the update route lets a person clear, with `null`. */
+const CLEARABLE = ["nationalIdNumber", "departmentId", "gradeId", "supervisorId"] as const;
+
+/**
+ * The request body for the employees API from the drawer's form. The form
+ * holds "" for a field nobody filled in; the routes validate a field that is
+ * present, so "" is refused ("Validation failed" on a new employee, before
+ * this). A new employee leaves the empty fields out. An edit sends `null` for
+ * the ones it may clear, and leaves the rest out.
+ */
+export function employeeRequestBody(form: EmployeeDrawerForm, isEdit: boolean): Record<string, unknown> {
+  const body: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(form)) {
+    // The sign-in email is not part of the employee record.
+    if (key === "email") continue;
+    if (value === "" || value === undefined) {
+      if (isEdit && (CLEARABLE as readonly string[]).includes(key)) body[key] = null;
+      continue;
+    }
+    body[key] = value;
+  }
+  return body;
+}
+
 const EMPTY_FORM: EmployeeDrawerForm = {
   name: "",
   phone: "",

@@ -1,0 +1,83 @@
+import bcrypt from "bcryptjs";
+import type { PrismaClient } from "@prisma/client";
+
+import { repriceCompany } from "@/lib/platform/entitlements";
+import { clearUserFeatureOverrides } from "@/lib/platform/user-entitlements";
+import { appendUserManagementEvent } from "@/lib/platform/user-management-events";
+import { getAllowedUserRolesForWorkspace } from "@/lib/platform/vertical-roles";
+import type { UserRole } from "@/lib/roles";
+
+import { millRefusal } from "../errors";
+import { MILL_GROUPS, type MillGroupCode } from "./groups";
+import { setMillGroups } from "./membership";
+
+/**
+ * An admin makes someone's account from the mill's own dashboard: Settings ›
+ * Who does what › Add a person. The account and the mill groups are made
+ * together, so a person can sign in and land on their own work at once.
+ *
+ * Core's rule is kept: only the workspace's owner makes accounts, as on
+ * core's Users page (an account is a new way into the workspace). The
+ * person's core sign-in role follows their groups, so an admin chooses what
+ * the person does at the mill, not a core role:
+ *
+ *   Accountant, Outside accountant   Finance officer (Books' payment pages)
+ *   Management                       Manager (runs the mill, no money rights)
+ *   anyone else                      Clerk (the mill's groups decide what they reach)
+ */
+
+type Db = PrismaClient;
+
+/** The core role a person with these groups signs in with. */
+export function coreRoleFor(groups: readonly MillGroupCode[]): UserRole {
+  if (groups.includes("ACCOUNTANT") || groups.includes("AUDITOR")) return "FINANCE_OFFICER";
+  if (groups.includes("MANAGEMENT")) return "MANAGER";
+  return "CLERK";
+}
+
+export interface NewPersonInput {
+  companyId: string;
+  actor: { id: string; role: string };
+  workspace: { workspaceProfile: string | null | undefined; enabledFeatures?: string[] };
+  name: string;
+  email: string;
+  password: string;
+  groups: string[];
+}
+
+export async function createMillPerson(db: Db, input: NewPersonInput) {
+  if (input.actor.role !== "SUPERADMIN") throw millRefusal("Only the owner makes accounts. Ask them to add this person.");
+  const name = input.name.trim();
+  if (name.length < 2) throw millRefusal("Enter the person's full name.");
+  const email = input.email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw millRefusal("Enter a working email address: it is how they sign in.");
+  if (input.password.length < 8) throw millRefusal("The temporary password is at least 8 characters.");
+  const known = new Set<string>(MILL_GROUPS.map((group) => group.code));
+  const groups = [...new Set(input.groups)].filter((code): code is MillGroupCode => known.has(code));
+  if (!groups.length) throw millRefusal("Choose what this person does at the mill: tick at least one group.");
+
+  const role = coreRoleFor(groups);
+  if (!getAllowedUserRolesForWorkspace(input.workspace).includes(role)) {
+    throw millRefusal(`This workspace does not offer the ${role.toLowerCase().replace("_", " ")} sign-in role that these groups need.`);
+  }
+  if (await db.user.findFirst({ where: { email: { equals: email, mode: "insensitive" } }, select: { id: true } })) {
+    throw millRefusal("Someone already has an account with that email.");
+  }
+
+  const user = await db.user.create({
+    data: { companyId: input.companyId, name, email, password: await bcrypt.hash(input.password, 12), role, isActive: true },
+    select: { id: true, name: true, email: true, role: true },
+  });
+  await clearUserFeatureOverrides(user.id);
+  await repriceCompany(input.companyId);
+  await appendUserManagementEvent({
+    companyId: input.companyId,
+    actorId: input.actor.id,
+    actorRole: input.actor.role,
+    eventType: "USER_CREATE",
+    message: `Created ${role} user ${email} from the mill's Who does what`,
+    payload: { userId: user.id, targetRole: role, targetActive: true, groups },
+  });
+  const saved = await setMillGroups(db, { companyId: input.companyId, actorId: input.actor.id, userId: user.id, groups });
+  return { ...user, groups: saved };
+}

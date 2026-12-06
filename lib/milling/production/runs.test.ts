@@ -5,7 +5,7 @@
  * run that would take an input below zero names it, an untreated input is
  * refused, and the bag's cost is its cost-of-sales inputs.
  */
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "@/lib/prisma";
 
@@ -89,5 +89,16 @@ describe("a production run", () => {
     await expect(run({ batchNumber: "GM-0003", bags: 1000 })).rejects.toThrow("Not enough White maize (grain): 1650 free, 11000 needed. Stores fixes the receipt first.");
     expect(await free("MAIZE")).toBe(1650);
     await expect(run({ batchNumber: "GM-0004", producedOn: "2999-01-01" })).rejects.toThrow("today or earlier");
+  });
+
+  it("counts a run after midnight on the night shift as today's, though it is still yesterday in UTC", async () => {
+    // 23:30 UTC on the 9th is 01:30 on the 10th at the mill (Harare, UTC+2).
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-09T23:30:00Z") });
+    try {
+      await expect(run({ batchNumber: "GM-NIGHT-1", bags: 1, producedOn: "2026-12-10" })).resolves.toMatchObject({ batchNumber: "GM-NIGHT-1" });
+      await expect(run({ batchNumber: "GM-NIGHT-2", bags: 1, producedOn: "2026-12-11" })).rejects.toThrow("today or earlier");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

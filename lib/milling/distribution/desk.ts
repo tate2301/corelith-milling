@@ -32,11 +32,16 @@ async function customersOf(db: Db, ids: string[]) {
   return (id: string) => rows.find((row) => row.id === id);
 }
 
-export type DeskOrder = { id: string; code: string; customer: string; phone: string | null; bags: number; status: string; rep: string | null; driver: string | null; agent: string | null; loggedAt: string; wantedBy: string | null };
+export type DeskOrder = { quotation: { number: string; pdf: string } | null; id: string; code: string; customer: string; phone: string | null; bags: number; status: string; rep: string | null; driver: string | null; agent: string | null; loggedAt: string; wantedBy: string | null };
 
-async function rowsOf(db: Db, orders: Array<{ id: string; code: string; customerId: string; status: string; salesRepId: string | null; driverId: string | null; marketingAgentId: string | null; createdAt: Date; requiredDate: Date | null; lines: Array<{ bags: number }> }>): Promise<DeskOrder[]> {
-  const [person, customer] = await Promise.all([names(db, orders.flatMap((order) => [order.salesRepId, order.driverId, order.marketingAgentId])), customersOf(db, orders.map((order) => order.customerId))]);
+async function rowsOf(db: Db, orders: Array<{ quotationId: string | null; id: string; code: string; customerId: string; status: string; salesRepId: string | null; driverId: string | null; marketingAgentId: string | null; createdAt: Date; requiredDate: Date | null; lines: Array<{ bags: number }> }>): Promise<DeskOrder[]> {
+  const [person, customer, quotes] = await Promise.all([
+    names(db, orders.flatMap((order) => [order.salesRepId, order.driverId, order.marketingAgentId])),
+    customersOf(db, orders.map((order) => order.customerId)),
+    db.salesQuotation.findMany({ where: { id: { in: orders.flatMap((order) => (order.quotationId ? [order.quotationId] : [])) } }, select: { id: true, quotationNumber: true } }),
+  ]);
   return orders.map((order) => ({
+    quotation: order.quotationId && quotes.some((row) => row.id === order.quotationId) ? { number: quotes.find((row) => row.id === order.quotationId)!.quotationNumber, pdf: `/api/milling/customer-orders/${order.id}/quote?download=1` } : null,
     id: order.id,
     code: order.code,
     customer: customer(order.customerId)?.name ?? "",

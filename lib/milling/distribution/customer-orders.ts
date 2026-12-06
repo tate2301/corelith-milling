@@ -1,3 +1,4 @@
+import { settleOrderQuote } from "../books/order-quote";
 import { Prisma, type PrismaClient } from "@prisma/client";
 
 import { writeMillAuditEvent } from "@/lib/milling/audit/write";
@@ -82,7 +83,7 @@ export async function logCustomerOrder(
   args: {
     actor: OrderActor;
     customerId?: string | null;
-    newCustomer?: { name: string; phone?: string | null } | null;
+    newCustomer?: { name: string; phone?: string | null; contactName?: string | null; email?: string | null; area?: string | null; address?: string | null } | null;
     destinationId?: string | null;
     requiredDate?: string | null;
     notes?: string | null;
@@ -101,7 +102,17 @@ export async function logCustomerOrder(
       await assertNothingOwed(tx, { companyId: actor.companyId, customerId, what: "order" });
     } else {
       const created = await tx.customer.create({
-        data: { companyId: actor.companyId, name: args.newCustomer!.name.trim(), phone: args.newCustomer!.phone?.trim() || null },
+        data: {
+          companyId: actor.companyId,
+          name: args.newCustomer!.name.trim(),
+          phone: args.newCustomer!.phone?.trim() || null,
+          contactName: args.newCustomer!.contactName?.trim() || null,
+          email: args.newCustomer!.email?.trim().toLowerCase() || null,
+          area: args.newCustomer!.area?.trim() || null,
+          address: args.newCustomer!.address?.trim() || null,
+          // Who found them: the marketing agent.
+          createdById: actor.userId,
+        },
         select: { id: true, name: true },
       });
       customerId = created.id;
@@ -190,6 +201,8 @@ export async function markOrderOngoing(db: Db, args: { actor: OrderActor; orderI
     if (order.status !== "PENDING") throw millRefusal(`${order.code} is ${order.status.toLowerCase()}.`);
     const updated = await tx.millingCustomerOrder.update({ where: { id: order.id }, data: { status: "ONGOING", ongoingAt: new Date() } });
     await audit(tx, actor.companyId, actor.userId, order.id, "ongoing", { from: "PENDING", to: "ONGOING" });
+    // The buyer confirmed: the quotation they were sent is accepted.
+    await settleOrderQuote(tx, { companyId: actor.companyId, quotationId: order.quotationId, to: "ACCEPTED" });
     return updated;
   });
 }
@@ -214,6 +227,7 @@ export async function cancelCustomerOrder(db: Db, args: { actor: OrderActor; ord
       data: { status: "CANCELLED", cancelledAt: new Date(), cancelledById: actor.userId, cancelReason: args.reason.trim() },
     });
     await audit(tx, actor.companyId, actor.userId, order.id, "cancelled", { from: order.status, to: "CANCELLED" }, args.reason);
+    await settleOrderQuote(tx, { companyId: actor.companyId, quotationId: order.quotationId, to: "VOIDED" });
     return updated;
   });
 }

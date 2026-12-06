@@ -34,11 +34,12 @@ const groups: ListSpec = {
     { key: "count", label: "Groups held", kind: "number", cell: "num", width: "120px", align: "end", priority: 2 },
     { key: "access", label: "Access", kind: "status", cell: "dot", tones: { Active: "ok", Removed: "hollow", Everything: "info" }, width: "120px", align: "start", priority: 2 },
   ],
+  primary: { label: "Add a person", icon: "plus", requires: mill("settings.manage"), sheet: "mill-person-new" },
   rowHref: "/milling/settings/groups?sheet=mill-person-groups&id={id}",
   rowMenu: [{ key: "edit", label: "Change groups", requires: mill("settings.manage"), do: { sheet: "mill-person-groups" } }],
   bulk: [{ key: "export" }],
   card: { title: "name", badge: "access", figure: "", meta: "{groups}" },
-  empty: { icon: "Users", title: "No one to place yet", line: "Add people under People first; they appear here to be given groups." },
+  empty: { icon: "Users", title: "No one to place yet", line: "Add the first person here: their account and what they do at the mill are made together.", primary: { label: "Add a person", sheet: "mill-person-new", requires: mill("settings.manage") } },
 };
 
 export const GROUPS_LIST: ReportDefinition = {

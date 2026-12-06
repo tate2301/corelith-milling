@@ -34,4 +34,43 @@ const personGroups: SheetKind = {
   requires: [["ext:milling", "settings.manage"]],
 };
 
-export const GROUP_SHEETS: Record<string, SheetKind> = { "mill-person-groups": personGroups };
+/**
+ * The owner adds a person: name, email, a temporary password and the groups
+ * they work in. Their sign-in role follows the groups (lib/milling/access/people.ts).
+ */
+const personNew: SheetKind = {
+  title: "Add a person",
+  sub: "They sign in with this email and password, and land on their own work. Tick what they do at the mill: one person may do several.",
+  cur: "US$",
+  sections: [
+    {
+      fields: [
+        { id: "name", t: "text", l: "Full name", needed: "Enter their full name." },
+        { id: "email", t: "text", l: "Email", half: true, needed: "Enter their email: it is how they sign in." },
+        { id: "password", t: "text", l: "Temporary password", half: true, mono: true, needed: "Enter a temporary password, at least 8 characters.", h: "They change it after signing in." },
+      ],
+    },
+    {
+      title: "What they do",
+      fields: MILL_GROUPS.map((group) => ({ id: group.code, t: "toggle" as const, l: group.name, h: group.description, opt: true, optQuiet: true })),
+    },
+  ],
+  note: (values) => (MILL_GROUPS.some((group) => values[group.code] === true) ? "" : "Tick at least one group."),
+  primary: "Add person",
+  primaryDisabled: (values) => !MILL_GROUPS.some((group) => values[group.code] === true),
+  done: (result) => `${String((result as { name?: string } | null)?.name ?? "Person")} added`,
+  submit: (values) => ({
+    method: "POST",
+    url: "/api/milling/people",
+    body: {
+      name: String(values.name ?? "").trim(),
+      email: String(values.email ?? "").trim(),
+      password: String(values.password ?? ""),
+      groups: MILL_GROUPS.filter((group) => values[group.code] === true).map((group) => group.code as MillGroupCode),
+    },
+  }),
+  invalidate: [["list"], ["milling"]],
+  requires: [["ext:milling", "settings.manage"]],
+};
+
+export const GROUP_SHEETS: Record<string, SheetKind> = { "mill-person-groups": personGroups, "mill-person-new": personNew };
