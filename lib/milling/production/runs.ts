@@ -7,6 +7,7 @@ import { writeMillAuditEvent } from "@/lib/milling/audit/write";
 import { treatmentsOf } from "../books/cost-treatment";
 import { millRefusal } from "../errors";
 import { nextDailyCode } from "../records/codes";
+import { millDay } from "../sellers/trips";
 import { createLot, issueOldestFirst, receiveIntoLot, StockLedgerError } from "../stock/ledger";
 
 /**
@@ -60,7 +61,8 @@ export async function recordProductionRun(db: Db, args: RunInput) {
   if (!batchNumber) throw millRefusal("Enter the batch number.");
   const producedOn = new Date(`${args.producedOn}T00:00:00Z`);
   if (Number.isNaN(producedOn.getTime())) throw millRefusal("Enter the date produced.");
-  if (producedOn.getTime() > Date.now()) throw millRefusal("The date produced is today or earlier.");
+  // Today is the mill's day (Harare, UTC+2), so a run after midnight on the night shift is today's.
+  if (producedOn.getTime() > millDay().getTime()) throw millRefusal("The date produced is today or earlier.");
   if (args.actualInputKg !== null && args.actualInputKg !== undefined && !(args.actualInputKg >= 0)) throw millRefusal("The maize used is nothing or more.");
 
   return db.$transaction(async (tx) => {

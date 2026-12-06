@@ -56,7 +56,7 @@ const orderNew: SheetKind = {
       _destination: lookups.destinations.map((row) => ({ id: row.id, label: row.name })),
       _products: products,
       _net: Object.fromEntries(lookups.products.map((product) => [product.id, product.netWeightKg])),
-      customer: "",
+      customer: NEW_CUSTOMER,
       destination: "Collected",
       unit: IN_BAGS,
     };
@@ -64,9 +64,14 @@ const orderNew: SheetKind = {
   sections: [
     {
       fields: [
-        { id: "customer", t: "text", l: "Customer", o: (values) => [...labels(values, "customer"), NEW_CUSTOMER], needed: "Choose the customer, or add a new one." },
-        { id: "newName", t: "text", l: "New customer's name", half: true, show: (values) => values.customer === NEW_CUSTOMER, needed: "Name the new customer." },
-        { id: "newPhone", t: "text", l: "Phone", half: true, opt: true, show: (values) => values.customer === NEW_CUSTOMER },
+        // A new buyer first: marketing mostly logs buyers it has just found.
+        { id: "customer", t: "text", l: "Customer", o: (values) => [NEW_CUSTOMER, ...labels(values, "customer")], needed: "Choose the customer, or add a new one." },
+        { id: "newName", t: "text", l: "Business or buyer's name", show: (values) => values.customer === NEW_CUSTOMER, needed: "Name the new customer." },
+        { id: "newContact", t: "text", l: "Contact person", half: true, opt: true, show: (values) => values.customer === NEW_CUSTOMER },
+        { id: "newPhone", t: "text", l: "Phone", half: true, opt: true, show: (values) => values.customer === NEW_CUSTOMER, h: "A number the rep can call." },
+        { id: "newEmail", t: "text", l: "Email", half: true, opt: true, show: (values) => values.customer === NEW_CUSTOMER },
+        { id: "newArea", t: "text", l: "Town or area", half: true, opt: true, show: (values) => values.customer === NEW_CUSTOMER },
+        { id: "newAddress", t: "text", l: "Address or where to find them", opt: true, show: (values) => values.customer === NEW_CUSTOMER },
         { id: "destination", t: "text", l: "Deliver to", half: true, o: (values) => ["Collected", ...labels(values, "destination")] },
         { id: "wanted", t: "date", l: "Wanted by", half: true, opt: true, earliest: "today", clearable: true },
       ],
@@ -110,7 +115,10 @@ const orderNew: SheetKind = {
     url: "/api/milling/customer-orders",
     body: {
       customerId: values.customer === NEW_CUSTOMER ? null : idOf(values, "customer"),
-      newCustomer: values.customer === NEW_CUSTOMER ? { name: text(values.newName), phone: text(values.newPhone) || null } : null,
+      newCustomer:
+        values.customer === NEW_CUSTOMER
+          ? { name: text(values.newName), phone: text(values.newPhone) || null, contactName: text(values.newContact) || null, email: text(values.newEmail) || null, area: text(values.newArea) || null, address: text(values.newAddress) || null }
+          : null,
       destinationId: values.destination === "Collected" ? null : idOf(values, "destination"),
       requiredDate: values.wanted ?? null,
       lines: orderLines(values),

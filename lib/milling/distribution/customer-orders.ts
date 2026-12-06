@@ -82,7 +82,7 @@ export async function logCustomerOrder(
   args: {
     actor: OrderActor;
     customerId?: string | null;
-    newCustomer?: { name: string; phone?: string | null } | null;
+    newCustomer?: { name: string; phone?: string | null; contactName?: string | null; email?: string | null; area?: string | null; address?: string | null } | null;
     destinationId?: string | null;
     requiredDate?: string | null;
     notes?: string | null;
@@ -101,7 +101,17 @@ export async function logCustomerOrder(
       await assertNothingOwed(tx, { companyId: actor.companyId, customerId, what: "order" });
     } else {
       const created = await tx.customer.create({
-        data: { companyId: actor.companyId, name: args.newCustomer!.name.trim(), phone: args.newCustomer!.phone?.trim() || null },
+        data: {
+          companyId: actor.companyId,
+          name: args.newCustomer!.name.trim(),
+          phone: args.newCustomer!.phone?.trim() || null,
+          contactName: args.newCustomer!.contactName?.trim() || null,
+          email: args.newCustomer!.email?.trim().toLowerCase() || null,
+          area: args.newCustomer!.area?.trim() || null,
+          address: args.newCustomer!.address?.trim() || null,
+          // Who found them: the marketing agent.
+          createdById: actor.userId,
+        },
         select: { id: true, name: true },
       });
       customerId = created.id;

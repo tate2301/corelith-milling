@@ -42,7 +42,17 @@ const line = z
 const body = z
   .object({
     customerId: z.string().uuid().nullable().optional(),
-    newCustomer: z.object({ name: z.string().trim().min(2, "Name the new customer.").max(200), phone: z.string().trim().max(40).nullable().optional() }).nullable().optional(),
+    newCustomer: z
+      .object({
+        name: z.string().trim().min(2, "Name the new customer.").max(200),
+        phone: z.string().trim().max(40).nullable().optional(),
+        contactName: z.string().trim().max(200).nullable().optional(),
+        email: z.union([z.string().trim().email("That email does not look right."), z.literal(""), z.null()]).optional(),
+        area: z.string().trim().max(200).nullable().optional(),
+        address: z.string().trim().max(500).nullable().optional(),
+      })
+      .nullable()
+      .optional(),
     destinationId: z.string().uuid().nullable().optional(),
     requiredDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
     notes: z.string().max(2000).nullable().optional(),
