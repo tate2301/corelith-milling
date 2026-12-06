@@ -1,3 +1,4 @@
+import { settleOrderQuote } from "../books/order-quote";
 import { Prisma, type PrismaClient } from "@prisma/client";
 
 import { writeMillAuditEvent } from "@/lib/milling/audit/write";
@@ -200,6 +201,8 @@ export async function markOrderOngoing(db: Db, args: { actor: OrderActor; orderI
     if (order.status !== "PENDING") throw millRefusal(`${order.code} is ${order.status.toLowerCase()}.`);
     const updated = await tx.millingCustomerOrder.update({ where: { id: order.id }, data: { status: "ONGOING", ongoingAt: new Date() } });
     await audit(tx, actor.companyId, actor.userId, order.id, "ongoing", { from: "PENDING", to: "ONGOING" });
+    // The buyer confirmed: the quotation they were sent is accepted.
+    await settleOrderQuote(tx, { companyId: actor.companyId, quotationId: order.quotationId, to: "ACCEPTED" });
     return updated;
   });
 }
@@ -224,6 +227,7 @@ export async function cancelCustomerOrder(db: Db, args: { actor: OrderActor; ord
       data: { status: "CANCELLED", cancelledAt: new Date(), cancelledById: actor.userId, cancelReason: args.reason.trim() },
     });
     await audit(tx, actor.companyId, actor.userId, order.id, "cancelled", { from: order.status, to: "CANCELLED" }, args.reason);
+    await settleOrderQuote(tx, { companyId: actor.companyId, quotationId: order.quotationId, to: "VOIDED" });
     return updated;
   });
 }

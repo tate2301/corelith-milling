@@ -129,6 +129,7 @@ const orders: ListSpec = {
   ],
   rowHref: "/milling/collections/{customerId}",
   rowMenu: [
+    { key: "quotation", label: "Download the quotation (PDF)", requires: [...mill("order.log"), ...mill("order.assign"), ...mill("order.work")], when: [{ column: "stateKey", op: "isNot", value: ["CANCELLED"] }], do: { href: "/api/milling/customer-orders/{id}/quote?download=1" } },
     { key: "assign", label: "Assign a sales rep", requires: mill("order.assign"), when: [{ column: "stateKey", op: "is", value: ["PENDING", "ONGOING"] }], do: { sheet: "mill-order-assign" } },
     { key: "ongoing", label: "Customer confirmed", requires: mill("order.work"), when: [{ column: "stateKey", op: "is", value: ["PENDING"] }, { column: "assigned", op: "is", value: ["Yes"] }], do: { confirm: { title: "Has the customer confirmed?", body: "The order moves to Ongoing, ready to be put on a trip.", confirm: "Mark Ongoing" }, endpoint: "/api/milling/customer-orders/ongoing-many" } },
     { key: "voucher-new", label: "Issue the customer a voucher", requires: mill("voucher.issue"), when: [{ column: "stateKey", op: "is", value: ["PENDING", "ONGOING"] }], do: { sheet: "mill-voucher-new" } },

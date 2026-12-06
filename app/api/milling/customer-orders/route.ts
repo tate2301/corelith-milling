@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { millRoute, readBody } from "@/lib/milling/api";
+import { isRefusal, millRoute, readBody } from "@/lib/milling/api";
+import { quoteOrder } from "@/lib/milling/books/order-quote";
 import { logCustomerOrder, orderScope } from "@/lib/milling/distribution/customer-orders";
 import { orderActor } from "@/lib/milling/distribution/order-many";
 import { prisma } from "@/lib/prisma";
@@ -61,4 +62,14 @@ const body = z
   .refine((value) => Boolean(value.customerId) || Boolean(value.newCustomer), "Choose the customer, or add a new one.");
 
 /** Marketing logs an order; it lands as Pending, with the agent on it. */
-export const POST = millRoute("order.log", async (context, request) => logCustomerOrder(prisma, { actor: orderActor(context), ...(await readBody(request, body)) }));
+export const POST = millRoute("order.log", async (context, request) => {
+  const order = await logCustomerOrder(prisma, { actor: orderActor(context), ...(await readBody(request, body)) });
+  // The quotation for the buyer, priced from the system's prices. An order with a bag that has no price is
+  // still logged; the answer says what to set so it can be quoted.
+  try {
+    return { ...order, quotation: await quoteOrder(prisma, { companyId: context.companyId, userId: context.userId, orderId: order.id }), quoteIssue: null };
+  } catch (error) {
+    if (!isRefusal(error)) throw error;
+    return { ...order, quotation: null, quoteIssue: error.message };
+  }
+});

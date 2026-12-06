@@ -723,6 +723,8 @@ model MillingCustomerOrder {
   salesRepId    String?
   /// The driver taking it out, when the order is assigned with one. Optional: a rep may drive, or the buyer collect.
   driverId      String?
+  /// The quotation (core's SalesQuotation) made for the buyer when the order was logged; its PDF goes to them.
+  quotationId   String?   @unique
   assignedById  String?
   assignedAt    DateTime?
   ongoingAt     DateTime?

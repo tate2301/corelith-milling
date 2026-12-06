@@ -50,12 +50,13 @@ const orderNew: SheetKind = {
     const products: Slot[] = lookups.products
       .filter((product) => product.unit === "BAG")
       .slice(0, PRODUCT_SLOTS)
-      .map((product) => ({ id: product.id, name: product.name, sub: product.netWeightKg ? `${product.netWeightKg} kg` : undefined }));
+      .map((product) => ({ id: product.id, name: product.name, sub: [product.netWeightKg ? `${product.netWeightKg} kg` : null, product.standardPrice > 0 ? `${product.standardPrice.toFixed(2)} a bag` : "no price set"].filter(Boolean).join(" · ") }));
     return {
       _customer: lookups.customers.map((row) => ({ id: row.id, label: row.name })),
       _destination: lookups.destinations.map((row) => ({ id: row.id, label: row.name })),
       _products: products,
       _net: Object.fromEntries(lookups.products.map((product) => [product.id, product.netWeightKg])),
+      _price: Object.fromEntries(lookups.products.map((product) => [product.id, product.standardPrice])),
       customer: NEW_CUSTOMER,
       destination: "Collected",
       unit: IN_BAGS,
@@ -94,22 +95,46 @@ const orderNew: SheetKind = {
             p: "0",
             schema: z.string().refine((value) => !value || whole.safeParse(value).success || tonnes.safeParse(value).success, "A number."),
             h: (values: SheetValues) => {
-              if (values.unit !== IN_TONNES) return "";
-              const t = numberOf(values[`qty${index}`]);
               const product = item(values);
-              if (!t || !product) return "";
+              if (!product) return "";
+              const price = ((values._price as Record<string, number> | undefined) ?? {})[product.id] ?? 0;
+              const priced = price > 0 ? `${price.toFixed(2)} a bag` : "no price set";
+              if (values.unit !== IN_TONNES) return priced;
+              const t = numberOf(values[`qty${index}`]);
+              if (!t) return priced;
               const bags = bagsOf(t, ((values._net as Record<string, number | null> | undefined) ?? {})[product.id]);
-              return bags === null ? "Not a whole number of bags." : `${bags.toLocaleString("en-GB")} bags`;
+              return bags === null ? "Not a whole number of bags." : `${bags.toLocaleString("en-GB")} bags · ${priced}`;
             },
           },
         ]),
       ],
     },
   ],
-  note: "Bags are charged at the price list's price.",
+  note: (values) => {
+    const price = (values._price as Record<string, number> | undefined) ?? {};
+    const net = (values._net as Record<string, number | null> | undefined) ?? {};
+    const rows = slotItems(values, "products").flatMap((product, index) => {
+      const amount = numberOf(values[`qty${index}`]);
+      if (!amount || amount <= 0) return [];
+      const bags = values.unit === IN_TONNES ? bagsOf(amount, net[product.id]) : amount;
+      return [{ name: product.name, bags, price: price[product.id] ?? 0 }];
+    });
+    if (!rows.length) return "The quotation is priced from the system's prices when you log the order.";
+    const unpriced = rows.filter((row) => row.price <= 0);
+    if (unpriced.length) return `No price is set for ${unpriced.map((row) => row.name).join(", ")}: ask accounting to set it, or the order cannot be quoted.`;
+    const total = rows.reduce((sum, row) => sum + (row.bags ?? 0) * row.price, 0);
+    return `Quotation total ${total.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} US dollars, for you to send to the buyer as a PDF.`;
+  },
   primary: "Log order",
   primaryDisabled: (values) => !orderLines(values).length,
-  done: (result) => `${String((result as { code?: string } | null)?.code ?? "Order")} logged as Pending`,
+  done: (result) => {
+    const order = result as { code?: string; quotation?: { number: string; total: number } | null; quoteIssue?: string | null } | null;
+    const code = String(order?.code ?? "Order");
+    if (order?.quotation) return `${code} logged. Quotation ${order.quotation.number} for ${order.quotation.total.toFixed(2)} US dollars is ready to send.`;
+    return order?.quoteIssue ? `${code} logged, but no quotation: ${order.quoteIssue}` : `${code} logged as Pending`;
+  },
+  // The quotation PDF opens as soon as the order is saved, to download and send to the buyer.
+  newTab: { when: () => true, href: (result) => (result as { quotation?: { pdf: string } | null } | null)?.quotation?.pdf ?? null },
   submit: (values) => ({
     method: "POST",
     url: "/api/milling/customer-orders",

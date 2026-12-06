@@ -69,11 +69,13 @@ export default function MarketingPage() {
                 <StatusList
                   items={board.orders.map((order) => ({
                     id: order.id,
+                    // A row downloads the quotation to send to the buyer.
+                    href: order.quotation?.pdf,
                     name: order.customer,
                     state: stateOf(order),
                     figure: whole(order.bags),
                     sub: "bags",
-                    meta: [order.code, `logged ${day(order.loggedAt)}`, order.rep ? `rep ${order.rep}` : null].filter(Boolean).join(" · "),
+                    meta: [order.code, order.quotation ? `quotation ${order.quotation.number}: download` : null, `logged ${day(order.loggedAt)}`, order.rep ? `rep ${order.rep}` : null].filter(Boolean).join(" · "),
                   }))}
                 />
               </Panel>
