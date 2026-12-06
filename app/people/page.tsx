@@ -29,7 +29,7 @@ import {
 } from "@/components/core";
 import { MenuButton, type MenuEntry } from "@/components/core/menu";
 import { PeopleShell } from "@/components/people/people-shell";
-import { EmployeeDrawer, type EmployeeDrawerForm } from "@/components/people/employee-drawer";
+import { EmployeeDrawer, employeeRequestBody, type EmployeeDrawerForm } from "@/components/people/employee-drawer";
 import { EMPLOYMENT_TYPE_LABEL } from "@/components/records/people-directory";
 import {
   Dialog,
@@ -197,7 +197,7 @@ function HumanResourcesContent() {
     mutationFn: (values: EmployeeDrawerForm) =>
       fetchJson("/api/employees", {
         method: "POST",
-        body: JSON.stringify(values),
+        body: JSON.stringify(employeeRequestBody(values, false)),
       }),
     onSuccess: () => {
       toast({ title: "Employee added successfully" });
@@ -214,7 +214,7 @@ function HumanResourcesContent() {
     mutationFn: ({ id, values }: { id: string; values: EmployeeDrawerForm }) =>
       fetchJson(`/api/employees/${id}`, {
         method: "PATCH",
-        body: JSON.stringify(values),
+        body: JSON.stringify(employeeRequestBody(values, true)),
       }),
     onSuccess: () => {
       toast({ title: "Employee updated" });
