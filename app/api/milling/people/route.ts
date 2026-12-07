@@ -12,6 +12,15 @@ const body = z.object({
   groups: z.array(z.string()).min(1, "Tick at least one group.").max(MILL_GROUPS.length),
 });
 
+/** Employees and sign-in users, for crews, supervisors, drivers and sellers. */
+export const GET = millRoute(null, async ({ companyId }) => {
+  const [employees, users] = await Promise.all([
+    prisma.employee.findMany({ where: { companyId, isActive: true }, select: { id: true, name: true, employeeId: true, jobTitle: true }, orderBy: { name: "asc" } }),
+    prisma.user.findMany({ where: { companyId, isActive: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+  ]);
+  return { employees, users };
+});
+
 /** The owner adds a person from Who does what: their account and mill groups together. */
 export const POST = millRoute("settings.manage", async ({ companyId, session }, request) => {
   const input = await readBody(request, body);
