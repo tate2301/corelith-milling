@@ -43,11 +43,18 @@ export interface NewPersonInput {
   email: string;
   password: string;
   groups: string[];
+  /** An HR employee this sign-in belongs to: their name is used when none is typed, and the record is linked to the account. */
+  employeeId?: string | null;
 }
 
 export async function createMillPerson(db: Db, input: NewPersonInput) {
   if (input.actor.role !== "SUPERADMIN") throw millRefusal("Only the owner makes accounts. Ask them to add this person.");
-  const name = input.name.trim();
+  const employee = input.employeeId
+    ? await db.employee.findFirst({ where: { id: input.employeeId, companyId: input.companyId, isActive: true }, select: { id: true, name: true, userId: true } })
+    : null;
+  if (input.employeeId && !employee) throw millRefusal("That employee was not found.");
+  if (employee?.userId) throw millRefusal(`${employee.name} already has a sign-in.`);
+  const name = (input.name.trim() || employee?.name || "").trim();
   if (name.length < 2) throw millRefusal("Enter the person's full name.");
   const email = input.email.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw millRefusal("Enter a working email address: it is how they sign in.");
@@ -68,6 +75,7 @@ export async function createMillPerson(db: Db, input: NewPersonInput) {
     data: { companyId: input.companyId, name, email, password: await bcrypt.hash(input.password, 12), role, isActive: true },
     select: { id: true, name: true, email: true, role: true },
   });
+  if (employee) await db.employee.update({ where: { id: employee.id }, data: { userId: user.id } });
   await clearUserFeatureOverrides(user.id);
   await repriceCompany(input.companyId);
   await appendUserManagementEvent({
