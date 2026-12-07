@@ -165,7 +165,7 @@ const orderAssign: SheetKind = {
   sections: [
     {
       fields: [
-        { id: "rep", t: "text", l: "Sales rep", half: true, o: (values) => labels(values, "rep"), needed: "Choose the sales rep.", h: (values) => (labels(values, "rep").length ? "" : "Nobody is in the Sales rep group yet: add them in Who does what.") },
+        { id: "rep", t: "text", l: "Sales rep", half: true, o: (values) => labels(values, "rep"), needed: "Choose the sales rep.", h: (values) => (labels(values, "rep").length ? "" : "Only people with a sign-in in the Sales rep group appear here. Add the person in Who does what (Add a person, tick Sales rep); an HR employee record alone is not enough.") },
         { id: "driver", t: "text", l: "Driver", half: true, opt: true, o: (values) => labels(values, "driver", true) },
       ],
     },
