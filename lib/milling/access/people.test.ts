@@ -12,7 +12,7 @@ import { makeEmployee } from "../testing/fixture";
 
 import { CORE_FEATURES_USED, setMillGroups } from "./membership";
 import { MILL_GROUP_CODES } from "./groups";
-import { coreRoleFor, createMillPerson } from "./people";
+import { alignCoreRole, coreRoleFor, createMillPerson } from "./people";
 
 const run = Date.now().toString(36);
 let companyId = "";
@@ -58,6 +58,19 @@ describe("the sign-in role follows the groups", () => {
 });
 
 describe("adding a person", () => {
+  it("moves a Sales Rep sign-in, which core pins to the CRM, to the role its groups call for", async () => {
+    const pinned = await prisma.user.create({ data: { name: "Pinned Rep", email: `pinned-${run}@x.test`, role: "SALES_REP", companyId } });
+    await setMillGroups(prisma, { companyId, actorId: ownerId, userId: pinned.id, groups: ["SALES_REP"] });
+    expect(await alignCoreRole(prisma, { companyId, actorId: ownerId, userId: pinned.id, groups: ["SALES_REP"] })).toEqual({ from: "SALES_REP", to: "CLERK" });
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: pinned.id } })).role).toBe("CLERK");
+    // Already usable: untouched.
+    expect(await alignCoreRole(prisma, { companyId, actorId: ownerId, userId: pinned.id, groups: ["SALES_REP"] })).toBeNull();
+    // A non-owner never hands out more than Clerk.
+    const other = await prisma.user.create({ data: { name: "Other Rep", email: `other-${run}@x.test`, role: "SALES_REP", companyId } });
+    const admin = await prisma.user.create({ data: { name: "Admin", email: `admin-${run}@x.test`, role: "CLERK", companyId } });
+    expect(await alignCoreRole(prisma, { companyId, actorId: admin.id, userId: other.id, groups: ["MANAGEMENT"] })).toEqual({ from: "SALES_REP", to: "CLERK" });
+  });
+
   it("makes the account and its groups together, with the password kept hashed", async () => {
     const person = await add();
     expect([person.role, person.groups]).toEqual(["CLERK", ["MARKETING"]]);
