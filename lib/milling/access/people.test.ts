@@ -89,9 +89,14 @@ describe("adding a person", () => {
     await expect(add({ name: "", employeeId: employee.id, email: `stella2-${run}@x.test`, groups: ["SALES_REP"] })).rejects.toThrow(/already has a sign-in/);
   });
 
-  it("is the owner's alone, as core's Users page is", async () => {
-    await expect(add({ actor: { id: ownerId, role: "MANAGER" }, email: `m-${run}@x.test` })).rejects.toThrow("Only the owner");
-    await expect(add({ actor: { id: ownerId, role: "FINANCE_OFFICER" }, email: `f-${run}@x.test` })).rejects.toThrow("Only the owner");
+  it("is for the owner and a manager; a manager cannot hand out the groups that need a higher sign-in role", async () => {
+    await expect(add({ actor: { id: ownerId, role: "FINANCE_OFFICER" }, email: `f-${run}@x.test` })).rejects.toThrow("Only the owner or a manager");
+    await expect(add({ actor: { id: ownerId, role: "CLERK" }, email: `c-${run}@x.test` })).rejects.toThrow("Only the owner or a manager");
+    const made = await add({ actor: { id: ownerId, role: "MANAGER" }, email: `m-${run}@x.test`, groups: ["SALES_REP"] });
+    expect(made.role).toBe("CLERK");
+    for (const groups of [["MANAGEMENT"], ["ACCOUNTANT"], ["AUDITOR"]]) {
+      await expect(add({ actor: { id: ownerId, role: "MANAGER" }, email: `m2-${run}@x.test`, groups })).rejects.toThrow("Only the owner can add someone");
+    }
   });
 
   it("refuses a name, email, password or group that will not do", async () => {

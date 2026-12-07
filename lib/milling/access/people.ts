@@ -17,8 +17,9 @@ import { setMillGroups } from "./membership";
  * Who does what › Add a person. The account and the mill groups are made
  * together, so a person can sign in and land on their own work at once.
  *
- * Core's rule is kept: only the workspace's owner makes accounts, as on
- * core's Users page (an account is a new way into the workspace). The
+ * The owner and a manager make accounts. A manager may add anyone except to
+ * the groups that need a higher sign-in role (Management, Accountant, Outside
+ * accountant): those stay with the owner. The
  * person's core sign-in role follows their groups, so an admin chooses what
  * the person does at the mill, not a core role:
  *
@@ -49,7 +50,8 @@ export interface NewPersonInput {
 }
 
 export async function createMillPerson(db: Db, input: NewPersonInput) {
-  if (input.actor.role !== "SUPERADMIN") throw millRefusal("Only the owner makes accounts. Ask them to add this person.");
+  const isOwner = input.actor.role === "SUPERADMIN";
+  if (!isOwner && input.actor.role !== "MANAGER") throw millRefusal("Only the owner or a manager makes accounts. Ask them to add this person.");
   const employee = input.employeeId
     ? await db.employee.findFirst({ where: { id: input.employeeId, companyId: input.companyId, isActive: true }, select: { id: true, name: true, userId: true } })
     : null;
@@ -65,6 +67,7 @@ export async function createMillPerson(db: Db, input: NewPersonInput) {
   if (!groups.length) throw millRefusal("Choose what this person does at the mill: tick at least one group.");
 
   const role = coreRoleFor(groups);
+  if (!isOwner && role !== "CLERK") throw millRefusal("Only the owner can add someone to Management, Accountant or Outside accountant: those need a higher sign-in role. Add them with the other groups, or ask the owner.");
   if (!getAllowedUserRolesForWorkspace(input.workspace).includes(role)) {
     throw millRefusal(`This workspace does not offer the ${role.toLowerCase().replace("_", " ")} sign-in role that these groups need.`);
   }
