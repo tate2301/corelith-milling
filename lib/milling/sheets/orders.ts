@@ -160,7 +160,8 @@ const orderAssign: SheetKind = {
   cur: "US$",
   load: async () => {
     const people = await fetchJson<{ rows: Array<{ id: string; name: string }>; drivers: Array<{ id: string; name: string }> }>("/api/milling/customer-orders/assign-many");
-    return { _rep: people.rows.map((row) => ({ id: row.id, label: row.name })), rep: "", _driver: people.drivers.map((row) => ({ id: row.id, label: row.name })), driver: "None" };
+    // A select shows its first option; the value must be that option too, or one rep in the list can never be chosen.
+    return { _rep: people.rows.map((row) => ({ id: row.id, label: row.name })), rep: people.rows[0]?.name ?? "", _driver: people.drivers.map((row) => ({ id: row.id, label: row.name })), driver: "None" };
   },
   sections: [
     {
