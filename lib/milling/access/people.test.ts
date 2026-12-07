@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { getUserFeatureOverrideMap } from "@/lib/platform/user-entitlements";
 import { prisma } from "@/lib/prisma";
+import { makeEmployee } from "../testing/fixture";
 
 import { CORE_FEATURES_USED, setMillGroups } from "./membership";
 import { MILL_GROUP_CODES } from "./groups";
@@ -37,6 +38,7 @@ afterAll(async () => {
   await prisma.millingGroupMember.deleteMany({ where: { companyId } });
   await prisma.provisioningEvent.deleteMany({ where: { companyId } }).catch(() => undefined);
   await prisma.platformAuditEvent.deleteMany({ where: { companyId } });
+  await prisma.employee.deleteMany({ where: { companyId } });
   await prisma.user.deleteMany({ where: { companyId } });
   await prisma.company.deleteMany({ where: { id: companyId } });
 });
@@ -64,6 +66,14 @@ describe("adding a person", () => {
     expect(await bcrypt.compare("temporary-1", stored.password!)).toBe(true);
     expect((await prisma.millingGroupMember.findMany({ where: { userId: person.id } })).map((row) => row.groupCode)).toEqual(["MARKETING"]);
     expect(await prisma.provisioningEvent.count({ where: { companyId, eventType: "USER_CREATE" } })).toBe(1);
+  });
+
+  it("gives an HR employee a sign-in: their name is used and the record is linked, once", async () => {
+    const employee = await makeEmployee(companyId, "Stella Tsaurai");
+    const person = await add({ name: "", employeeId: employee.id, email: `stella-${run}@x.test`, groups: ["SALES_REP"] });
+    expect(person.name).toBe("Stella Tsaurai");
+    expect((await prisma.employee.findUniqueOrThrow({ where: { id: employee.id } })).userId).toBe(person.id);
+    await expect(add({ name: "", employeeId: employee.id, email: `stella2-${run}@x.test`, groups: ["SALES_REP"] })).rejects.toThrow(/already has a sign-in/);
   });
 
   it("is the owner's alone, as core's Users page is", async () => {
