@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { errorResponse, successResponse } from "@/lib/api-response";
 import { MILL_GROUPS } from "@/lib/milling/access/groups";
+import { alignCoreRole } from "@/lib/milling/access/people";
 import { listMillMembers, MillMembershipError, setMillGroups } from "@/lib/milling/access/membership";
 import { requireMill } from "@/lib/milling/access/server";
 import { prisma } from "@/lib/prisma";
@@ -30,7 +31,8 @@ export async function PUT(request: NextRequest) {
       userId: parsed.data.userId,
       groups: parsed.data.groups,
     });
-    return successResponse({ userId: parsed.data.userId, groups });
+    const role = await alignCoreRole(prisma, { companyId: context.companyId, actorId: context.userId, userId: parsed.data.userId, groups });
+    return successResponse({ userId: parsed.data.userId, groups, role });
   } catch (error) {
     if (error instanceof MillMembershipError) return errorResponse(error.message, 400);
     throw error;

@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import type { PrismaClient } from "@prisma/client";
 
+import { ROLE_ROUTE_ALLOWLIST } from "@/lib/auth-core/role-routes";
 import { repriceCompany } from "@/lib/platform/entitlements";
 import { clearUserFeatureOverrides } from "@/lib/platform/user-entitlements";
 import { appendUserManagementEvent } from "@/lib/platform/user-management-events";
@@ -88,4 +89,31 @@ export async function createMillPerson(db: Db, input: NewPersonInput) {
   });
   const saved = await setMillGroups(db, { companyId: input.companyId, actorId: input.actor.id, userId: user.id, groups });
   return { ...user, groups: saved };
+}
+
+/**
+ * A person with mill groups must sign in with a core role that can reach the
+ * mill. Core pins some roles (Sales Rep) to a handful of pages, none of them
+ * the mill's, so such a person lands on "Access blocked" whatever their groups
+ * say. When their groups are saved, a pinned role is changed to the one their
+ * groups call for. Only the owner can give more than Clerk; anyone else
+ * saving the groups moves them to Clerk, and the mill's groups do the rest.
+ */
+export async function alignCoreRole(db: Db, args: { companyId: string; actorId: string; userId: string; groups: readonly MillGroupCode[] }) {
+  if (!args.groups.length) return null;
+  const user = await db.user.findFirst({ where: { id: args.userId, companyId: args.companyId }, select: { role: true, email: true } });
+  if (!user || !(String(user.role) in ROLE_ROUTE_ALLOWLIST)) return null;
+  const actor = await db.user.findFirst({ where: { id: args.actorId, companyId: args.companyId }, select: { role: true } });
+  const wanted = coreRoleFor(args.groups);
+  const role = actor?.role === "SUPERADMIN" ? wanted : "CLERK";
+  await db.user.update({ where: { id: args.userId }, data: { role } });
+  await appendUserManagementEvent({
+    companyId: args.companyId,
+    actorId: args.actorId,
+    actorRole: actor?.role ?? "UNKNOWN",
+    eventType: "USER_CHANGE_ROLE",
+    message: `Changed ${user.email ?? "a user"} from ${user.role} to ${role}: the sign-in role could not reach the mill`,
+    payload: { userId: args.userId, from: user.role, to: role, groups: args.groups },
+  });
+  return { from: String(user.role), to: role };
 }
