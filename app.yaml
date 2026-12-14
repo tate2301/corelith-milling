@@ -1,0 +1,8 @@
+kind: wasmer.io/App.v0
+name: huchu
+owner: tate2301
+package: .
+
+capabilities:
+  database:
+    engine: postgres

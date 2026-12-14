@@ -125,9 +125,6 @@ importers:
       '@tanstack/react-virtual':
         specifier: ^3.13.24
         version: 3.13.24(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
-      '@types/pg':
-        specifier: ^8.16.0
-        version: 8.16.0
       '@vercel/analytics':
         specifier: ^2.0.1
         version: 2.0.1(next@16.1.1(@babel/core@7.28.6(supports-color@7.2.0))(@playwright/test@1.59.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react@19.2.3)
@@ -291,6 +288,9 @@ importers:
       '@types/node':
         specifier: ^20
         version: 20.19.30
+      '@types/pg':
+        specifier: ^8.16.0
+        version: 8.16.0
       '@types/pixelmatch':
         specifier: ^7.1.0
         version: 7.1.0
