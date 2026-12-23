@@ -360,6 +360,8 @@ const CORE_API_FEATURE_ROUTES: FeatureRouteEntry[] = [
   { scope: "api", prefix: "/api/stock-locations", featureKey: "stores.inventory" },
 
   { scope: "api", prefix: "/api/books", featureKey: "accounting.core" },
+  // Requisitions are a Finance capability, not gated on CRM.
+  { scope: "api", prefix: "/api/v2/crm/requisitions", featureKey: "accounting.core" },
   { scope: "api", prefix: "/api/accounting/coa", featureKey: "accounting.chart-of-accounts" },
   { scope: "api", prefix: "/api/accounting/journals", featureKey: "accounting.journals" },
   { scope: "api", prefix: "/api/accounting/periods", featureKey: "accounting.periods" },

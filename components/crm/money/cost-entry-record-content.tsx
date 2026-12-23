@@ -122,7 +122,7 @@ export function CostEntryRecordContent({ entryId }: { entryId: string }) {
             label: "Paid from",
             icon: Wallet,
             display: (
-              <EntityLink href={`/crm/requisitions/${entry.requisition.id}`}>
+              <EntityLink href={`/books/requisitions/${entry.requisition.id}`}>
                 {entry.requisition.requisitionNo}
               </EntityLink>
             ),
@@ -251,7 +251,7 @@ export function CostEntryRecordContent({ entryId }: { entryId: string }) {
             { href: `/crm/reps/${entry.log.user.id}`, label: person },
             ...(entry.project ? [{ href: `/crm/projects/${entry.project.id}`, label: entry.project.name }] : []),
             ...(entry.requisition
-              ? [{ href: `/crm/requisitions/${entry.requisition.id}`, label: entry.requisition.requisitionNo }]
+              ? [{ href: `/books/requisitions/${entry.requisition.id}`, label: entry.requisition.requisitionNo }]
               : []),
           ]}
         />
