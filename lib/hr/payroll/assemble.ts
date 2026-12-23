@@ -126,6 +126,7 @@ type RuleForAssembly = Pick<
 export type AssembledLine = {
   employee: AssembleEmployee;
   profile: AssembleProfile;
+  profiles?: AssembleProfile[];
   payroll: ComputedPayroll;
 };
 
@@ -336,11 +337,15 @@ export async function assembleSalaryRun(
     select: { id: true, employeeId: true, baseAmount: true, currency: true },
     orderBy: [{ employeeId: "asc" }, { effectiveFrom: "desc" }, { createdAt: "desc" }],
   });
-  const profileByEmployee = new Map<string, AssembleProfile>();
+  const profilesByEmployee = new Map<string, AssembleProfile[]>();
+  const seenEmpCurrency = new Set<string>();
   for (const profile of profiles) {
-    if (!profileByEmployee.has(profile.employeeId)) {
-      profileByEmployee.set(profile.employeeId, profile);
-    }
+    const currKey = `${profile.employeeId}:${(profile.currency || "USD").toUpperCase()}`;
+    if (seenEmpCurrency.has(currKey)) continue;
+    seenEmpCurrency.add(currKey);
+    const list = profilesByEmployee.get(profile.employeeId) ?? [];
+    list.push(profile);
+    profilesByEmployee.set(profile.employeeId, list);
   }
 
   const rules = (await db.compensationRule.findMany({
@@ -382,9 +387,10 @@ export async function assembleSalaryRun(
   // to the employee's default.
   const currencies = new Set<string>();
   for (const employee of employees) {
-    const profile = profileByEmployee.get(employee.id);
-    if (!profile) continue;
-    currencies.add((profile.currency || employee.defaultCurrency).toUpperCase());
+    const employeeProfiles = profilesByEmployee.get(employee.id) ?? [];
+    for (const profile of employeeProfiles) {
+      currencies.add((profile.currency || employee.defaultCurrency).toUpperCase());
+    }
   }
 
   // Only worth checking if there is something to pay. A period where nobody has
@@ -478,136 +484,141 @@ export async function assembleSalaryRun(
   const warnings: string[] = [];
 
   for (const employee of employees) {
-    const profile = profileByEmployee.get(employee.id);
-    if (!profile) {
+    const employeeProfiles = profilesByEmployee.get(employee.id) ?? [];
+    const primaryProfile = employeeProfiles[0];
+    if (!primaryProfile) {
       warnings.push(
         `${employee.name} (${employee.employeeId}) skipped: no approved compensation profile.`,
       );
       continue;
     }
 
-    const currency = (profile.currency || employee.defaultCurrency).toUpperCase();
-    const payeTable = payeByCurrency.get(currency)!;
-    const exchangeRate = rateByCurrency.get(currency)!;
+    const employeeCurrencies = new Set(
+      employeeProfiles.map((p) => (p.currency || employee.defaultCurrency).toUpperCase()),
+    );
 
-    const applicable = rules.filter((rule) => {
-      if (rule.employeeId && rule.employeeId !== employee.id) return false;
-      if (rule.departmentId && rule.departmentId !== employee.departmentId) return false;
-      if (rule.gradeId && rule.gradeId !== employee.gradeId) return false;
-      // A rule denominated in another currency does not apply to this line.
-      // Silently converting it would add a USD allowance to a ZWG wage, which
-      // is what `computeLineTotals` used to do.
-      if (rule.currency && rule.currency.toUpperCase() !== currency) return false;
-      return true;
-    });
-
-    const earnings: EngineEarning[] = [
-      {
-        name: "Basic salary",
-        amount: profile.baseAmount,
-        isTaxable: true,
-        kind: "BASE",
-      },
-    ];
-
-    const overtime = overtimeByEmployee.get(employee.id);
-    if (overtime && overtime.greaterThan(0)) {
-      earnings.push({
-        name: "Overtime",
-        amount: overtime,
-        isTaxable: true,
-        kind: "VARIABLE",
-      });
-    }
-
-    const preTaxDeductions: EngineDeduction[] = [];
-    const postTaxDeductions: EngineDeduction[] = [];
-    let medicalAidContribution = ZERO;
-
-    for (const rule of applicable) {
-      const amount = calculateRuleAmount({
-        baseAmount: profile.baseAmount,
-        calcMethod: rule.calcMethod,
-        value: rule.value,
-        cap: rule.cap,
-      });
-      if (amount.isZero()) continue;
-
-      if (rule.type === "ALLOWANCE") {
-        earnings.push({
-          name: rule.name,
-          amount,
-          isTaxable: rule.taxable,
-          kind: "ALLOWANCE",
-          ruleId: rule.id,
-        });
-        continue;
-      }
-
-      // Statutory deductions and employer contributions are the engine's
-      // business, not a company rule's — a company that has written its own
-      // "PAYE" rule would otherwise have it charged twice.
-      if (rule.type !== "DEDUCTION") continue;
-
-      if (rule.statutoryKey === MEDICAL_AID_CONTRIBUTION_KEY) {
-        medicalAidContribution = sumMoney([medicalAidContribution, amount]);
-      }
-
-      const target =
-        rule.statutoryKey && PRE_TAX_KEYS.has(rule.statutoryKey)
-          ? preTaxDeductions
-          : postTaxDeductions;
-      target.push({ name: rule.name, amount, ruleId: rule.id });
-    }
-
-    // A penalty comes off the pay it was set in. One HR set in another
-    // currency is not converted at a guessed rate: it is left for HR, and said.
-    const penalties: EnginePenalty[] = [];
     for (const penalty of penaltiesByEmployee.get(employee.id) ?? []) {
-      if (penalty.currency !== currency) {
+      if (!employeeCurrencies.has(penalty.currency.toUpperCase())) {
         warnings.push(
-          `${employee.name} (${employee.employeeId}): the disciplinary penalty "${penalty.summary}" is in ${penalty.currency} and their pay is in ${currency}, so it was not deducted.`,
+          `${employee.name} (${employee.employeeId}): the disciplinary penalty "${penalty.summary}" is in ${penalty.currency} and their pay is in ${[...employeeCurrencies].join(" / ")}, so it was not deducted.`,
         );
-        continue;
       }
-      penalties.push({ name: penaltyComponentName(penalty.summary), amount: penalty.amount });
     }
 
-    const nec = necByCurrency.get(currency);
+    const slices: EngineSlice[] = employeeProfiles.map((profile, idx) => {
+      const currency = (profile.currency || employee.defaultCurrency).toUpperCase();
+      const payeTable = payeByCurrency.get(currency)!;
+      const exchangeRate = rateByCurrency.get(currency)!;
 
-    const slice: EngineSlice = {
-      currency,
-      exchangeRate,
-      earnings,
-      preTaxDeductions,
-      postTaxDeductions,
-      penalties,
-      payeTable,
-      credits: creditsByCurrency.get(currency) ?? [],
-      medicalAidContribution,
-      bonusExemption: bonusExemptionByCurrency.get(currency) ?? ZERO,
-      necEmployee: nec
-        ? {
-            ratePercent: nec.employeeRatePercent,
-            fixedAmount: nec.employeeFixedAmount,
-            councilName: nec.councilName,
-          }
-        : undefined,
-      necEmployer: nec
-        ? {
-            ratePercent: nec.employerRatePercent,
-            fixedAmount: nec.employerFixedAmount,
-            councilName: nec.councilName,
-          }
-        : undefined,
-    };
+      const applicable = rules.filter((rule) => {
+        if (rule.employeeId && rule.employeeId !== employee.id) return false;
+        if (rule.departmentId && rule.departmentId !== employee.departmentId) return false;
+        if (rule.gradeId && rule.gradeId !== employee.gradeId) return false;
+        if (rule.currency && rule.currency.toUpperCase() !== currency) return false;
+        return true;
+      });
+
+      const earnings: EngineEarning[] = [
+        {
+          name: "Basic salary",
+          amount: profile.baseAmount,
+          isTaxable: true,
+          kind: "BASE",
+        },
+      ];
+
+      const isPrimarySlice =
+        currency === (employee.defaultCurrency || "USD").toUpperCase() || idx === 0;
+      const overtime = isPrimarySlice ? overtimeByEmployee.get(employee.id) : undefined;
+      if (overtime && overtime.greaterThan(0)) {
+        earnings.push({
+          name: "Overtime",
+          amount: overtime,
+          isTaxable: true,
+          kind: "VARIABLE",
+        });
+      }
+
+      const preTaxDeductions: EngineDeduction[] = [];
+      const postTaxDeductions: EngineDeduction[] = [];
+      let medicalAidContribution = ZERO;
+
+      for (const rule of applicable) {
+        const amount = calculateRuleAmount({
+          baseAmount: profile.baseAmount,
+          calcMethod: rule.calcMethod,
+          value: rule.value,
+          cap: rule.cap,
+        });
+        if (amount.isZero()) continue;
+
+        if (rule.type === "ALLOWANCE") {
+          earnings.push({
+            name: rule.name,
+            amount,
+            isTaxable: rule.taxable,
+            kind: "ALLOWANCE",
+            ruleId: rule.id,
+          });
+          continue;
+        }
+
+        if (rule.type !== "DEDUCTION") continue;
+
+        if (rule.statutoryKey === MEDICAL_AID_CONTRIBUTION_KEY) {
+          medicalAidContribution = sumMoney([medicalAidContribution, amount]);
+        }
+
+        const target =
+          rule.statutoryKey && PRE_TAX_KEYS.has(rule.statutoryKey)
+            ? preTaxDeductions
+            : postTaxDeductions;
+        target.push({ name: rule.name, amount, ruleId: rule.id });
+      }
+
+      const penalties: EnginePenalty[] = (penaltiesByEmployee.get(employee.id) ?? [])
+        .filter((penalty) => penalty.currency.toUpperCase() === currency)
+        .map((penalty) => ({
+          name: penaltyComponentName(penalty.summary),
+          amount: penalty.amount,
+        }));
+
+      const nec = necByCurrency.get(currency);
+
+      return {
+        currency,
+        exchangeRate,
+        earnings,
+        preTaxDeductions,
+        postTaxDeductions,
+        penalties,
+        payeTable,
+        credits: creditsByCurrency.get(currency) ?? [],
+        medicalAidContribution,
+        bonusExemption: bonusExemptionByCurrency.get(currency) ?? ZERO,
+        necEmployee: nec
+          ? {
+              ratePercent: nec.employeeRatePercent,
+              fixedAmount: nec.employeeFixedAmount,
+              councilName: nec.councilName,
+            }
+          : undefined,
+        necEmployer: nec
+          ? {
+              ratePercent: nec.employerRatePercent,
+              fixedAmount: nec.employerFixedAmount,
+              councilName: nec.councilName,
+            }
+          : undefined,
+      };
+    });
 
     const payroll = computePayroll({
       baseCurrency,
       taxStatus: employee.taxStatus,
       isElderly: isElderlyAt(employee.dateOfBirth, on),
       isDisabled: employee.hasDisability,
-      slices: [slice],
+      slices,
       aidsLevy,
       nssaEmployee,
       nssaEmployer,
@@ -616,16 +627,15 @@ export async function assembleSalaryRun(
       standardsDevelopmentLevy,
     });
 
-    for (const short of payroll.slices.flatMap((computed) => computed.penaltiesShort)) {
-      warnings.push(
-        `${employee.name} (${employee.employeeId}): ${short.marked.minus(short.deducted).toFixed(2)} ${currency} of "${short.name}" was not deducted, because it would have taken net pay below zero.`,
-      );
+    for (const computed of payroll.slices) {
+      for (const short of computed.penaltiesShort) {
+        warnings.push(
+          `${employee.name} (${employee.employeeId}): ${short.marked.minus(short.deducted).toFixed(2)} ${computed.currency} of "${short.name}" was not deducted, because it would have taken net pay below zero.`,
+        );
+      }
     }
 
-    // Surface the identity gaps a statutory return will trip over, as warnings
-    // rather than refusals — an employee can be paid before their BP number
-    // arrives, but the P2 that reports them cannot be filed.
-    lines.push({ employee, profile, payroll });
+    lines.push({ employee, profile: primaryProfile, profiles: employeeProfiles, payroll });
   }
 
   return { lines, warnings, gaps: [], baseCurrency };

@@ -102,7 +102,7 @@ export const MANAGEMENT_GROUPS: readonly ManagementGroup[] = [
   { id: "pay", label: "People and pay", items: [
     { id: "grades", label: "Job grades", icon: "job-grade", href: "/management/master-data/hr/job-grades", gate: settings("job-grades") },
     { id: "holidays", label: "Leave and holidays", icon: "holiday", href: "/management/hr/leave", gate: address() },
-    { id: "payset", label: "Payroll settings", icon: "sliders", href: "/management/payroll/settings", gate: address() },
+    { id: "payset", label: "Payroll settings", icon: "money", href: "/management/payroll/settings", gate: address() },
     { id: "comp", label: "Compensation rules", icon: "price-list", href: "/management/payroll/compensation", gate: address() },
     { id: "stat", label: "Statutory tables", icon: "paye", href: "/management/payroll/statutory", match: ["/payroll/statutory"], gate: address() },
   ] },
@@ -148,7 +148,6 @@ const MANAGEMENT_PREFIXES = [
   "/crm/workflows",
   "/crm/import",
   "/people/leave/holidays",
-  "/payroll/compensation",
   "/payroll/statutory",
   "/schools/conduct/setup",
 ];

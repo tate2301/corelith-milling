@@ -79,9 +79,6 @@ export async function PATCH(
     if (!ensureApproverRole(session)) {
       return errorResponse("Insufficient permissions to edit rules", 403)
     }
-    if (!["DRAFT", "REJECTED"].includes(existing.workflowStatus)) {
-      return errorResponse("Only draft or rejected rules can be edited", 400)
-    }
 
     const [employee, department, grade] = await Promise.all([
       validated.employeeId

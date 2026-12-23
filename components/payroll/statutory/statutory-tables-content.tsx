@@ -799,52 +799,54 @@ export function StatutoryTablesContent({ embedded = false }: { embedded?: boolea
         }
       >
         <DrawerSection title="Table details">
-          <Field label="Table label" htmlFor="st-paye-label">
-            <Input
-              id="st-paye-label"
-              placeholder="2026 monthly USD"
-              value={payeLabel}
-              onChange={(e) => setPayeLabel(e.target.value)}
-            />
-          </Field>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
-            <Field label="Currency" htmlFor="st-paye-curr">
-              <Select
-                id="st-paye-curr"
-                value={payeCurrency}
-                onChange={(e) => setPayeCurrency(e.target.value)}
-              >
-                <option value="USD">USD</option>
-                <option value="ZWG">ZWG</option>
-              </Select>
-            </Field>
-            <Field label="Cycle" htmlFor="st-paye-cycle">
-              <Select
-                id="st-paye-cycle"
-                value={payeCycle}
-                onChange={(e) => setPayeCycle(e.target.value as "MONTHLY" | "FORTNIGHTLY")}
-              >
-                <option value="MONTHLY">Monthly</option>
-                <option value="FORTNIGHTLY">Fortnightly</option>
-              </Select>
-            </Field>
-            <Field label="Effective from" htmlFor="st-paye-eff">
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <Field label="Table label" htmlFor="st-paye-label">
               <Input
-                id="st-paye-eff"
-                type="date"
-                value={payeEffective}
-                onChange={(e) => setPayeEffective(e.target.value)}
+                id="st-paye-label"
+                placeholder="2026 monthly USD"
+                value={payeLabel}
+                onChange={(e) => setPayeLabel(e.target.value)}
+              />
+            </Field>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
+              <Field label="Currency" htmlFor="st-paye-curr">
+                <Select
+                  id="st-paye-curr"
+                  value={payeCurrency}
+                  onChange={(e) => setPayeCurrency(e.target.value)}
+                >
+                  <option value="USD">USD</option>
+                  <option value="ZWG">ZWG (ZiG)</option>
+                </Select>
+              </Field>
+              <Field label="Cycle" htmlFor="st-paye-cycle">
+                <Select
+                  id="st-paye-cycle"
+                  value={payeCycle}
+                  onChange={(e) => setPayeCycle(e.target.value as "MONTHLY" | "FORTNIGHTLY")}
+                >
+                  <option value="MONTHLY">Monthly</option>
+                  <option value="FORTNIGHTLY">Fortnightly</option>
+                </Select>
+              </Field>
+              <Field label="Effective from" htmlFor="st-paye-eff">
+                <Input
+                  id="st-paye-eff"
+                  type="date"
+                  value={payeEffective}
+                  onChange={(e) => setPayeEffective(e.target.value)}
+                />
+              </Field>
+            </div>
+            <Field label="Gazette / circular reference" htmlFor="st-paye-src" optional>
+              <Input
+                id="st-paye-src"
+                placeholder="e.g. ZIMRA Finance Act 2026"
+                value={payeSource}
+                onChange={(e) => setPayeSource(e.target.value)}
               />
             </Field>
           </div>
-          <Field label="Gazette / circular reference" htmlFor="st-paye-src" optional>
-            <Input
-              id="st-paye-src"
-              placeholder="e.g. ZIMRA Finance Act 2026"
-              value={payeSource}
-              onChange={(e) => setPayeSource(e.target.value)}
-            />
-          </Field>
         </DrawerSection>
 
         <DrawerSection title="Progressive bands">
