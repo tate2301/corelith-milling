@@ -175,10 +175,14 @@ async function buildSalaryPayrollRunDraft(input: {
   const lineItems: LineItemDraft[] = []
   for (const line of assembled.lines) {
     for (const slice of line.payroll.slices) {
+      const sliceProfile =
+        line.profiles?.find(
+          (p) => p.currency.toUpperCase() === slice.currency.toUpperCase(),
+        ) ?? line.profile
       lineItems.push({
         employeeId: line.employee.id,
-        compensationProfileId: line.profile.id,
-        baseAmount: money(line.profile.baseAmount),
+        compensationProfileId: sliceProfile.id,
+        baseAmount: money(sliceProfile.baseAmount),
         variableAmount: ZERO,
         allowancesTotal: slice.allowancesTotal,
         deductionsTotal: slice.deductionsTotal,

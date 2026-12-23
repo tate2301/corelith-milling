@@ -114,3 +114,57 @@ export async function POST(request: NextRequest) {
     return errorResponse("Failed to create leave type")
   }
 }
+
+const patchTypeSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string().trim().min(1).max(120).optional(),
+  accrualMethod: z
+    .enum(["ANNUAL_GRANT", "MONTHLY_ACCRUAL", "ANNIVERSARY_GRANT", "UNLIMITED"])
+    .optional(),
+  defaultEntitlement: z.number().nonnegative().optional(),
+  isPaid: z.boolean().optional(),
+  requiresDocumentAfterDays: z.number().int().positive().nullable().optional(),
+  policyNote: z.string().trim().max(500).nullable().optional(),
+  isActive: z.boolean().optional(),
+})
+
+export async function PATCH(request: NextRequest) {
+  try {
+    const sessionResult = await validateSession(request)
+    if (sessionResult instanceof NextResponse) return sessionResult
+    const { session } = sessionResult
+    const denial = hrPermissionDenial(session, "hr.leave", "configure")
+    if (denial) return errorResponse(denial, 403)
+
+    const validated = patchTypeSchema.parse(await request.json())
+    const existing = await prisma.leaveType.findFirst({
+      where: { id: validated.id, companyId: session.user.companyId },
+      select: { id: true },
+    })
+    if (!existing) return errorResponse("Leave policy not found", 404)
+
+    const updated = await prisma.leaveType.update({
+      where: { id: existing.id },
+      data: {
+        ...(validated.name !== undefined ? { name: validated.name } : {}),
+        ...(validated.accrualMethod !== undefined ? { accrualMethod: validated.accrualMethod } : {}),
+        ...(validated.defaultEntitlement !== undefined
+          ? { defaultEntitlement: validated.defaultEntitlement }
+          : {}),
+        ...(validated.isPaid !== undefined ? { isPaid: validated.isPaid } : {}),
+        ...(validated.requiresDocumentAfterDays !== undefined
+          ? { requiresDocumentAfterDays: validated.requiresDocumentAfterDays }
+          : {}),
+        ...(validated.policyNote !== undefined ? { policyNote: validated.policyNote } : {}),
+        ...(validated.isActive !== undefined ? { isActive: validated.isActive } : {}),
+      },
+    })
+    return successResponse(updated)
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return errorResponse("Validation failed", 400, error.issues)
+    }
+    console.error("[API] PATCH /api/people/leave/types error:", error)
+    return errorResponse("Failed to update leave type")
+  }
+}

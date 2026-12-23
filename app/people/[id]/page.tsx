@@ -15,6 +15,7 @@ import {
   BkPage,
   BkRecord,
   BkRecordHead,
+  BkSectionHead,
   BkTabs,
   None,
   St,
@@ -92,6 +93,15 @@ type EmployeeDetail = {
   supervisor: { id: string; employeeId: string; name: string } | null;
   supervisees: Array<{ id: string; employeeId: string; name: string; position: string }>;
   fixedSalary: { id: string; monthlyAmount: number; currency: string; isActive: boolean; updatedAt: string } | null;
+  compensationProfiles?: Array<{
+    id: string;
+    baseAmount: number | string;
+    currency: string;
+    effectiveFrom: string;
+    status: string;
+    workflowStatus: string;
+    notes: string | null;
+  }>;
   attendance: Array<{
     id: string;
     date: string;
@@ -476,13 +486,18 @@ export default function EmployeeRecordPage() {
 
       <BkBlock icon="access" title="Sign-in">
         {employee.user ? (
-          <BkFacts
-            items={[
-              { label: "Email", value: employee.user.email },
-              { label: "Role", value: words(employee.user.role) },
-              { label: "Account", value: <St tone={employee.user.isActive ? "done" : "void"}>{employee.user.isActive ? "Active" : "Suspended"}</St> },
-            ]}
-          />
+          <ul className="k-hist">
+            <li>
+              <span />
+              <span>
+                <b>{employee.user.email}</b>{" "}
+                <span className="muted">{words(employee.user.role)}</span>
+              </span>
+              <St tone={employee.user.isActive ? "done" : "void"}>
+                {employee.user.isActive ? "Active" : "Suspended"}
+              </St>
+            </li>
+          </ul>
         ) : (
           <p className="muted">No sign-in. Managed through HR and Payroll only.</p>
         )}
@@ -494,7 +509,16 @@ export default function EmployeeRecordPage() {
       </BkBlock>
 
       <BkBlock icon="users" title="Reporting line">
-        <BkFacts items={[{ label: "Reports to", value: employee.supervisor?.name ?? "Nobody" }]} />
+        <p className="muted">
+          Reports to{" "}
+          {employee.supervisor ? (
+            <Link href={`/people/${employee.supervisor.id}`}>
+              <b>{employee.supervisor.name}</b>
+            </Link>
+          ) : (
+            <b>Nobody</b>
+          )}
+        </p>
         {employee.supervisees.length ? (
           <ul className="k-hist">
             {employee.supervisees.map((report) => (
@@ -572,169 +596,169 @@ export default function EmployeeRecordPage() {
 
           {tab === "profile" ? (
             <>
-              <BkBlock icon="person" title="Personal">
-                <BkFacts
-                  items={[
-                    { label: "National ID", value: employee.nationalIdNumber || <None />, mono: true },
-                    { label: "Born", value: day(employee.dateOfBirth) ?? <None />, mono: true },
-                    { label: "Home village", value: employee.villageOfOrigin || <None /> },
-                    { label: "Disability", value: employee.hasDisability ? "Registered" : "None registered" },
-                    { label: "Next of kin", value: employee.nextOfKinName || <None /> },
-                    { label: "Their phone", value: employee.nextOfKinPhone || <None />, mono: true },
-                  ]}
-                />
-              </BkBlock>
-              <BkBlock icon="docs" title="Documents">
-                <BkFacts
-                  items={documents.map((doc) => ({
-                    label: doc.label,
-                    value: doc.url ? (
-                      <a href={doc.url} target="_blank" rel="noopener noreferrer">
-                        {doc.view}
-                      </a>
-                    ) : (
-                      <None />
-                    ),
-                  }))}
-                />
-              </BkBlock>
+              <BkSectionHead title="Personal" />
+              <BkFacts
+                items={[
+                  { label: "National ID", value: employee.nationalIdNumber || <None />, mono: true },
+                  { label: "Born", value: day(employee.dateOfBirth) ?? <None />, mono: true },
+                  { label: "Home village", value: employee.villageOfOrigin || <None /> },
+                  { label: "Disability", value: employee.hasDisability ? "Registered" : "None registered" },
+                  { label: "Next of kin", value: employee.nextOfKinName || <None /> },
+                  { label: "Their phone", value: employee.nextOfKinPhone || <None />, mono: true },
+                ]}
+              />
+              <BkSectionHead title="Documents" />
+              <BkFacts
+                items={documents.map((doc) => ({
+                  label: doc.label,
+                  value: doc.url ? (
+                    <a href={doc.url} target="_blank" rel="noopener noreferrer">
+                      {doc.view}
+                    </a>
+                  ) : (
+                    <None />
+                  ),
+                }))}
+              />
             </>
           ) : null}
 
           {tab === "pay" ? (
             <>
-              <BkBlock
-                icon="money"
-                title="Compensation"
-                meta={
-                  <Button variant="quiet" onClick={() => setCompOpen(true)}>
-                    {employee.fixedSalary ? "Adjust salary" : "Set salary"}
-                  </Button>
-                }
-              >
-                {employee.fixedSalary ? null : (
-                  <BkEmpty action={<Button onClick={() => setCompOpen(true)}>Set salary</Button>}>
-                    No monthly salary package set yet.
-                  </BkEmpty>
-                )}
-                <BkFacts
-                  items={[
-                    {
-                      label: "Monthly salary",
-                      value: employee.fixedSalary ? (
-                        <Amt
-                          value={employee.fixedSalary.monthlyAmount}
-                          currency={employee.fixedSalary.currency}
-                        />
-                      ) : (
-                        <None />
-                      ),
-                      mono: true,
-                    },
-                    {
-                      label: "Disbursement",
-                      value: employee.bankAccountNumber ? (
-                        <St tone="done">Bank transfer</St>
-                      ) : employee.mobileMoneyNumber ? (
-                        <St tone="done">Mobile money</St>
-                      ) : (
-                        <St tone="warn">Cash only</St>
-                      ),
-                    },
-                    {
-                      label: "YTD net paid",
-                      value: (
-                        <Amt
-                          value={employee.payrollLineItems.reduce(
-                            (acc, row) => acc + (Number(row.netAmount) || 0),
-                            0,
-                          )}
-                          currency={employee.defaultCurrency || "USD"}
-                        />
-                      ),
-                      mono: true,
-                    },
-                    {
-                      label: "Last payout",
-                      value: employee.payrollLineItems[0]?.createdAt ? (
-                        day(employee.payrollLineItems[0].createdAt)
-                      ) : (
-                        <None />
-                      ),
-                      mono: true,
-                    },
-                  ]}
-                />
-              </BkBlock>
+              {(() => {
+                const activeProfiles = (employee.compensationProfiles ?? []).filter(
+                  (p) => p.status === "ACTIVE" && Number(p.baseAmount) > 0,
+                );
+                const usdProfile = activeProfiles.find((p) => p.currency.toUpperCase() === "USD");
+                const zwgProfile = activeProfiles.find(
+                  (p) => p.currency.toUpperCase() === "ZWG" || p.currency.toUpperCase() === "ZIG",
+                );
+                const hasAnySalary = Boolean(
+                  usdProfile || zwgProfile || (employee.fixedSalary && employee.fixedSalary.monthlyAmount > 0),
+                );
+                const usdVal = usdProfile
+                  ? Number(usdProfile.baseAmount)
+                  : employee.fixedSalary?.currency?.toUpperCase() === "USD"
+                    ? employee.fixedSalary.monthlyAmount
+                    : 0;
+                const zwgVal = zwgProfile
+                  ? Number(zwgProfile.baseAmount)
+                  : employee.fixedSalary?.currency?.toUpperCase() === "ZWG" ||
+                      employee.fixedSalary?.currency?.toUpperCase() === "ZIG"
+                    ? employee.fixedSalary.monthlyAmount
+                    : 0;
 
-              <BkBlock icon="bank" title="Banking and statutory">
-                <BkFacts
-                  items={[
-                    { label: "Bank", value: employee.bankName || <None /> },
-                    { label: "Account", value: employee.bankAccountNumber || <None />, mono: true },
-                    { label: "Branch", value: employee.bankBranchCode || <None />, mono: true },
-                    {
-                      label: "Mobile money",
-                      value: employee.mobileMoneyNumber
-                        ? `${employee.mobileMoneyProvider ?? ""} ${employee.mobileMoneyNumber}`.trim()
-                        : <None />,
-                      mono: true,
-                    },
-                    { label: "ZIMRA BP", value: employee.taxNumber || <None />, mono: true },
-                    { label: "NSSA", value: employee.nssaNumber || <None />, mono: true },
-                    { label: "Tax status", value: words(employee.taxStatus || "STANDARD") },
-                    {
-                      label: "Overtime rate",
-                      value: employee.overtimeHourlyRate ? (
-                        <Amt
-                          value={Number(employee.overtimeHourlyRate)}
-                          currency={employee.defaultCurrency}
-                        />
-                      ) : (
-                        "Company standard"
-                      ),
-                    },
-                  ]}
-                />
-              </BkBlock>
+                return (
+                  <>
+                    <BkSectionHead title="Compensation">
+                      <Button variant="quiet" onClick={() => setCompOpen(true)}>
+                        {hasAnySalary ? "Adjust salary" : "Set salary"}
+                      </Button>
+                    </BkSectionHead>
+                    {!hasAnySalary ? (
+                      <BkEmpty action={<Button onClick={() => setCompOpen(true)}>Set salary</Button>}>
+                        No monthly salary package set yet.
+                      </BkEmpty>
+                    ) : null}
+                    <BkFacts
+                      items={[
+                        {
+                          label: "USD monthly",
+                          value: usdVal > 0 ? <Amt value={usdVal} currency="USD" /> : <None />,
+                          mono: true,
+                        },
+                        {
+                          label: "ZWG (ZiG) monthly",
+                          value: zwgVal > 0 ? <Amt value={zwgVal} currency="ZWG" /> : <None />,
+                          mono: true,
+                        },
+                        {
+                          label: "Disbursement",
+                          value: employee.bankAccountNumber ? (
+                            <St tone="done">Bank transfer</St>
+                          ) : employee.mobileMoneyNumber ? (
+                            <St tone="done">Mobile money</St>
+                          ) : (
+                            <St tone="warn">Cash only</St>
+                          ),
+                        },
+                        {
+                          label: "Last payout",
+                          value: employee.payrollLineItems[0]?.createdAt ? (
+                            day(employee.payrollLineItems[0].createdAt)
+                          ) : (
+                            <None />
+                          ),
+                          mono: true,
+                        },
+                      ]}
+                    />
+                  </>
+                );
+              })()}
 
-              <BkBlock
-                icon="docs"
-                title="Payslips"
-                meta={
-                  <span className="muted">
-                    {employee.payrollLineItems.length}{" "}
-                    {employee.payrollLineItems.length === 1 ? "run" : "runs"}
-                  </span>
-                }
-              >
-                <Worksheet
-                  label="payslips"
-                  rows={employee.payrollLineItems}
-                  rowKey={(row) => row.id}
-                  columns={payslips}
-                  empty="No pay recorded yet."
-                />
-              </BkBlock>
+              <BkSectionHead title="Banking and statutory" />
+              <BkFacts
+                items={[
+                  { label: "Bank", value: employee.bankName || <None /> },
+                  { label: "Account", value: employee.bankAccountNumber || <None />, mono: true },
+                  { label: "Branch", value: employee.bankBranchCode || <None />, mono: true },
+                  {
+                    label: "Mobile money",
+                    value: employee.mobileMoneyNumber
+                      ? `${employee.mobileMoneyProvider ?? ""} ${employee.mobileMoneyNumber}`.trim()
+                      : <None />,
+                    mono: true,
+                  },
+                  { label: "ZIMRA BP", value: employee.taxNumber || <None />, mono: true },
+                  { label: "NSSA", value: employee.nssaNumber || <None />, mono: true },
+                  { label: "Tax status", value: words(employee.taxStatus || "STANDARD") },
+                  {
+                    label: "Overtime rate",
+                    value: employee.overtimeHourlyRate ? (
+                      <Amt
+                        value={Number(employee.overtimeHourlyRate)}
+                        currency={employee.defaultCurrency}
+                      />
+                    ) : (
+                      "Company standard"
+                    ),
+                  },
+                ]}
+              />
+
+              <BkSectionHead title="Payslips" sum={employee.payrollLineItems.length} />
+              <Worksheet
+                label="payslips"
+                rows={employee.payrollLineItems}
+                rowKey={(row) => row.id}
+                columns={payslips}
+                empty="No pay recorded yet."
+              />
             </>
           ) : null}
 
           {tab === "attendance" ? (
             <>
+              <BkSectionHead title="Recent shifts" sum={employee.attendance.length}>
+                <ButtonLink href="/people/attendance" variant="quiet">
+                  Open register
+                </ButtonLink>
+              </BkSectionHead>
               <Worksheet label="attendance" rows={employee.attendance} rowKey={(row) => row.id} columns={attendance} empty="No shifts recorded yet." />
-              <ButtonLink href="/people/attendance" variant="quiet">
-                Open the attendance register
-              </ButtonLink>
             </>
           ) : null}
 
           {tab === "leave" ? (
             <>
+              <BkSectionHead title="Leave balances" sum={balances.length} />
               <Worksheet label="leave-balances" rows={balances} rowKey={(row) => row.leaveTypeId} columns={balanceColumns} empty="No leave types set up." />
+              <BkSectionHead title="Leave requests" sum={employee.leaveRequests.length}>
+                <Button onClick={() => setLeaveOpen(true)} icon="calendar">
+                  Book leave
+                </Button>
+              </BkSectionHead>
               <Worksheet label="leave-requests" rows={employee.leaveRequests} rowKey={(row) => row.id} columns={requests} empty="No leave requested yet." />
-              <Button onClick={() => setLeaveOpen(true)} icon="calendar">
-                Book leave
-              </Button>
             </>
           ) : null}
         </BkRecord>
@@ -767,6 +791,7 @@ export default function EmployeeRecordPage() {
                 position: employee.position,
                 defaultCurrency: employee.defaultCurrency,
                 currentSalary: employee.fixedSalary?.monthlyAmount,
+                compensationProfiles: employee.compensationProfiles,
               }
             : null
         }

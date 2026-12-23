@@ -45,12 +45,13 @@ function parseMonthlyAmount(raw: unknown): number {
   return 0;
 }
 
-function formatUsd(amount: number): string {
+function formatMoney(amount: number, currency = "USD"): string {
   const safe = Number.isFinite(amount) ? amount : 0;
-  return `$${safe.toLocaleString("en-US", {
+  const formatted = safe.toLocaleString("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  })}`;
+  });
+  return currency.toUpperCase() === "USD" ? `$${formatted}` : `${currency.toUpperCase()} ${formatted}`;
 }
 
 export function PayThisMonthDrawer({
@@ -111,57 +112,68 @@ export function PayThisMonthDrawer({
     [compensationData],
   );
 
-  const profileMap = React.useMemo(() => {
-    const map = new Map<string, number>();
+  const profilesByEmployee = React.useMemo(() => {
+    const map = new Map<string, Array<{ currency: string; amount: number }>>();
     for (const p of profiles) {
-      if (p.status === "ACTIVE") {
-        const amt = Number(p.baseAmount);
-        if (Number.isFinite(amt) && amt > 0) {
-          map.set(p.employeeId, amt);
-        }
+      if (p.status !== "ACTIVE") continue;
+      const amt = Number(p.baseAmount);
+      if (!Number.isFinite(amt) || amt <= 0) continue;
+      const curr = (p.currency || "USD").toUpperCase() === "ZIG" ? "ZWG" : (p.currency || "USD").toUpperCase();
+      const list = map.get(p.employeeId) ?? [];
+      if (!list.some((item) => item.currency === curr)) {
+        list.push({ currency: curr, amount: amt });
       }
+      map.set(p.employeeId, list);
     }
     return map;
   }, [profiles]);
 
   const projection = React.useMemo(() => {
-    let totalGross = 0;
-    let totalEmployeeNssa = 0;
-    let totalEmployerNssa = 0;
-    let totalZimdef = 0;
-    let totalStandardsLevy = 0;
+    let usdGross = 0;
+    let usdEmployerNssa = 0;
+    let usdLevies = 0;
+    let zwgGross = 0;
+    let zwgLevies = 0;
 
     const unconfiguredEmployees: Array<{ id: string; name: string; code: string }> = [];
     const missingPaymentDetails: Array<{ id: string; name: string; code: string }> = [];
 
     for (const emp of employees) {
-      const fromProfile = profileMap.get(emp.id);
-      const base =
-        fromProfile !== undefined && fromProfile > 0
-          ? fromProfile
-          : parseMonthlyAmount(emp.fixedSalary);
+      const slices = profilesByEmployee.get(emp.id) ?? [];
+      const fallbackAmt = parseMonthlyAmount(emp.fixedSalary);
+      const fallbackCurr =
+        typeof emp.fixedSalary === "object" && emp.fixedSalary !== null && "currency" in emp.fixedSalary
+          ? String((emp.fixedSalary as { currency?: string }).currency || emp.defaultCurrency || "USD").toUpperCase()
+          : (emp.defaultCurrency || "USD").toUpperCase();
 
-      if (base <= 0) {
+      const effectiveSlices =
+        slices.length > 0
+          ? slices
+          : fallbackAmt > 0
+            ? [{ currency: fallbackCurr === "ZIG" ? "ZWG" : fallbackCurr, amount: fallbackAmt }]
+            : [];
+
+      if (effectiveSlices.length === 0) {
         unconfiguredEmployees.push({
           id: emp.id,
           name: emp.name,
           code: emp.employeeId,
         });
       } else {
-        totalGross += base;
-        const nssa = Math.min(base * 0.045, 31.5);
-        totalEmployeeNssa += nssa;
-        totalEmployerNssa += nssa;
-        totalZimdef += base * 0.01;
-        totalStandardsLevy += base * 0.005;
+        for (const s of effectiveSlices) {
+          if (s.currency === "ZWG") {
+            zwgGross += s.amount;
+            zwgLevies += s.amount * 0.015;
+          } else {
+            usdGross += s.amount;
+            usdEmployerNssa += Math.min(s.amount * 0.045, 31.5);
+            usdLevies += s.amount * 0.015;
+          }
+        }
       }
 
-      const hasBank = Boolean(
-        emp.bankAccountNumber && emp.bankAccountNumber.trim(),
-      );
-      const hasMobile = Boolean(
-        emp.mobileMoneyNumber && emp.mobileMoneyNumber.trim(),
-      );
+      const hasBank = Boolean(emp.bankAccountNumber && emp.bankAccountNumber.trim());
+      const hasMobile = Boolean(emp.mobileMoneyNumber && emp.mobileMoneyNumber.trim());
       if (!hasBank && !hasMobile) {
         missingPaymentDetails.push({
           id: emp.id,
@@ -171,26 +183,25 @@ export function PayThisMonthDrawer({
       }
     }
 
-    const totalEmployerStatutory =
-      totalEmployerNssa + totalZimdef + totalStandardsLevy;
-    const totalCompanyCost = totalGross + totalEmployerStatutory;
-    const estNetPay = Math.max(0, totalGross - totalEmployeeNssa);
+    const usdEmployerStatutory = usdEmployerNssa + usdLevies;
+    const usdCompanyCost = usdGross + usdEmployerStatutory;
+    const zwgCompanyCost = zwgGross + zwgLevies;
 
     return {
       headcount: employees.length,
       configuredCount: employees.length - unconfiguredEmployees.length,
-      totalGross,
-      totalEmployeeNssa,
-      totalEmployerNssa,
-      totalZimdef,
-      totalStandardsLevy,
-      totalEmployerStatutory,
-      totalCompanyCost,
-      estNetPay,
+      usdGross,
+      usdEmployerNssa,
+      usdLevies,
+      usdEmployerStatutory,
+      usdCompanyCost,
+      zwgGross,
+      zwgLevies,
+      zwgCompanyCost,
       unconfiguredEmployees,
       missingPaymentDetails,
     };
-  }, [employees, profileMap]);
+  }, [employees, profilesByEmployee]);
 
   const generateRunMutation = useMutation({
     mutationFn: async (periodId: string) => {
@@ -321,27 +332,39 @@ export function PayThisMonthDrawer({
               : `${projection.configuredCount} of ${projection.headcount} salaried`}
           </span>
         </DrawerRow>
-        <DrawerRow label="Gross basic pay">
-          <span className="mono">{formatUsd(projection.totalGross)}</span>
-        </DrawerRow>
-        <DrawerRow label="Employer NSSA (4.5% capped)">
-          <span className="mono">+{formatUsd(projection.totalEmployerNssa)}</span>
-        </DrawerRow>
-        <DrawerRow label="Employer ZIMDEF & SDL (1.5%)">
-          <span className="mono">
-            +{formatUsd(projection.totalZimdef + projection.totalStandardsLevy)}
-          </span>
-        </DrawerRow>
-        <DrawerRow label="Total employer statutory">
-          <span className="mono">
-            {formatUsd(projection.totalEmployerStatutory)}
-          </span>
-        </DrawerRow>
-        <DrawerRow label="Total company cost">
-          <span className="mono" style={{ fontWeight: 600 }}>
-            {formatUsd(projection.totalCompanyCost)}
-          </span>
-        </DrawerRow>
+        {projection.usdGross > 0 || projection.zwgGross === 0 ? (
+          <>
+            <DrawerRow label="USD gross basic pay">
+              <span className="mono">{formatMoney(projection.usdGross, "USD")}</span>
+            </DrawerRow>
+            <DrawerRow label="USD employer NSSA (4.5% capped)">
+              <span className="mono">+{formatMoney(projection.usdEmployerNssa, "USD")}</span>
+            </DrawerRow>
+            <DrawerRow label="USD employer ZIMDEF & SDL (1.5%)">
+              <span className="mono">+{formatMoney(projection.usdLevies, "USD")}</span>
+            </DrawerRow>
+            <DrawerRow label="USD total company cost">
+              <span className="mono" style={{ fontWeight: 600 }}>
+                {formatMoney(projection.usdCompanyCost, "USD")}
+              </span>
+            </DrawerRow>
+          </>
+        ) : null}
+        {projection.zwgGross > 0 ? (
+          <>
+            <DrawerRow label="ZWG (ZiG) gross basic pay">
+              <span className="mono">{formatMoney(projection.zwgGross, "ZWG")}</span>
+            </DrawerRow>
+            <DrawerRow label="ZWG employer ZIMDEF & SDL (1.5%)">
+              <span className="mono">+{formatMoney(projection.zwgLevies, "ZWG")}</span>
+            </DrawerRow>
+            <DrawerRow label="ZWG total company cost">
+              <span className="mono" style={{ fontWeight: 600 }}>
+                {formatMoney(projection.zwgCompanyCost, "ZWG")}
+              </span>
+            </DrawerRow>
+          </>
+        ) : null}
       </DrawerSection>
 
       <DrawerSection title="Payout readiness">
