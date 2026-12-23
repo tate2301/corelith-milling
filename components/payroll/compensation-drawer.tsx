@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+
 import {
   Button,
   Drawer,
@@ -11,9 +12,9 @@ import {
   Select,
 } from "@/components/core";
 import { useToast } from "@/components/ui/use-toast";
-import { money } from "@/lib/books/format";
-import { fetchJson, getApiErrorMessage } from "@/lib/api-client";
 import type { CompensationTemplateRecord } from "@/lib/api";
+import { fetchJson, getApiErrorMessage } from "@/lib/api-client";
+import { money } from "@/lib/books/format";
 
 export type CompensationDrawerProps = {
   open: boolean;
@@ -27,10 +28,17 @@ export type CompensationDrawerProps = {
     position?: string | null;
     defaultCurrency?: string;
     currentSalary?: number | string | null;
+    compensationProfiles?: Array<{
+      baseAmount: number | string;
+      currency: string;
+      status?: string;
+    }>;
   } | null;
   templates?: CompensationTemplateRecord[];
   onSaved?: () => void;
 };
+
+type PayMode = "USD" | "ZWG" | "SPLIT";
 
 export function CompensationDrawer({
   open,
@@ -40,8 +48,9 @@ export function CompensationDrawer({
   onSaved,
 }: CompensationDrawerProps) {
   const { toast } = useToast();
-  const [baseAmount, setBaseAmount] = React.useState<string>("");
-  const [currency, setCurrency] = React.useState<string>("USD");
+  const [payMode, setPayMode] = React.useState<PayMode>("USD");
+  const [usdAmount, setUsdAmount] = React.useState<string>("");
+  const [zwgAmount, setZwgAmount] = React.useState<string>("");
   const [effectiveFrom, setEffectiveFrom] = React.useState<string>(
     new Date().toISOString().slice(0, 10),
   );
@@ -51,12 +60,38 @@ export function CompensationDrawer({
 
   React.useEffect(() => {
     if (!open || !employee) return;
-    const initialAmount =
+
+    const active = (employee.compensationProfiles ?? []).filter(
+      (p) => (p.status ?? "ACTIVE") === "ACTIVE" && Number(p.baseAmount) > 0,
+    );
+    const usdProf = active.find((p) => p.currency.toUpperCase() === "USD");
+    const zwgProf = active.find(
+      (p) => p.currency.toUpperCase() === "ZWG" || p.currency.toUpperCase() === "ZIG",
+    );
+
+    const defCurr = (employee.defaultCurrency || "USD").toUpperCase();
+    const fallbackAmt =
       employee.currentSalary != null && employee.currentSalary !== ""
         ? String(employee.currentSalary)
         : "";
-    setBaseAmount(initialAmount);
-    setCurrency(employee.defaultCurrency || "USD");
+
+    const initUsd = usdProf
+      ? String(usdProf.baseAmount)
+      : !zwgProf && defCurr === "USD"
+        ? fallbackAmt
+        : "";
+    const initZwg = zwgProf
+      ? String(zwgProf.baseAmount)
+      : !usdProf && (defCurr === "ZWG" || defCurr === "ZIG")
+        ? fallbackAmt
+        : "";
+
+    if (initUsd && initZwg) setPayMode("SPLIT");
+    else if (initZwg && !initUsd) setPayMode("ZWG");
+    else setPayMode("USD");
+
+    setUsdAmount(initUsd);
+    setZwgAmount(initZwg);
     setEffectiveFrom(new Date().toISOString().slice(0, 10));
     setSelectedTemplateId("");
     setNotes("");
@@ -65,92 +100,68 @@ export function CompensationDrawer({
   const handleTemplateChange = (templateId: string) => {
     setSelectedTemplateId(templateId);
     const tmpl = templates.find((t) => t.id === templateId);
-    if (tmpl) {
-      setBaseAmount(String(tmpl.baseAmount || ""));
-      if (tmpl.currency) setCurrency(tmpl.currency);
+    if (!tmpl) return;
+    const curr = (tmpl.currency || "USD").toUpperCase();
+    if (curr === "ZWG" || curr === "ZIG") {
+      setZwgAmount(String(tmpl.baseAmount || ""));
+      if (payMode === "USD") setPayMode("ZWG");
+    } else {
+      setUsdAmount(String(tmpl.baseAmount || ""));
+      if (payMode === "ZWG") setPayMode("USD");
     }
   };
 
-  const preview = React.useMemo(() => {
-    const base = Number(baseAmount) || 0;
-    if (base <= 0) return null;
+  const usdNum = payMode === "ZWG" ? 0 : Number(usdAmount) || 0;
+  const zwgNum = payMode === "USD" ? 0 : Number(zwgAmount) || 0;
+  const hasValidAmount = usdNum > 0 || zwgNum > 0;
 
-    // Zimbabwe statutory rules:
-    // NSSA Pension: 4.5% of gross insurable earnings (statutory maximum cap ~31.50 USD)
-    const nssaEmployee = Math.min(base * 0.045, 31.5);
-    const nssaEmployer = nssaEmployee;
-
-    // ZIMDEF: 1% of gross payroll (Employer statutory liability)
-    const zimdefEmployer = base * 0.01;
-
-    // Standards Levy: ~0.5% (Employer)
-    const standardsLevy = base * 0.005;
-
-    // Estimated PAYE bracket (~15-20% on taxable portion over $100 tax-free bracket)
-    const taxable = Math.max(0, base - 100);
+  const usdPreview = React.useMemo(() => {
+    if (usdNum <= 0) return null;
+    const nssaEmployee = Math.min(usdNum * 0.045, 31.5);
+    const taxable = Math.max(0, usdNum - 100);
     const paye = taxable > 0 ? taxable * 0.2 : 0;
-    const aidsLevy = paye * 0.03; // 3% AIDS Levy on PAYE
-
-    const totalEmployeeDeductions = nssaEmployee + paye + aidsLevy;
-    const estimatedNet = Math.max(0, base - totalEmployeeDeductions);
-    const totalEmployerCost = base + nssaEmployer + zimdefEmployer + standardsLevy;
-
-    return {
-      base,
-      nssaEmployee,
-      nssaEmployer,
-      paye,
-      aidsLevy,
-      totalEmployeeDeductions,
-      estimatedNet,
-      totalEmployerCost,
-      currency,
-    };
-  }, [baseAmount, currency]);
+    const aidsLevy = paye * 0.03;
+    const estimatedNet = Math.max(0, usdNum - nssaEmployee - paye - aidsLevy);
+    const totalEmployerCost = usdNum + nssaEmployee + usdNum * 0.015;
+    return { base: usdNum, nssaEmployee, paye: paye + aidsLevy, estimatedNet, totalEmployerCost };
+  }, [usdNum]);
 
   const handleSave = async () => {
     if (!employee) return;
-    const amountNum = Number(baseAmount);
-    if (Number.isNaN(amountNum) || amountNum <= 0) {
+    if (!hasValidAmount) {
       toast({
         title: "Invalid salary amount",
-        description: "Please enter a positive monthly base amount.",
+        description: "Enter a positive monthly base amount in USD, ZWG, or both.",
         variant: "destructive",
       });
       return;
     }
 
+    const salaries = [
+      { currency: "USD", monthlyAmount: Math.max(0, usdNum) },
+      { currency: "ZWG", monthlyAmount: Math.max(0, zwgNum) },
+    ];
+    const defaultCurrency = payMode === "ZWG" ? "ZWG" : "USD";
+
     setBusy(true);
     try {
-      // 1. Update employee record and synchronize active compensation profile
       await fetchJson(`/api/employees/${employee.id}`, {
         method: "PATCH",
         body: JSON.stringify({
-          monthlyAmount: amountNum,
-          defaultCurrency: currency,
+          defaultCurrency,
+          salaries,
         }),
       });
 
-      // 2. Also record an explicit profile creation if notes or template was provided
-      if (notes.trim()) {
-        await fetchJson("/api/compensation/profiles", {
-          method: "POST",
-          body: JSON.stringify({
-            employeeId: employee.id,
-            baseAmount: amountNum,
-            currency,
-            effectiveFrom,
-            status: "ACTIVE",
-            notes: notes.trim(),
-          }),
-        }).catch(() => {
-          // If creation fails due to approval workflow or role, the employee patch already synced the base amount
-        });
-      }
+      const parts = [
+        usdNum > 0 ? money(usdNum, "USD") : null,
+        zwgNum > 0 ? money(zwgNum, "ZWG") : null,
+      ].filter(Boolean);
 
       toast({
-        title: "Salary updated successfully",
-        description: `${employee.name}'s monthly pay is now ${money(amountNum, currency)}.`,
+        title: "Salary updated",
+        description: `${employee.name}'s monthly package is now ${parts.join(" + ")}.`,
+        variant: "success",
       });
       onSaved?.();
       onOpenChange(false);
@@ -169,9 +180,13 @@ export function CompensationDrawer({
     <Drawer
       open={open}
       onOpenChange={(next) => (busy ? undefined : onOpenChange(next))}
-      title={employee?.currentSalary ? "Adjust Salary" : "Set Salary Package"}
-      sub={employee ? `${employee.name} • ${employee.jobTitle || employee.position || "Employee"}` : "Manage pay package"}
-      width={500}
+      title={employee?.currentSalary ? "Adjust salary" : "Set salary package"}
+      sub={
+        employee
+          ? `${employee.name} · ${employee.jobTitle || employee.position || "Employee"}`
+          : "Manage pay package"
+      }
+      width={520}
       footer={
         <>
           <Button disabled={busy} onClick={() => onOpenChange(false)}>
@@ -182,7 +197,7 @@ export function CompensationDrawer({
             icon="check"
             shortcut="Ctrl ↵"
             busy={busy}
-            disabled={busy || !baseAmount}
+            disabled={busy || !hasValidAmount}
             onClick={handleSave}
           >
             Save salary
@@ -191,113 +206,131 @@ export function CompensationDrawer({
       }
     >
       <DrawerSection title="Base pay and currency">
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 120px", gap: 12 }}>
-          <Field label="Monthly base salary" htmlFor="comp-base">
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <Field label="Pay currencies" htmlFor="comp-mode">
+            <Select
+              id="comp-mode"
+              value={payMode}
+              onChange={(e) => setPayMode(e.target.value as PayMode)}
+            >
+              <option value="USD">US dollars (USD) only</option>
+              <option value="ZWG">Zimbabwe Gold (ZWG / ZiG) only</option>
+              <option value="SPLIT">Split currency (USD + ZWG / ZiG)</option>
+            </Select>
+          </Field>
+
+          <div className="field-row">
+            {payMode !== "ZWG" ? (
+              <Field label="Monthly USD amount" htmlFor="comp-usd">
+                <Input
+                  id="comp-usd"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  className="font-mono"
+                  placeholder="1500.00"
+                  value={usdAmount}
+                  onChange={(e) => setUsdAmount(e.target.value)}
+                  autoFocus
+                />
+              </Field>
+            ) : null}
+
+            {payMode !== "USD" ? (
+              <Field label="Monthly ZWG (ZiG) amount" htmlFor="comp-zwg">
+                <Input
+                  id="comp-zwg"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  className="font-mono"
+                  placeholder="25000.00"
+                  value={zwgAmount}
+                  onChange={(e) => setZwgAmount(e.target.value)}
+                />
+              </Field>
+            ) : null}
+          </div>
+
+          <Field label="Effective date" htmlFor="comp-effective">
             <Input
-              id="comp-base"
-              type="number"
-              step="0.01"
-              min="0"
-              className="font-mono"
-              placeholder="1500.00"
-              value={baseAmount}
-              onChange={(e) => setBaseAmount(e.target.value)}
-              autoFocus
+              id="comp-effective"
+              type="date"
+              value={effectiveFrom}
+              onChange={(e) => setEffectiveFrom(e.target.value)}
             />
           </Field>
-          <Field label="Currency" htmlFor="comp-currency">
-            <Select
-              id="comp-currency"
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value)}
+
+          {templates.length > 0 ? (
+            <Field
+              label="Load from compensation template"
+              htmlFor="comp-template-select"
+              help="Auto-populate base amount from a standard role template."
+              optional
             >
-              <option value="USD">USD</option>
-              <option value="ZWG">ZWG</option>
-            </Select>
-          </Field>
-        </div>
+              <Select
+                id="comp-template-select"
+                value={selectedTemplateId}
+                onChange={(e) => handleTemplateChange(e.target.value)}
+              >
+                <option value="">Custom pay amount (no template)</option>
+                {templates.map((tmpl) => (
+                  <option key={tmpl.id} value={tmpl.id}>
+                    {tmpl.name} · {money(Number(tmpl.baseAmount) || 0, tmpl.currency || "USD")}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ) : null}
 
-        <Field label="Effective date" htmlFor="comp-effective">
-          <Input
-            id="comp-effective"
-            type="date"
-            value={effectiveFrom}
-            onChange={(e) => setEffectiveFrom(e.target.value)}
-          />
-        </Field>
-
-        {templates.length > 0 ? (
           <Field
-            label="Load from compensation template"
-            htmlFor="comp-template-select"
-            help="Select a template to auto-populate the standard base amount."
+            label="Reason for adjustment"
+            htmlFor="comp-notes"
+            help="Internal audit note for the salary record."
             optional
           >
-            <Select
-              id="comp-template-select"
-              value={selectedTemplateId}
-              onChange={(e) => handleTemplateChange(e.target.value)}
-            >
-              <option value="">Custom pay amount (no template)</option>
-              {templates.map((tmpl) => (
-                <option key={tmpl.id} value={tmpl.id}>
-                  {tmpl.name} • {money(Number(tmpl.baseAmount) || 0, tmpl.currency || "USD")}
-                </option>
-              ))}
-            </Select>
+            <Input
+              id="comp-notes"
+              placeholder="Annual review, promotion, or currency split update"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
           </Field>
-        ) : null}
-
-        <Field
-          label="Reason for adjustment / Notes"
-          htmlFor="comp-notes"
-          help="Internal audit note for the salary record."
-          optional
-        >
-          <Input
-            id="comp-notes"
-            placeholder="e.g. Annual performance review, promotion, cost of living adjustment"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-          />
-        </Field>
+        </div>
       </DrawerSection>
 
-      {preview ? (
-        <DrawerSection title="Statutory and cost preview">
-          <DrawerRow label="Gross base salary">
-            <span className="mono">{money(preview.base, preview.currency)}</span>
+      {usdPreview ? (
+        <DrawerSection title="Estimated USD statutory preview">
+          <DrawerRow label="Gross USD base">
+            <span className="mono">{money(usdPreview.base, "USD")}</span>
           </DrawerRow>
           <DrawerRow label="Employee NSSA (4.5%)">
-            <span className="mono muted">
-              −{money(preview.nssaEmployee, preview.currency)}
-            </span>
+            <span className="mono muted">−{money(usdPreview.nssaEmployee, "USD")}</span>
           </DrawerRow>
           <DrawerRow label="Estimated PAYE & AIDS levy">
-            <span className="mono muted">
-              −{money(preview.paye + preview.aidsLevy, preview.currency)}
-            </span>
+            <span className="mono muted">−{money(usdPreview.paye, "USD")}</span>
           </DrawerRow>
-          <DrawerRow label="Estimated net take-home">
+          <DrawerRow label="Estimated USD net take-home">
             <span className="mono" style={{ fontWeight: 600 }}>
-              {money(preview.estimatedNet, preview.currency)}
+              {money(usdPreview.estimatedNet, "USD")}
             </span>
           </DrawerRow>
-          <DrawerRow label="Employer NSSA (4.5%)">
-            <span className="mono muted">
-              +{money(preview.nssaEmployer, preview.currency)}
-            </span>
-          </DrawerRow>
-          <DrawerRow label="Employer ZIMDEF (1%)">
-            <span className="mono muted">
-              +{money(preview.base * 0.01, preview.currency)}
-            </span>
-          </DrawerRow>
-          <DrawerRow label="Total company cost">
+          <DrawerRow label="Estimated USD company cost">
             <span className="mono" style={{ fontWeight: 600 }}>
-              {money(preview.totalEmployerCost, preview.currency)}
+              {money(usdPreview.totalEmployerCost, "USD")}
             </span>
           </DrawerRow>
+        </DrawerSection>
+      ) : null}
+
+      {zwgNum > 0 ? (
+        <DrawerSection title="ZWG (ZiG) component">
+          <DrawerRow label="Gross ZWG base">
+            <span className="mono">{money(zwgNum, "ZWG")}</span>
+          </DrawerRow>
+          <p className="muted" style={{ fontSize: 12, marginTop: 6 }}>
+            Taxed on the ZWG PAYE table with a single shared NSSA ceiling when payroll runs.
+          </p>
         </DrawerSection>
       ) : null}
     </Drawer>

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { errorResponse, validateSession } from "@/lib/api-utils";
 import { canRenderPayslip, HR_DOCUMENT_ACCESS } from "@/lib/documents/hr-sources";
 import { attachmentDisposition, renderDocumentSync } from "@/lib/documents/service";
+import { hrPermissionDenial } from "@/lib/hr/permissions";
 import { hasFeature } from "@/lib/platform/features";
 import { isApproverRole } from "@/lib/workflow/approvals";
 
@@ -19,13 +20,18 @@ export async function GET(
     const { session } = sessionResult;
     const { id } = await params;
 
+    const canViewPayroll =
+      isApproverRole(session.user.role) ||
+      hrPermissionDenial(session, "hr.payroll", "view") === null;
+    const hasPayrollFeature =
+      (await hasFeature(session.user.companyId, HR_DOCUMENT_ACCESS["hr.payslip"].feature)) ||
+      (await hasFeature(session.user.companyId, "hr.payroll"));
+
     const decision = await canRenderPayslip({
       companyId: session.user.companyId,
       lineItemId: id,
       userId: session.user.id,
-      hasPayrollAccess:
-        isApproverRole(session.user.role) &&
-        (await hasFeature(session.user.companyId, HR_DOCUMENT_ACCESS["hr.payslip"].feature)),
+      hasPayrollAccess: canViewPayroll && hasPayrollFeature,
     });
     if (!decision.allowed) {
       return errorResponse(decision.reason, 404);

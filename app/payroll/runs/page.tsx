@@ -53,7 +53,14 @@ function SalaryPayrollContent() {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
 
-  const tab = (searchParams.get("tab") as ViewTab) || "periods";
+  const rawTab = searchParams.get("tab") as ViewTab | null;
+  const viewParam = searchParams.get("view");
+  const tab: ViewTab =
+    rawTab === "periods" || rawTab === "pending" || rawTab === "archived"
+      ? rawTab
+      : viewParam === "earlier"
+        ? "archived"
+        : "periods";
   const search = searchParams.get("q") || "";
   const cycleFilter = searchParams.get("cycle") || null;
   const page = Number(searchParams.get("page")) || 1;
@@ -62,6 +69,7 @@ function SalaryPayrollContent() {
   const onQuery = React.useCallback(
     (next: { tab?: string; q?: string; cycle?: string | null; page?: number }) => {
       const merged = new URLSearchParams(searchParams.toString());
+      if (next.tab !== undefined) merged.delete("view");
       for (const [key, value] of Object.entries(next)) {
         const empty =
           value === null ||
@@ -150,6 +158,49 @@ function SalaryPayrollContent() {
       void queryClient.invalidateQueries({ queryKey: ["payroll-periods"] });
     },
   });
+
+  const deletePeriodMutation = useMutation({
+    mutationFn: async (periodId: string) =>
+      fetchJson(`/api/payroll/periods/${periodId}`, { method: "DELETE" }),
+    onSuccess: () => {
+      toast({ title: "Payroll period removed", variant: "success" });
+      void queryClient.invalidateQueries({ queryKey: ["payroll-periods"] });
+      void queryClient.invalidateQueries({ queryKey: ["payroll-runs"] });
+    },
+    onError: (err) => {
+      toast({
+        title: "Could not delete period",
+        description: getApiErrorMessage(err),
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleBulkDeletePeriods = async () => {
+    const ids = Array.from(selection.selected);
+    const results = await Promise.allSettled(
+      ids.map((id) => fetchJson(`/api/payroll/periods/${id}`, { method: "DELETE" })),
+    );
+    const succeeded = results.filter((r) => r.status === "fulfilled").length;
+    const failed = results.filter((r) => r.status === "rejected");
+    if (succeeded > 0) {
+      toast({
+        title: `Removed ${succeeded} ${succeeded === 1 ? "period" : "periods"}`,
+        variant: "success",
+      });
+    }
+    if (failed.length > 0) {
+      const reason = failed[0]!.status === "rejected" ? getApiErrorMessage(failed[0]!.reason) : "";
+      toast({
+        title: `${failed.length} ${failed.length === 1 ? "period" : "periods"} could not be deleted`,
+        description: reason,
+        variant: "destructive",
+      });
+    }
+    selection.clear();
+    void queryClient.invalidateQueries({ queryKey: ["payroll-periods"] });
+    void queryClient.invalidateQueries({ queryKey: ["payroll-runs"] });
+  };
 
   // Filtered lists
   const filteredPeriods = React.useMemo(() => {
@@ -288,16 +339,29 @@ function SalaryPayrollContent() {
       right: true,
       cell: (p) =>
         p.status !== "CLOSED" ? (
-          <Button
-            size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              setSelectedPeriodForRun(p.id);
-              setGenerateDrawerOpen(true);
-            }}
-          >
-            Run payroll
-          </Button>
+          <div style={{ display: "inline-flex", gap: 6, justifyContent: "flex-end" }}>
+            <Button
+              size="sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                setSelectedPeriodForRun(p.id);
+                setGenerateDrawerOpen(true);
+              }}
+            >
+              Run payroll
+            </Button>
+            <Button
+              size="sm"
+              variant="quiet"
+              disabled={deletePeriodMutation.isPending}
+              onClick={(e) => {
+                e.stopPropagation();
+                deletePeriodMutation.mutate(p.id);
+              }}
+            >
+              Delete
+            </Button>
+          </div>
         ) : null,
     },
   ];
@@ -429,7 +493,6 @@ function SalaryPayrollContent() {
           value={tab}
           onChange={(next) => {
             setTab(next as ViewTab);
-            setPage(1);
             selection.clear();
           }}
           items={[
@@ -442,10 +505,7 @@ function SalaryPayrollContent() {
         <BkTools
           find={tab === "periods" ? "Search periods" : "Search runs"}
           query={search}
-          onFind={(q) => {
-            setSearch(q);
-            setPage(1);
-          }}
+          onFind={(q) => setSearch(q)}
           count={totalRows}
           filters={
             tab === "periods" ? (
@@ -457,29 +517,20 @@ function SalaryPayrollContent() {
                     key: "any-cycle",
                     label: "Any cycle",
                     checked: !cycleFilter,
-                    onSelect: () => {
-                      setCycleFilter(null);
-                      setPage(1);
-                    },
+                    onSelect: () => setCycleFilter(null),
                   },
                   { separator: true },
                   {
                     key: "monthly",
                     label: "Monthly",
                     checked: cycleFilter === "MONTHLY",
-                    onSelect: () => {
-                      setCycleFilter("MONTHLY");
-                      setPage(1);
-                    },
+                    onSelect: () => setCycleFilter("MONTHLY"),
                   },
                   {
                     key: "fortnightly",
                     label: "Fortnightly",
                     checked: cycleFilter === "FORTNIGHTLY",
-                    onSelect: () => {
-                      setCycleFilter("FORTNIGHTLY");
-                      setPage(1);
-                    },
+                    onSelect: () => setCycleFilter("FORTNIGHTLY"),
                   },
                 ]}
               />
@@ -542,6 +593,11 @@ function SalaryPayrollContent() {
           <Button icon="export" onClick={handleExportCsv}>
             Export
           </Button>
+          {tab === "periods" ? (
+            <Button variant="danger" onClick={() => void handleBulkDeletePeriods()}>
+              Delete
+            </Button>
+          ) : null}
           {tab === "pending" ? (
             <Button icon="done" onClick={() => void handleBulkApprove()}>
               Approve

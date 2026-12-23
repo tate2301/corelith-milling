@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { Amt, BkApproval, BkBlock, BkFacts, BkPage, BkRecord, BkRecordHead, None, St, Worksheet, type BkStep, type BkTone, type WsColumn } from "@/components/books/ui";
+import { Amt, BkApproval, BkBlock, BkFacts, BkPage, BkRecord, BkRecordHead, BkSectionHead, None, St, Worksheet, type BkStep, type BkTone, type WsColumn } from "@/components/books/ui";
 import { BooksError, BooksLoading } from "@/components/books/books-state";
 import {
   Button,
@@ -68,6 +68,7 @@ type Run = {
   }>;
   lineItems: Array<{
     id: string;
+    currency?: string;
     employee: { id: string; employeeId: string; name: string };
     baseAmount: number | string;
     variableAmount: number | string;
@@ -199,11 +200,47 @@ export default function RunRecordPage() {
       : undefined;
 
   const columns: Array<WsColumn<Run["lineItems"][number]>> = [
-    { key: "name", head: "Employee", cell: (l) => <Person name={l.employee.name} sub={l.employee.employeeId}><Link href={`/people/${l.employee.id}`}>{l.employee.name}</Link></Person> },
-    { key: "base", head: "Basic", right: true, cell: (l) => <Amt value={num(l.baseAmount)} currency={null} /> },
-    { key: "extra", head: "Extras", right: true, cell: (l) => (num(l.variableAmount) + num(l.allowancesTotal) > 0 ? <Amt value={num(l.variableAmount) + num(l.allowancesTotal)} currency={null} /> : <None />) },
-    { key: "ded", head: "Deductions", right: true, cell: (l) => <Amt value={-num(l.deductionsTotal)} currency={null} /> },
-    { key: "net", head: "Net", right: true, cell: (l) => <Amt value={num(l.netAmount)} currency="USD" /> },
+    {
+      key: "name",
+      head: "Employee",
+      cell: (l) => (
+        <Person name={l.employee.name} sub={l.employee.employeeId}>
+          <Link href={`/people/${l.employee.id}`}>{l.employee.name}</Link>
+        </Person>
+      ),
+    },
+    {
+      key: "base",
+      head: "Basic",
+      right: true,
+      cell: (l) => <Amt value={num(l.baseAmount)} currency={l.currency || "USD"} />,
+    },
+    {
+      key: "extra",
+      head: "Extras",
+      right: true,
+      cell: (l) =>
+        num(l.variableAmount) + num(l.allowancesTotal) > 0 ? (
+          <Amt
+            value={num(l.variableAmount) + num(l.allowancesTotal)}
+            currency={l.currency || "USD"}
+          />
+        ) : (
+          <None />
+        ),
+    },
+    {
+      key: "ded",
+      head: "Deductions",
+      right: true,
+      cell: (l) => <Amt value={-num(l.deductionsTotal)} currency={l.currency || "USD"} />,
+    },
+    {
+      key: "net",
+      head: "Net",
+      right: true,
+      cell: (l) => <Amt value={num(l.netAmount)} currency={l.currency || "USD"} />,
+    },
     {
       key: "slip",
       head: "",
@@ -222,11 +259,8 @@ export default function RunRecordPage() {
   ];
 
   const fundingReq = run.fundingRequisitions?.[0];
-  const isFunded = fundingReq && (fundingReq.status === "APPROVED" || fundingReq.status === "PAID");
-  const isFundingRequested = fundingReq && (fundingReq.status === "SUBMITTED" || fundingReq.status === "PENDING");
   const batches = run.disbursementBatches ?? [];
   const allBatchesPaid = batches.length > 0 && batches.every((b) => b.status === "PAID");
-  const anyBatchCreated = batches.length > 0;
 
   return (
     <>
@@ -260,105 +294,98 @@ export default function RunRecordPage() {
               </BkBlock>
 
               <BkBlock icon="money" title="Finance funding">
-                <p className="text-xs text-muted-foreground">
-                  Request funding from Finance (<Link href="/books/spending/requisitions" className="underline">Books → Requisitions</Link>) before issuing disbursements.
-                </p>
                 {fundingReq ? (
-                  <div className="mt-2 space-y-1.5 rounded border bg-muted/20 p-2 text-xs">
-                    <div className="flex items-center justify-between font-medium">
-                      <Link href={`/books/spending/requisitions/${fundingReq.id}`} className="text-primary underline">
-                        {fundingReq.requisitionNumber}
-                      </Link>
+                  <ul className="k-hist">
+                    <li>
+                      <span />
+                      <span>
+                        <Link href={`/books/spending/requisitions/${fundingReq.id}`}>
+                          <b className="mono">{fundingReq.requisitionNumber}</b>
+                        </Link>{" "}
+                        <span className="muted">
+                          <Amt value={num(fundingReq.totalAmount)} currency="USD" />
+                          {fundingReq.requestedAt ? ` · ${day(fundingReq.requestedAt)}` : ""}
+                        </span>
+                      </span>
                       <St tone={fundingReq.status === "APPROVED" || fundingReq.status === "PAID" ? "done" : "warn"}>
                         {fundingReq.status}
                       </St>
-                    </div>
-                    <div className="flex justify-between text-muted-foreground">
-                      <span>Requested amount</span>
-                      <Amt value={num(fundingReq.totalAmount)} currency="USD" />
-                    </div>
-                    {fundingReq.requestedAt ? (
-                      <div className="text-[11px] text-muted-foreground">
-                        Submitted {day(fundingReq.requestedAt)}
-                      </div>
-                    ) : null}
-                  </div>
+                    </li>
+                  </ul>
                 ) : run.status === "APPROVED" ? (
-                  <div className="mt-3">
+                  <>
+                    <p className="muted">
+                      Request funding from Finance (<Link href="/books/spending/requisitions">Books → Requisitions</Link>) before issuing disbursements.
+                    </p>
                     <Button
                       variant="primary"
                       size="sm"
                       busy={requestFunds.isPending}
                       onClick={() => requestFunds.mutate()}
                     >
-                      Request funding from Finance
+                      Request funding
                     </Button>
-                  </div>
+                  </>
                 ) : (
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    Available once run is approved.
-                  </p>
+                  <p className="muted">Available once run is approved.</p>
                 )}
               </BkBlock>
 
               <BkBlock icon="payments" title="Disbursements">
                 {batches.length > 0 ? (
-                  <div className="space-y-2">
+                  <ul className="k-hist">
                     {batches.map((b) => (
-                      <div key={b.id} className="rounded border bg-muted/20 p-2 text-xs">
-                        <div className="flex items-center justify-between font-medium">
-                          <Link href={`/payroll/disbursements/${b.id}`} className="text-primary underline">
-                            {b.code}
-                          </Link>
-                          <St tone={b.status === "PAID" ? "done" : b.status === "APPROVED" ? "info" : "warn"}>
-                            {b.status}
-                          </St>
-                        </div>
-                        <div className="mt-1 flex justify-between text-muted-foreground">
-                          <span>{b.method} • {b.itemCount} staff</span>
-                          <Amt value={num(b.totalAmount)} currency="USD" />
-                        </div>
-                      </div>
+                      <li key={b.id}>
+                        <span />
+                        <span>
+                          <Link href={`/payroll/disbursements/${b.id}`}>
+                            <b className="mono">{b.code}</b>
+                          </Link>{" "}
+                          <span className="muted">
+                            {b.method} · {b.itemCount} staff · <Amt value={num(b.totalAmount)} currency="USD" />
+                          </span>
+                        </span>
+                        <St tone={b.status === "PAID" ? "done" : b.status === "APPROVED" ? "info" : "warn"}>
+                          {b.status}
+                        </St>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 ) : (
-                  <p className="text-xs text-muted-foreground">No payout batches generated yet.</p>
+                  <p className="muted">No payout batches generated yet.</p>
                 )}
                 {run.status === "APPROVED" || run.status === "POSTED" ? (
-                  <div className="mt-3">
-                    <ButtonLink
-                      href={`/payroll/disbursements?runId=${run.id}`}
-                      variant={allBatchesPaid ? "quiet" : "primary"}
-                      size="sm"
-                    >
-                      {batches.length > 0 ? "Create another batch" : "Pay employees"}
-                    </ButtonLink>
-                  </div>
+                  <ButtonLink
+                    href={`/payroll/disbursements?runId=${run.id}`}
+                    variant={allBatchesPaid ? "quiet" : "primary"}
+                    size="sm"
+                  >
+                    {batches.length > 0 ? "Create another batch" : "Pay employees"}
+                  </ButtonLink>
                 ) : null}
               </BkBlock>
 
               <BkBlock icon="list" title="Adjustments">
                 {run.adjustments && run.adjustments.length > 0 ? (
-                  <div className="space-y-1.5 text-sm">
+                  <ul className="k-hist">
                     {run.adjustments.map((a) => (
-                      <div key={a.id} className="flex items-center justify-between rounded border p-1.5">
-                        <div>
-                          <div className="font-medium">{a.employee ? a.employee.name : "Run-wide"}</div>
-                          <div className="text-sm text-muted-foreground">{a.reason}</div>
-                        </div>
+                      <li key={a.id}>
+                        <span />
+                        <span>
+                          <b>{a.employee ? a.employee.name : "Run-wide"}</b>{" "}
+                          <span className="muted">{a.reason}</span>
+                        </span>
                         <Amt value={num(a.amountDelta)} currency="USD" />
-                      </div>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 ) : (
-                  <p className="text-xs text-muted-foreground">No ad-hoc adjustments on this run.</p>
+                  <p className="muted">No ad-hoc adjustments on this run.</p>
                 )}
                 {run.status === "DRAFT" ? (
-                  <div className="mt-2">
-                    <Button variant="quiet" size="sm" onClick={() => setAdjustmentOpen(true)}>
-                      Add adjustment
-                    </Button>
-                  </div>
+                  <Button variant="quiet" size="sm" onClick={() => setAdjustmentOpen(true)}>
+                    Add adjustment
+                  </Button>
                 ) : null}
               </BkBlock>
 
@@ -383,48 +410,6 @@ export default function RunRecordPage() {
             bigNote="net pay"
           />
 
-          {/* 4-STAGE PIPELINE BANNER */}
-          <div className="mb-4 grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-lg border bg-muted/30 p-3 text-xs">
-            <div className="flex items-center gap-2">
-              <div className="flex size-5 items-center justify-center rounded-full bg-emerald-500 text-[10px] text-white font-semibold">✓</div>
-              <div>
-                <div className="font-medium">1. Calculation</div>
-                <div className="text-muted-foreground">{run.status === "DRAFT" ? "Draft in progress" : "Calculated"}</div>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className={`flex size-5 items-center justify-center rounded-full text-[10px] font-semibold ${run.status === "APPROVED" || run.status === "POSTED" ? "bg-emerald-500 text-white" : run.status === "SUBMITTED" ? "bg-amber-500 text-white" : "bg-muted text-muted-foreground"}`}>
-                {run.status === "APPROVED" || run.status === "POSTED" ? "✓" : "2"}
-              </div>
-              <div>
-                <div className="font-medium">2. HR Approval</div>
-                <div className="text-muted-foreground">{status.label}</div>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className={`flex size-5 items-center justify-center rounded-full text-[10px] font-semibold ${isFunded ? "bg-emerald-500 text-white" : isFundingRequested ? "bg-amber-500 text-white" : "bg-muted text-muted-foreground"}`}>
-                {isFunded ? "✓" : "3"}
-              </div>
-              <div>
-                <div className="font-medium">3. Finance Funding</div>
-                <div className="text-muted-foreground">
-                  {isFunded ? "Approved in Books" : isFundingRequested ? "Awaiting approval" : "Not requested"}
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className={`flex size-5 items-center justify-center rounded-full text-[10px] font-semibold ${allBatchesPaid ? "bg-emerald-500 text-white" : anyBatchCreated ? "bg-sky-500 text-white" : "bg-muted text-muted-foreground"}`}>
-                {allBatchesPaid ? "✓" : "4"}
-              </div>
-              <div>
-                <div className="font-medium">4. Disbursement</div>
-                <div className="text-muted-foreground">
-                  {allBatchesPaid ? "Paid out" : anyBatchCreated ? `${batches.length} batch active` : "Pending"}
-                </div>
-              </div>
-            </div>
-          </div>
-
           <BkFacts
             items={[
               { label: "Employees", value: run.lineItems.length, mono: true },
@@ -434,6 +419,7 @@ export default function RunRecordPage() {
             ]}
           />
 
+          <BkSectionHead title="Payslip lines" sum={run.lineItems.length} />
           <Worksheet label="pay lines" rows={run.lineItems} rowKey={(l) => l.id} columns={columns} empty="No lines in this run." />
         </BkRecord>
       </BkPage>
@@ -463,36 +449,38 @@ export default function RunRecordPage() {
         }
       >
         <DrawerSection title="Adjustment details">
-          <Field label="Employee (optional)" htmlFor="adj-emp">
-            <Select id="adj-emp" value={adjEmployeeId} onChange={(e) => setAdjEmployeeId(e.target.value)}>
-              <option value="">Run-wide (all employees)</option>
-              {run.lineItems.map((l) => (
-                <option key={l.employee.id} value={l.employee.id}>
-                  {l.employee.name} ({l.employee.employeeId})
-                </option>
-              ))}
-            </Select>
-          </Field>
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <Field label="Employee (optional)" htmlFor="adj-emp">
+              <Select id="adj-emp" value={adjEmployeeId} onChange={(e) => setAdjEmployeeId(e.target.value)}>
+                <option value="">Run-wide (all employees)</option>
+                {run.lineItems.map((l) => (
+                  <option key={l.employee.id} value={l.employee.id}>
+                    {l.employee.name} ({l.employee.employeeId})
+                  </option>
+                ))}
+              </Select>
+            </Field>
 
-          <Field label="Amount delta (USD)" htmlFor="adj-amount">
-            <Input
-              id="adj-amount"
-              type="number"
-              step="0.01"
-              placeholder="e.g. 50.00 or -25.00"
-              value={adjAmount}
-              onChange={(e) => setAdjAmount(e.target.value)}
-            />
-          </Field>
+            <Field label="Amount delta (USD)" htmlFor="adj-amount">
+              <Input
+                id="adj-amount"
+                type="number"
+                step="0.01"
+                placeholder="50.00 or -25.00"
+                value={adjAmount}
+                onChange={(e) => setAdjAmount(e.target.value)}
+              />
+            </Field>
 
-          <Field label="Reason" htmlFor="adj-reason">
-            <Input
-              id="adj-reason"
-              placeholder="e.g. Performance bonus or uniform deduction"
-              value={adjReason}
-              onChange={(e) => setAdjReason(e.target.value)}
-            />
-          </Field>
+            <Field label="Reason" htmlFor="adj-reason">
+              <Input
+                id="adj-reason"
+                placeholder="Performance bonus or uniform deduction"
+                value={adjReason}
+                onChange={(e) => setAdjReason(e.target.value)}
+              />
+            </Field>
+          </div>
         </DrawerSection>
       </Drawer>
       {/* PAYSLIP PREVIEW MODAL */}

@@ -62,6 +62,13 @@ function DisbursementsContent() {
   const [page, setPage] = React.useState(Number.isFinite(urlPage) && urlPage > 0 ? urlPage : 1);
   const pageSize = 20;
 
+  React.useEffect(() => {
+    const nextTab: DisbursementTab =
+      urlTab === "paid" || urlTab === "arrears" || urlTab === "all" ? urlTab : "pending";
+    setTab(nextTab);
+    setPage(1);
+  }, [urlTab]);
+
   // Drawer states
   const [createDrawerOpen, setCreateDrawerOpen] = React.useState(false);
   const [selectedRunId, setSelectedRunId] = React.useState(searchParams.get("runId") || "");
