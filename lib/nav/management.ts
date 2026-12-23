@@ -61,7 +61,6 @@ export const MANAGEMENT_GROUPS: readonly ManagementGroup[] = [
   { id: "access", label: "Access", items: [
     { id: "users", label: "Users", icon: "people", href: "/preferences/organization/users", gate: settings("users"), match: ["/management/users"] },
     { id: "roles", label: "Roles and rights", icon: "key", href: "/management/roles", gate: settings("users") },
-    { id: "grades", label: "Job grades", icon: "job-grade", href: "/management/master-data/hr/job-grades", gate: settings("job-grades") },
   ] },
   { id: "finance", label: "Finance", items: [
     { id: "moneytax", label: "Money and tax", icon: "tax", href: "/management/money-and-tax", gate: settings("money-and-tax") },
@@ -101,9 +100,11 @@ export const MANAGEMENT_GROUPS: readonly ManagementGroup[] = [
     { id: "import", label: "Import", icon: "import", href: "/crm/import", gate: address() },
   ] },
   { id: "pay", label: "People and pay", items: [
-    { id: "holidays", label: "Public holidays & leave", icon: "holiday", href: "/management/hr/leave", gate: address() },
+    { id: "grades", label: "Job grades", icon: "job-grade", href: "/management/master-data/hr/job-grades", gate: settings("job-grades") },
+    { id: "holidays", label: "Leave and holidays", icon: "holiday", href: "/management/hr/leave", gate: address() },
+    { id: "payset", label: "Payroll settings", icon: "sliders", href: "/management/payroll/settings", gate: address() },
     { id: "comp", label: "Compensation rules", icon: "price-list", href: "/management/payroll/compensation", gate: address() },
-    { id: "stat", label: "Payroll and statutory", icon: "settings", href: "/management/payroll/settings", match: ["/management/payroll/statutory"], gate: address() },
+    { id: "stat", label: "Statutory tables", icon: "paye", href: "/management/payroll/statutory", match: ["/payroll/statutory"], gate: address() },
   ] },
   { id: "campus", label: "School", items: [
     { id: "years", label: "Years and terms", icon: "term", href: "/management/master-data/schools/years", gate: settings("schools-years") },

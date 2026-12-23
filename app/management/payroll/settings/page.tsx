@@ -3,11 +3,11 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { Button, Check, Empty, Field, Icon, Input, Select } from "@/components/core";
+import { KitPage, OwnsChrome } from "@/components/management/ui";
 import { ManagementShell } from "@/components/settings/management-shell";
-import { Button, Field, Input, Select } from "@/components/core";
-import { BooksLoading } from "@/components/books/books-state";
 import { useToast } from "@/components/ui/use-toast";
-import { fetchJson, getApiErrorMessage } from "@/lib/api-client";
+import { ApiError, fetchJson, getApiErrorMessage } from "@/lib/api-client";
 
 type PayrollConfig = {
   id: string;
@@ -18,44 +18,58 @@ type PayrollConfig = {
   periodGenerationHorizon: number;
 };
 
+const KEY = ["payroll-config"] as const;
+
 export default function PayrollSettingsPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: config, isLoading } = useQuery({
-    queryKey: ["payroll-config"],
+  const query = useQuery({
+    queryKey: KEY,
     queryFn: () => fetchJson<PayrollConfig>("/api/payroll/config"),
   });
 
   const [cycle, setCycle] = React.useState<"MONTHLY" | "FORTNIGHTLY">("MONTHLY");
   const [cashOnly, setCashOnly] = React.useState(false);
   const [autoPeriods, setAutoPeriods] = React.useState(true);
-  const [horizon, setHorizon] = React.useState(3);
+  const [horizon, setHorizon] = React.useState("3");
 
   React.useEffect(() => {
-    if (config) {
-      setCycle(config.payrollCycle ?? "MONTHLY");
-      setCashOnly(Boolean(config.cashDisbursementOnly));
-      setAutoPeriods(config.autoGeneratePayrollPeriods ?? true);
-      setHorizon(config.periodGenerationHorizon ?? 3);
-    }
-  }, [config]);
+    if (!query.data) return;
+    setCycle(query.data.payrollCycle ?? "MONTHLY");
+    setCashOnly(Boolean(query.data.cashDisbursementOnly));
+    setAutoPeriods(query.data.autoGeneratePayrollPeriods ?? true);
+    setHorizon(String(query.data.periodGenerationHorizon ?? 3));
+  }, [query.data]);
 
-  const updateMutation = useMutation({
-    mutationFn: async () => {
-      return fetchJson<PayrollConfig>("/api/payroll/config", {
+  const parsedHorizon = Math.max(1, Math.min(12, Number(horizon) || 1));
+
+  const isDirty = Boolean(
+    query.data &&
+      (cycle !== (query.data.payrollCycle ?? "MONTHLY") ||
+        cashOnly !== Boolean(query.data.cashDisbursementOnly) ||
+        autoPeriods !== (query.data.autoGeneratePayrollPeriods ?? true) ||
+        parsedHorizon !== (query.data.periodGenerationHorizon ?? 3)),
+  );
+
+  const save = useMutation({
+    mutationFn: () =>
+      fetchJson<PayrollConfig>("/api/payroll/config", {
         method: "PATCH",
         body: JSON.stringify({
           payrollCycle: cycle,
           cashDisbursementOnly: cashOnly,
           autoGeneratePayrollPeriods: autoPeriods,
-          periodGenerationHorizon: Number(horizon),
+          periodGenerationHorizon: parsedHorizon,
         }),
-      });
-    },
+      }),
     onSuccess: () => {
-      toast({ title: "Payroll settings saved", variant: "success" });
-      void queryClient.invalidateQueries({ queryKey: ["payroll-config"] });
+      toast({
+        title: "Saved",
+        description: "Upcoming pay runs will use these settings.",
+        variant: "success",
+      });
+      void queryClient.invalidateQueries({ queryKey: KEY });
     },
     onError: (err) => {
       toast({
@@ -66,98 +80,136 @@ export default function PayrollSettingsPage() {
     },
   });
 
-  return (
-    <ManagementShell
-      title="Payroll settings"
-      actions={
-        <Button
-          variant="primary"
-          onClick={() => updateMutation.mutate()}
-          disabled={updateMutation.isPending || isLoading}
+  let body: React.ReactNode;
+
+  if (query.isError) {
+    const refused = query.error instanceof ApiError && query.error.status === 403;
+    body = (
+      <KitPage title="Payroll settings" mark={<Icon name="payments" />}>
+        <Empty
+          icon={refused ? "lock" : "warn"}
+          title={
+            refused
+              ? "Only the owner or a payroll manager can change payroll settings"
+              : "Payroll settings did not load"
+          }
+          action={
+            refused ? null : (
+              <Button icon="history" onClick={() => void query.refetch()}>
+                Try again
+              </Button>
+            )
+          }
         >
-          {updateMutation.isPending ? "Saving..." : "Save changes"}
-        </Button>
-      }
-    >
-      <div className="max-w-2xl p-6 space-y-8">
-        <header className="space-y-1">
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">
-            Payroll configuration
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Default pay cycle schedule, period generation horizon, and disbursement rules.
+          {getApiErrorMessage(query.error, "Check the connection and try again.")}
+        </Empty>
+      </KitPage>
+    );
+  } else if (!query.data) {
+    body = (
+      <KitPage title="Payroll settings" mark={<Icon name="payments" />}>
+        <div aria-busy="true" aria-label="Loading payroll settings" style={{ display: "grid", gap: 16 }}>
+          <div className="skeleton" style={{ height: 56, maxWidth: 720 }} />
+          <div className="skeleton" style={{ height: 280 }} />
+        </div>
+      </KitPage>
+    );
+  } else {
+    const cycleWord = cycle === "FORTNIGHTLY" ? "fortnightly" : "monthly";
+    body = (
+      <KitPage
+        title="Payroll settings"
+        mark={<Icon name="payments" />}
+        actions={
+          <Button
+            variant="primary"
+            icon="check"
+            shortcut="Ctrl S"
+            busy={save.isPending}
+            disabled={save.isPending || !isDirty}
+            onClick={() => save.mutate()}
+          >
+            Save changes
+          </Button>
+        }
+      >
+        <div className="finding" style={{ padding: 0 }}>
+          <p className="lede-figure">
+            Payroll runs {cycleWord}
+            {autoPeriods
+              ? `, opening periods ${parsedHorizon} ${parsedHorizon === 1 ? "month" : "months"} ahead.`
+              : ", with periods opened manually."}
+            <span className="q">
+              {" "}
+              {cashOnly
+                ? "Disbursements are restricted to cash envelopes."
+                : "Bank transfers, mobile money, and cash payouts are enabled."}
+            </span>
           </p>
-        </header>
+        </div>
 
-        {isLoading ? (
-          <BooksLoading />
-        ) : (
-          <div className="space-y-6 divide-y divide-border">
-            <div className="space-y-4 pt-2">
-              <h2 className="text-base font-medium text-foreground">Pay schedule</h2>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Standard pay cycle">
-                  <Select
-                    value={cycle}
-                    onChange={(e) => setCycle(e.target.value as "MONTHLY" | "FORTNIGHTLY")}
-                  >
-                    <option value="MONTHLY">Monthly (End of month)</option>
-                    <option value="FORTNIGHTLY">Fortnightly (Every 2 weeks)</option>
-                  </Select>
-                </Field>
-
-                <Field label="Period generation horizon (months)">
-                  <Input
-                    type="number"
-                    min={1}
-                    max={12}
-                    value={horizon}
-                    onChange={(e) => setHorizon(Math.max(1, Math.min(12, Number(e.target.value))))}
-                  />
-                </Field>
-              </div>
-
-              <label className="flex items-start gap-3 cursor-pointer pt-2">
-                <input
-                  type="checkbox"
-                  className="mt-1 h-4 w-4 rounded border-border text-primary focus:ring-primary"
-                  checked={autoPeriods}
-                  onChange={(e) => setAutoPeriods(e.target.checked)}
+        <div className="form-sec">
+          <header>
+            <h2>Pay schedule</h2>
+            <p>How often payroll runs and how far ahead periods are opened.</p>
+          </header>
+          <div className="body">
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+              <Field label="Standard pay cycle" htmlFor="ps-cycle">
+                <Select
+                  id="ps-cycle"
+                  value={cycle}
+                  disabled={save.isPending}
+                  onChange={(e) => setCycle(e.target.value as "MONTHLY" | "FORTNIGHTLY")}
+                >
+                  <option value="MONTHLY">Monthly (End of month)</option>
+                  <option value="FORTNIGHTLY">Fortnightly (Every 2 weeks)</option>
+                </Select>
+              </Field>
+              <Field
+                label="Period generation horizon"
+                htmlFor="ps-horizon"
+                help="Months ahead to open automatically (1 to 12)."
+              >
+                <Input
+                  id="ps-horizon"
+                  inputMode="numeric"
+                  value={horizon}
+                  disabled={save.isPending}
+                  onChange={(e) => setHorizon(e.target.value.replace(/\D/g, ""))}
                 />
-                <div className="space-y-0.5">
-                  <span className="text-sm font-medium text-foreground">
-                    Auto-generate payroll periods
-                  </span>
-                  <p className="text-sm text-muted-foreground">
-                    Automatically open upcoming calendar pay periods in advance so attendance and overtime accumulate.
-                  </p>
-                </div>
-              </label>
+              </Field>
             </div>
-
-            <div className="space-y-4 pt-6">
-              <h2 className="text-base font-medium text-foreground">Disbursement controls</h2>
-
-              <label className="flex items-start gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  className="mt-1 h-4 w-4 rounded border-border text-primary focus:ring-primary"
-                  checked={cashOnly}
-                  onChange={(e) => setCashOnly(e.target.checked)}
-                />
-                <div className="space-y-0.5">
-                  <span className="text-sm font-medium text-foreground">
-                    Enforce cash-only disbursements
-                  </span>
-                  <p className="text-sm text-muted-foreground">
-                    Restrict salary payout batches strictly to cash envelopes with custodian sign-off. When unchecked, bank transfers and mobile money payouts are permitted.
-                  </p>
-                </div>
-              </label>
-            </div>
+            <Check
+              checked={autoPeriods}
+              disabled={save.isPending}
+              onCheckedChange={setAutoPeriods}
+              label="Auto-generate payroll periods so attendance and overtime accumulate ahead of payday"
+            />
           </div>
-        )}
-      </div>
+        </div>
+
+        <div className="form-sec">
+          <header>
+            <h2>Disbursements</h2>
+            <p>Which payout channels are allowed when releasing net salaries.</p>
+          </header>
+          <div className="body">
+            <Check
+              checked={cashOnly}
+              disabled={save.isPending}
+              onCheckedChange={setCashOnly}
+              label="Enforce cash-only disbursements (restrict payouts to cash envelopes with custodian sign-off)"
+            />
+          </div>
+        </div>
+      </KitPage>
+    );
+  }
+
+  return (
+    <ManagementShell>
+      <OwnsChrome>{body}</OwnsChrome>
     </ManagementShell>
   );
 }

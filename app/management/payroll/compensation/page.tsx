@@ -3,33 +3,46 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { ManagementShell } from "@/components/settings/management-shell";
+import { BkTabs } from "@/components/books/ui";
 import {
   Button,
+  Check,
   Drawer,
-  DrawerSection,
   Field,
+  Icon,
   Input,
   Select,
+  TableFoot,
+  TableShell,
 } from "@/components/core";
-import { BooksLoading } from "@/components/books/books-state";
+import { KitPage, OwnsChrome } from "@/components/management/ui";
+import { ManagementShell } from "@/components/settings/management-shell";
 import { useToast } from "@/components/ui/use-toast";
-import { fetchJson, getApiErrorMessage } from "@/lib/api-client";
 import {
   fetchCompensationRules,
   fetchCompensationTemplates,
   type CompensationRuleRecord,
   type CompensationTemplateRecord,
 } from "@/lib/api";
+import { fetchJson, getApiErrorMessage } from "@/lib/api-client";
 
 type ActiveTab = "templates" | "rules";
+
+const EMPLOYMENT_LABEL: Record<string, string> = {
+  FULL_TIME: "Full time",
+  PART_TIME: "Part time",
+  CONTRACT: "Contract",
+  CASUAL: "Casual",
+};
+
+const n2 = (n: number) =>
+  n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function PayrollCompensationSettingsPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [tab, setTab] = React.useState<ActiveTab>("templates");
 
-  // Template drawer state
   const [templateDrawerOpen, setTemplateDrawerOpen] = React.useState(false);
   const [tplName, setTplName] = React.useState("");
   const [tplDesc, setTplDesc] = React.useState("");
@@ -37,7 +50,6 @@ export default function PayrollCompensationSettingsPage() {
   const [tplCurrency, setTplCurrency] = React.useState("USD");
   const [tplType, setTplType] = React.useState<string>("FULL_TIME");
 
-  // Rule drawer state
   const [ruleDrawerOpen, setRuleDrawerOpen] = React.useState(false);
   const [ruleName, setRuleName] = React.useState("");
   const [ruleType, setRuleType] = React.useState<"ALLOWANCE" | "DEDUCTION">("ALLOWANCE");
@@ -58,8 +70,8 @@ export default function PayrollCompensationSettingsPage() {
   const rules = rulesData?.data ?? [];
 
   const createTemplateMutation = useMutation({
-    mutationFn: async () => {
-      return fetchJson("/api/compensation/templates", {
+    mutationFn: () =>
+      fetchJson("/api/compensation/templates", {
         method: "POST",
         body: JSON.stringify({
           name: tplName.trim(),
@@ -69,13 +81,13 @@ export default function PayrollCompensationSettingsPage() {
           employmentType: tplType,
           isActive: true,
         }),
-      });
-    },
+      }),
     onSuccess: () => {
-      toast({ title: "Pay template created", variant: "success" });
+      toast({ title: "Pay template added", variant: "success" });
       setTemplateDrawerOpen(false);
       setTplName("");
       setTplDesc("");
+      setTplBase("1000");
       void queryClient.invalidateQueries({ queryKey: ["compensation-templates"] });
     },
     onError: (err) => {
@@ -88,8 +100,8 @@ export default function PayrollCompensationSettingsPage() {
   });
 
   const createRuleMutation = useMutation({
-    mutationFn: async () => {
-      return fetchJson("/api/compensation/rules", {
+    mutationFn: () =>
+      fetchJson("/api/compensation/rules", {
         method: "POST",
         body: JSON.stringify({
           name: ruleName.trim(),
@@ -100,12 +112,12 @@ export default function PayrollCompensationSettingsPage() {
           currency: "USD",
           isActive: true,
         }),
-      });
-    },
+      }),
     onSuccess: () => {
-      toast({ title: "Rule created", variant: "success" });
+      toast({ title: "Rule added", variant: "success" });
       setRuleDrawerOpen(false);
       setRuleName("");
+      setRuleValue("100");
       void queryClient.invalidateQueries({ queryKey: ["compensation-rules"] });
     },
     onError: (err) => {
@@ -117,186 +129,274 @@ export default function PayrollCompensationSettingsPage() {
     },
   });
 
-  return (
-    <ManagementShell
-      title="Pay templates & rules"
+  const body = (
+    <KitPage
+      title="Compensation rules"
+      mark={<Icon name="payments" />}
+      flush
       actions={
         tab === "templates" ? (
-          <Button variant="primary" onClick={() => setTemplateDrawerOpen(true)}>
+          <Button
+            variant="primary"
+            icon="plus"
+            shortcut="N"
+            onClick={() => setTemplateDrawerOpen(true)}
+          >
             New template
           </Button>
         ) : (
-          <Button variant="primary" onClick={() => setRuleDrawerOpen(true)}>
+          <Button
+            variant="primary"
+            icon="plus"
+            shortcut="N"
+            onClick={() => setRuleDrawerOpen(true)}
+          >
             New rule
           </Button>
         )
       }
     >
-      <div className="p-6 max-w-5xl space-y-6">
-        <header className="space-y-1">
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">
-            Pay templates & calculation rules
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Master definitions for base pay packages, allowances, and statutory-adjacent deductions.
+      <div style={{ padding: "28px 24px 0" }}>
+        <div className="finding" style={{ padding: 0 }}>
+          <p className="lede-figure">
+            {templates.length} pay {templates.length === 1 ? "template" : "templates"} and{" "}
+            {rules.length} {rules.length === 1 ? "rule" : "rules"} configured.
+            <span className="q">
+              {" "}
+              Standardize base packages, recurring allowances, and deductions across roles.
+            </span>
           </p>
-        </header>
-
-        <div className="flex border-b border-border space-x-6">
-          <button
-            type="button"
-            className={`pb-3 text-sm font-medium border-b-2 transition-colors ${
-              tab === "templates"
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
-            onClick={() => setTab("templates")}
-          >
-            Standard templates ({templates.length})
-          </button>
-          <button
-            type="button"
-            className={`pb-3 text-sm font-medium border-b-2 transition-colors ${
-              tab === "rules"
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
-            onClick={() => setTab("rules")}
-          >
-            Allowances & deductions ({rules.length})
-          </button>
         </div>
+        <div style={{ marginTop: 16 }}>
+          <BkTabs
+            label="Compensation views"
+            value={tab}
+            onChange={(next) => setTab(next as ActiveTab)}
+            items={[
+              {
+                value: "templates",
+                label: "Standard templates",
+                count: templates.length,
+                icon: "docs",
+              },
+              {
+                value: "rules",
+                label: "Allowances and deductions",
+                count: rules.length,
+                icon: "figure",
+              },
+            ]}
+          />
+        </div>
+      </div>
 
-        {tab === "templates" ? (
-          loadingTemplates ? (
-            <BooksLoading />
-          ) : templates.length === 0 ? (
-            <div className="py-12 text-center text-sm text-muted-foreground border border-dashed rounded-lg">
-              No compensation templates found. Create one to standardize salaries across job roles.
-            </div>
-          ) : (
-            <div className="border rounded-md divide-y divide-border">
-              {templates.map((tpl: CompensationTemplateRecord) => (
-                <div key={tpl.id} className="p-4 flex items-center justify-between">
-                  <div className="space-y-1">
-                    <div className="font-medium text-foreground">{tpl.name}</div>
-                    {tpl.description && (
-                      <p className="text-sm text-muted-foreground">{tpl.description}</p>
-                    )}
-                    <div className="text-sm text-muted-foreground flex gap-2">
-                      <span>{tpl.employmentType ?? "Full time"}</span>
-                      <span>·</span>
-                      <span className="font-mono">
-                        {tpl.currency} {Number(tpl.baseAmount).toFixed(2)} base
-                      </span>
-                    </div>
-                  </div>
-                  <div className="text-sm text-muted-foreground">
-                    {tpl.rules?.length ?? 0} rules attached
-                  </div>
-                </div>
-              ))}
-            </div>
-          )
-        ) : loadingRules ? (
-          <BooksLoading />
-        ) : rules.length === 0 ? (
-          <div className="py-12 text-center text-sm text-muted-foreground border border-dashed rounded-lg">
-            No allowance or deduction rules found.
+      {tab === "templates" ? (
+        loadingTemplates ? (
+          <div style={{ padding: 24, display: "grid", gap: 12 }}>
+            <div className="skeleton" style={{ height: 48 }} />
+            <div className="skeleton" style={{ height: 240 }} />
           </div>
         ) : (
-          <div className="border rounded-md divide-y divide-border">
-            {rules.map((rule: CompensationRuleRecord) => (
-              <div key={rule.id} className="p-4 flex items-center justify-between">
-                <div className="space-y-1">
-                  <div className="font-medium text-foreground flex items-center gap-2">
-                    <span>{rule.name}</span>
-                    <span
-                      className={`px-1.5 py-0.5 text-sm uppercase font-semibold rounded ${
-                        rule.type === "ALLOWANCE"
-                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
-                          : "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400"
-                      }`}
-                    >
-                      {rule.type}
-                    </span>
-                  </div>
-                  <div className="text-sm text-muted-foreground flex gap-2">
-                    <span>
-                      {rule.calcMethod === "PERCENT"
-                        ? `${rule.value}% of base`
-                        : `$${Number(rule.value).toFixed(2)} fixed`}
-                    </span>
-                    <span>·</span>
-                    <span>{rule.taxable ? "Taxable" : "Non-taxable"}</span>
-                  </div>
-                </div>
-                <div className="text-sm text-muted-foreground">
-                  {rule.isActive ? "Active" : "Inactive"}
-                </div>
+          <TableShell
+            label="Pay templates"
+            foot={
+              <TableFoot
+                range={`${templates.length} ${templates.length === 1 ? "template" : "templates"}`}
+              />
+            }
+          >
+            {templates.length === 0 ? (
+              <div className="empty" style={{ padding: "var(--space-48) var(--space-24)" }}>
+                <b>No compensation templates yet</b>
+                <p className="muted">
+                  Create one with New template to standardize salaries across job roles.
+                </p>
               </div>
-            ))}
-          </div>
-        )}
-      </div>
+            ) : (
+              <table className="table" aria-label="Pay templates">
+                <colgroup>
+                  <col />
+                  <col style={{ width: 150 }} />
+                  <col style={{ width: 100 }} />
+                  <col style={{ width: 150 }} />
+                  <col style={{ width: 120 }} />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th className="fill">Template</th>
+                    <th>Employment</th>
+                    <th>Currency</th>
+                    <th className="num">Base pay</th>
+                    <th className="num">Rules</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {templates.map((tpl: CompensationTemplateRecord) => (
+                    <tr key={tpl.id}>
+                      <td className="fill truncate">
+                        <span className="cell-lead">{tpl.name}</span>
+                        {tpl.description ? (
+                          <span
+                            className="sub"
+                            style={{ display: "block", fontSize: 12, color: "var(--color-muted)" }}
+                          >
+                            {tpl.description}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="muted">
+                        {EMPLOYMENT_LABEL[tpl.employmentType ?? "FULL_TIME"] ??
+                          tpl.employmentType ??
+                          "Full time"}
+                      </td>
+                      <td className="mono">{tpl.currency}</td>
+                      <td className="num mono">{n2(Number(tpl.baseAmount) || 0)}</td>
+                      <td className="num mono muted">{tpl.rules?.length ?? 0}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </TableShell>
+        )
+      ) : loadingRules ? (
+        <div style={{ padding: 24, display: "grid", gap: 12 }}>
+          <div className="skeleton" style={{ height: 48 }} />
+          <div className="skeleton" style={{ height: 240 }} />
+        </div>
+      ) : (
+        <TableShell
+          label="Allowances and deductions"
+          foot={
+            <TableFoot range={`${rules.length} ${rules.length === 1 ? "rule" : "rules"}`} />
+          }
+        >
+          {rules.length === 0 ? (
+            <div className="empty" style={{ padding: "var(--space-48) var(--space-24)" }}>
+              <b>No allowance or deduction rules yet</b>
+              <p className="muted">Add one with New rule.</p>
+            </div>
+          ) : (
+            <table className="table" aria-label="Allowances and deductions">
+              <colgroup>
+                <col />
+                <col style={{ width: 130 }} />
+                <col style={{ width: 150 }} />
+                <col style={{ width: 130 }} />
+                <col style={{ width: 100 }} />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th className="fill">Rule</th>
+                  <th>Kind</th>
+                  <th className="num">Amount</th>
+                  <th>Tax treatment</th>
+                  <th>State</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rules.map((rule: CompensationRuleRecord) => (
+                  <tr key={rule.id}>
+                    <td className="fill truncate">
+                      <span className="cell-lead">{rule.name}</span>
+                    </td>
+                    <td className="muted">
+                      {rule.type === "ALLOWANCE" ? "Allowance" : "Deduction"}
+                    </td>
+                    <td className="num mono">
+                      {rule.calcMethod === "PERCENT"
+                        ? `${Number(rule.value)}% of base`
+                        : `${rule.currency || "USD"} ${n2(Number(rule.value) || 0)}`}
+                    </td>
+                    <td className="muted">{rule.taxable ? "Taxable" : "Non-taxable"}</td>
+                    <td>
+                      <span
+                        className={rule.isActive ? "status status-success" : "status"}
+                        style={rule.isActive ? undefined : { color: "var(--color-muted)" }}
+                      >
+                        {rule.isActive ? "In use" : "Inactive"}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </TableShell>
+      )}
+    </KitPage>
+  );
+
+  return (
+    <ManagementShell>
+      <OwnsChrome>{body}</OwnsChrome>
 
       <Drawer
         open={templateDrawerOpen}
         onOpenChange={setTemplateDrawerOpen}
-        title="New compensation template"
-        sub="Standard base pay definition for a role"
-      >
-        <div className="space-y-4 p-4">
-          <DrawerSection title="Template details">
-            <Field label="Template name">
-              <Input
-                placeholder="e.g. Junior Operator"
-                value={tplName}
-                onChange={(e) => setTplName(e.target.value)}
-              />
-            </Field>
-            <Field label="Description">
-              <Input
-                placeholder="Short summary of role grade"
-                value={tplDesc}
-                onChange={(e) => setTplDesc(e.target.value)}
-              />
-            </Field>
-            <Field label="Employment type">
-              <Select value={tplType} onChange={(e) => setTplType(e.target.value)}>
-                <option value="FULL_TIME">Full-time</option>
-                <option value="PART_TIME">Part-time</option>
-                <option value="CONTRACT">Contract</option>
-                <option value="CASUAL">Casual</option>
-              </Select>
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Currency">
-                <Select value={tplCurrency} onChange={(e) => setTplCurrency(e.target.value)}>
-                  <option value="USD">USD</option>
-                  <option value="ZWG">ZWG</option>
-                </Select>
-              </Field>
-              <Field label="Base amount">
-                <Input
-                  type="number"
-                  value={tplBase}
-                  onChange={(e) => setTplBase(e.target.value)}
-                />
-              </Field>
-            </div>
-          </DrawerSection>
-          <div className="pt-4 flex justify-end gap-2">
-            <Button variant="quiet" onClick={() => setTemplateDrawerOpen(false)}>
-              Cancel
-            </Button>
+        title="New pay template"
+        sub="Standard base pay definition for a role."
+        footer={
+          <>
+            <Button onClick={() => setTemplateDrawerOpen(false)}>Cancel</Button>
             <Button
               variant="primary"
-              onClick={() => createTemplateMutation.mutate()}
+              icon="check"
+              shortcut="Ctrl ↵"
+              busy={createTemplateMutation.isPending}
               disabled={!tplName.trim() || createTemplateMutation.isPending}
+              onClick={() => createTemplateMutation.mutate()}
             >
-              {createTemplateMutation.isPending ? "Creating..." : "Create template"}
+              Create template
             </Button>
+          </>
+        }
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "16px 24px" }}>
+          <Field label="Template name" htmlFor="ct-name">
+            <Input
+              id="ct-name"
+              placeholder="Junior operator"
+              value={tplName}
+              onChange={(e) => setTplName(e.target.value)}
+            />
+          </Field>
+          <Field label="Description" htmlFor="ct-desc" optional>
+            <Input
+              id="ct-desc"
+              placeholder="Short summary of role grade"
+              value={tplDesc}
+              onChange={(e) => setTplDesc(e.target.value)}
+            />
+          </Field>
+          <Field label="Employment type" htmlFor="ct-type">
+            <Select id="ct-type" value={tplType} onChange={(e) => setTplType(e.target.value)}>
+              <option value="FULL_TIME">Full time</option>
+              <option value="PART_TIME">Part time</option>
+              <option value="CONTRACT">Contract</option>
+              <option value="CASUAL">Casual</option>
+            </Select>
+          </Field>
+          <div style={{ display: "grid", gridTemplateColumns: "120px 1fr", gap: 12 }}>
+            <Field label="Currency" htmlFor="ct-curr">
+              <Select
+                id="ct-curr"
+                value={tplCurrency}
+                onChange={(e) => setTplCurrency(e.target.value)}
+              >
+                <option value="USD">USD</option>
+                <option value="ZWG">ZWG</option>
+              </Select>
+            </Field>
+            <Field label="Base amount" htmlFor="ct-base">
+              <Input
+                id="ct-base"
+                inputMode="decimal"
+                className="font-mono"
+                value={tplBase}
+                onChange={(e) => setTplBase(e.target.value.replace(/[^\d.]/g, ""))}
+              />
+            </Field>
           </div>
         </div>
       </Drawer>
@@ -304,67 +404,69 @@ export default function PayrollCompensationSettingsPage() {
       <Drawer
         open={ruleDrawerOpen}
         onOpenChange={setRuleDrawerOpen}
-        title="New allowance / deduction rule"
-        sub="Define a recurring calculation rule"
-      >
-        <div className="space-y-4 p-4">
-          <DrawerSection title="Rule details">
-            <Field label="Rule name">
-              <Input
-                placeholder="e.g. Transport Allowance"
-                value={ruleName}
-                onChange={(e) => setRuleName(e.target.value)}
-              />
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Rule type">
-                <Select
-                  value={ruleType}
-                  onChange={(e) => setRuleType(e.target.value as "ALLOWANCE" | "DEDUCTION")}
-                >
-                  <option value="ALLOWANCE">Allowance (Addition)</option>
-                  <option value="DEDUCTION">Deduction (Subtraction)</option>
-                </Select>
-              </Field>
-              <Field label="Calculation method">
-                <Select
-                  value={ruleCalc}
-                  onChange={(e) => setRuleCalc(e.target.value as "FIXED" | "PERCENT")}
-                >
-                  <option value="FIXED">Fixed amount</option>
-                  <option value="PERCENT">Percentage of base</option>
-                </Select>
-              </Field>
-            </div>
-            <Field label="Value">
-              <Input
-                type="number"
-                value={ruleValue}
-                onChange={(e) => setRuleValue(e.target.value)}
-              />
-            </Field>
-            <label className="flex items-center gap-2 cursor-pointer pt-1">
-              <input
-                type="checkbox"
-                className="rounded border-border text-primary"
-                checked={ruleTaxable}
-                onChange={(e) => setRuleTaxable(e.target.checked)}
-              />
-              <span className="text-sm text-foreground">Taxable for PAYE calculation</span>
-            </label>
-          </DrawerSection>
-          <div className="pt-4 flex justify-end gap-2">
-            <Button variant="quiet" onClick={() => setRuleDrawerOpen(false)}>
-              Cancel
-            </Button>
+        title="New compensation rule"
+        sub="Define a recurring allowance or deduction."
+        footer={
+          <>
+            <Button onClick={() => setRuleDrawerOpen(false)}>Cancel</Button>
             <Button
               variant="primary"
-              onClick={() => createRuleMutation.mutate()}
+              icon="check"
+              shortcut="Ctrl ↵"
+              busy={createRuleMutation.isPending}
               disabled={!ruleName.trim() || createRuleMutation.isPending}
+              onClick={() => createRuleMutation.mutate()}
             >
-              {createRuleMutation.isPending ? "Creating..." : "Create rule"}
+              Create rule
             </Button>
+          </>
+        }
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "16px 24px" }}>
+          <Field label="Rule name" htmlFor="cr-name">
+            <Input
+              id="cr-name"
+              placeholder="Transport allowance"
+              value={ruleName}
+              onChange={(e) => setRuleName(e.target.value)}
+            />
+          </Field>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <Field label="Kind" htmlFor="cr-type">
+              <Select
+                id="cr-type"
+                value={ruleType}
+                onChange={(e) => setRuleType(e.target.value as "ALLOWANCE" | "DEDUCTION")}
+              >
+                <option value="ALLOWANCE">Allowance (addition)</option>
+                <option value="DEDUCTION">Deduction (subtraction)</option>
+              </Select>
+            </Field>
+            <Field label="Calculation" htmlFor="cr-calc">
+              <Select
+                id="cr-calc"
+                value={ruleCalc}
+                onChange={(e) => setRuleCalc(e.target.value as "FIXED" | "PERCENT")}
+              >
+                <option value="FIXED">Fixed amount</option>
+                <option value="PERCENT">Percentage of base</option>
+              </Select>
+            </Field>
           </div>
+          <Field label={ruleCalc === "PERCENT" ? "Percentage" : "Amount"} htmlFor="cr-val">
+            <Input
+              id="cr-val"
+              inputMode="decimal"
+              className="font-mono"
+              value={ruleValue}
+              onChange={(e) => setRuleValue(e.target.value.replace(/[^\d.]/g, ""))}
+            />
+          </Field>
+          <Check
+            checked={ruleTaxable}
+            onCheckedChange={setRuleTaxable}
+            label="Taxable for PAYE calculation"
+          />
         </div>
       </Drawer>
     </ManagementShell>
