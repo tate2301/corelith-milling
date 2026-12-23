@@ -3,7 +3,19 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { BkTabs } from "@/components/books/ui";
+import { BooksLoading } from "@/components/books/books-state";
+import {
+  Amt,
+  BkEmpty,
+  BkFinding,
+  BkPage,
+  BkScroll,
+  BkTabs,
+  BkTools,
+  St,
+  Worksheet,
+  type WsColumn,
+} from "@/components/books/ui";
 import {
   Button,
   Check,
@@ -12,8 +24,7 @@ import {
   Icon,
   Input,
   Select,
-  TableFoot,
-  TableShell,
+  Switch,
 } from "@/components/core";
 import { KitPage, OwnsChrome } from "@/components/management/ui";
 import { ManagementShell } from "@/components/settings/management-shell";
@@ -35,99 +46,274 @@ const EMPLOYMENT_LABEL: Record<string, string> = {
   CASUAL: "Casual",
 };
 
-const n2 = (n: number) =>
-  n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
 export default function PayrollCompensationSettingsPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [tab, setTab] = React.useState<ActiveTab>("templates");
+  const [search, setSearch] = React.useState("");
 
+  // Template drawer state
   const [templateDrawerOpen, setTemplateDrawerOpen] = React.useState(false);
+  const [editingTemplate, setEditingTemplate] = React.useState<CompensationTemplateRecord | null>(
+    null,
+  );
   const [tplName, setTplName] = React.useState("");
   const [tplDesc, setTplDesc] = React.useState("");
   const [tplBase, setTplBase] = React.useState("1000");
   const [tplCurrency, setTplCurrency] = React.useState("USD");
   const [tplType, setTplType] = React.useState<string>("FULL_TIME");
+  const [tplActive, setTplActive] = React.useState(true);
 
+  // Rule drawer state
   const [ruleDrawerOpen, setRuleDrawerOpen] = React.useState(false);
+  const [editingRule, setEditingRule] = React.useState<CompensationRuleRecord | null>(null);
   const [ruleName, setRuleName] = React.useState("");
   const [ruleType, setRuleType] = React.useState<"ALLOWANCE" | "DEDUCTION">("ALLOWANCE");
   const [ruleCalc, setRuleCalc] = React.useState<"FIXED" | "PERCENT">("FIXED");
+  const [ruleCurrency, setRuleCurrency] = React.useState("USD");
   const [ruleValue, setRuleValue] = React.useState("100");
   const [ruleTaxable, setRuleTaxable] = React.useState(true);
+  const [ruleActive, setRuleActive] = React.useState(true);
 
   const { data: templatesData, isLoading: loadingTemplates } = useQuery({
     queryKey: ["compensation-templates"],
     queryFn: () => fetchCompensationTemplates({ limit: 100 }),
   });
-  const templates = templatesData?.data ?? [];
+  const templates = React.useMemo(() => templatesData?.data ?? [], [templatesData]);
 
   const { data: rulesData, isLoading: loadingRules } = useQuery({
     queryKey: ["compensation-rules"],
     queryFn: () => fetchCompensationRules({ limit: 100 }),
   });
-  const rules = rulesData?.data ?? [];
+  const rules = React.useMemo(() => rulesData?.data ?? [], [rulesData]);
 
-  const createTemplateMutation = useMutation({
-    mutationFn: () =>
-      fetchJson("/api/compensation/templates", {
-        method: "POST",
-        body: JSON.stringify({
-          name: tplName.trim(),
-          description: tplDesc.trim() || undefined,
-          baseAmount: parseFloat(tplBase) || 0,
-          currency: tplCurrency,
-          employmentType: tplType,
-          isActive: true,
-        }),
-      }),
+  const filteredTemplates = React.useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return q
+      ? templates.filter(
+          (t) =>
+            t.name.toLowerCase().includes(q) ||
+            (t.description ?? "").toLowerCase().includes(q) ||
+            t.currency.toLowerCase().includes(q),
+        )
+      : templates;
+  }, [templates, search]);
+
+  const filteredRules = React.useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return q
+      ? rules.filter(
+          (r) =>
+            r.name.toLowerCase().includes(q) ||
+            r.type.toLowerCase().includes(q) ||
+            (r.currency ?? "").toLowerCase().includes(q),
+        )
+      : rules;
+  }, [rules, search]);
+
+  const openNewTemplate = () => {
+    setEditingTemplate(null);
+    setTplName("");
+    setTplDesc("");
+    setTplBase("1000");
+    setTplCurrency("USD");
+    setTplType("FULL_TIME");
+    setTplActive(true);
+    setTemplateDrawerOpen(true);
+  };
+
+  const openEditTemplate = (tpl: CompensationTemplateRecord) => {
+    setEditingTemplate(tpl);
+    setTplName(tpl.name);
+    setTplDesc(tpl.description ?? "");
+    setTplBase(String(tpl.baseAmount ?? 0));
+    setTplCurrency(tpl.currency || "USD");
+    setTplType(tpl.employmentType || "FULL_TIME");
+    setTplActive(tpl.isActive ?? true);
+    setTemplateDrawerOpen(true);
+  };
+
+  const openNewRule = () => {
+    setEditingRule(null);
+    setRuleName("");
+    setRuleType("ALLOWANCE");
+    setRuleCalc("FIXED");
+    setRuleCurrency("USD");
+    setRuleValue("100");
+    setRuleTaxable(true);
+    setRuleActive(true);
+    setRuleDrawerOpen(true);
+  };
+
+  const openEditRule = (rule: CompensationRuleRecord) => {
+    setEditingRule(rule);
+    setRuleName(rule.name);
+    setRuleType(rule.type === "DEDUCTION" ? "DEDUCTION" : "ALLOWANCE");
+    setRuleCalc(rule.calcMethod === "PERCENT" ? "PERCENT" : "FIXED");
+    setRuleCurrency(rule.currency || "USD");
+    setRuleValue(String(rule.value ?? 0));
+    setRuleTaxable(Boolean(rule.taxable));
+    setRuleActive(Boolean(rule.isActive));
+    setRuleDrawerOpen(true);
+  };
+
+  const saveTemplateMutation = useMutation({
+    mutationFn: () => {
+      const payload = {
+        name: tplName.trim(),
+        description: tplDesc.trim() || null,
+        baseAmount: parseFloat(tplBase) || 0,
+        currency: tplCurrency,
+        employmentType: tplType,
+        isActive: tplActive,
+      };
+      return editingTemplate
+        ? fetchJson(`/api/compensation/templates/${editingTemplate.id}`, {
+            method: "PATCH",
+            body: JSON.stringify(payload),
+          })
+        : fetchJson("/api/compensation/templates", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+    },
     onSuccess: () => {
-      toast({ title: "Pay template added", variant: "success" });
+      toast({
+        title: editingTemplate ? "Pay template updated" : "Pay template added",
+        variant: "success",
+      });
       setTemplateDrawerOpen(false);
-      setTplName("");
-      setTplDesc("");
-      setTplBase("1000");
       void queryClient.invalidateQueries({ queryKey: ["compensation-templates"] });
     },
     onError: (err) => {
       toast({
-        title: "Could not create template",
+        title: "Could not save template",
         description: getApiErrorMessage(err),
         variant: "destructive",
       });
     },
   });
 
-  const createRuleMutation = useMutation({
-    mutationFn: () =>
-      fetchJson("/api/compensation/rules", {
-        method: "POST",
-        body: JSON.stringify({
-          name: ruleName.trim(),
-          type: ruleType,
-          calcMethod: ruleCalc,
-          value: parseFloat(ruleValue) || 0,
-          taxable: ruleTaxable,
-          currency: "USD",
-          isActive: true,
-        }),
-      }),
+  const saveRuleMutation = useMutation({
+    mutationFn: () => {
+      const payload = {
+        name: ruleName.trim(),
+        type: ruleType,
+        calcMethod: ruleCalc,
+        value: parseFloat(ruleValue) || 0,
+        taxable: ruleTaxable,
+        currency: ruleCurrency,
+        isActive: ruleActive,
+      };
+      return editingRule
+        ? fetchJson(`/api/compensation/rules/${editingRule.id}`, {
+            method: "PATCH",
+            body: JSON.stringify(payload),
+          })
+        : fetchJson("/api/compensation/rules", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+    },
     onSuccess: () => {
-      toast({ title: "Rule added", variant: "success" });
+      toast({
+        title: editingRule ? "Rule updated" : "Rule added",
+        variant: "success",
+      });
       setRuleDrawerOpen(false);
-      setRuleName("");
-      setRuleValue("100");
       void queryClient.invalidateQueries({ queryKey: ["compensation-rules"] });
     },
     onError: (err) => {
       toast({
-        title: "Could not create rule",
+        title: "Could not save rule",
         description: getApiErrorMessage(err),
         variant: "destructive",
       });
     },
   });
+
+  const templateColumns: Array<WsColumn<CompensationTemplateRecord>> = [
+    {
+      key: "name",
+      head: "Template",
+      cell: (tpl) => (
+        <>
+          {tpl.name}
+          {tpl.description ? <span className="muted"> {tpl.description}</span> : null}
+        </>
+      ),
+    },
+    {
+      key: "employment",
+      head: "Employment",
+      className: "muted",
+      cell: (tpl) =>
+        EMPLOYMENT_LABEL[tpl.employmentType ?? "FULL_TIME"] ?? tpl.employmentType ?? "Full time",
+    },
+    { key: "currency", head: "Currency", className: "mono muted", cell: (tpl) => tpl.currency },
+    {
+      key: "base",
+      head: "Base pay",
+      right: true,
+      cell: (tpl) => <Amt value={Number(tpl.baseAmount) || 0} currency={tpl.currency} />,
+    },
+    {
+      key: "rules",
+      head: "Rules",
+      right: true,
+      className: "mono muted",
+      cell: (tpl) => tpl.rules?.length ?? 0,
+    },
+    {
+      key: "state",
+      head: "State",
+      cell: (tpl) => (
+        <St tone={tpl.isActive !== false ? "done" : "void"}>
+          {tpl.isActive !== false ? "In use" : "Inactive"}
+        </St>
+      ),
+    },
+  ];
+
+  const ruleColumns: Array<WsColumn<CompensationRuleRecord>> = [
+    { key: "name", head: "Rule", cell: (rule) => rule.name },
+    {
+      key: "kind",
+      head: "Kind",
+      className: "muted",
+      cell: (rule) => (rule.type === "ALLOWANCE" ? "Allowance" : "Deduction"),
+    },
+    {
+      key: "currency",
+      head: "Currency",
+      className: "mono muted",
+      cell: (rule) => rule.currency || "USD",
+    },
+    {
+      key: "value",
+      head: "Amount",
+      right: true,
+      cell: (rule) =>
+        rule.calcMethod === "PERCENT" ? (
+          <span className="mono">{Number(rule.value)}% of base</span>
+        ) : (
+          <Amt value={Number(rule.value) || 0} currency={rule.currency || "USD"} />
+        ),
+    },
+    {
+      key: "taxable",
+      head: "Tax",
+      className: "muted",
+      cell: (rule) => (rule.taxable ? "Taxable" : "Non-taxable"),
+    },
+    {
+      key: "state",
+      head: "State",
+      cell: (rule) => (
+        <St tone={rule.isActive ? "done" : "void"}>{rule.isActive ? "In use" : "Inactive"}</St>
+      ),
+    },
+  ];
 
   const body = (
     <KitPage
@@ -136,194 +322,85 @@ export default function PayrollCompensationSettingsPage() {
       flush
       actions={
         tab === "templates" ? (
-          <Button
-            variant="primary"
-            icon="plus"
-            shortcut="N"
-            onClick={() => setTemplateDrawerOpen(true)}
-          >
+          <Button variant="primary" icon="plus" shortcut="N" onClick={openNewTemplate}>
             New template
           </Button>
         ) : (
-          <Button
-            variant="primary"
-            icon="plus"
-            shortcut="N"
-            onClick={() => setRuleDrawerOpen(true)}
-          >
+          <Button variant="primary" icon="plus" shortcut="N" onClick={openNewRule}>
             New rule
           </Button>
         )
       }
     >
-      <div style={{ padding: "28px 24px 0" }}>
-        <div className="finding" style={{ padding: 0 }}>
-          <p className="lede-figure">
-            {templates.length} pay {templates.length === 1 ? "template" : "templates"} and{" "}
-            {rules.length} {rules.length === 1 ? "rule" : "rules"} configured.
-            <span className="q">
-              {" "}
-              Standardize base packages, recurring allowances, and deductions across roles.
-            </span>
-          </p>
-        </div>
-        <div style={{ marginTop: 16 }}>
-          <BkTabs
-            label="Compensation views"
-            value={tab}
-            onChange={(next) => setTab(next as ActiveTab)}
-            items={[
-              {
-                value: "templates",
-                label: "Standard templates",
-                count: templates.length,
-                icon: "docs",
-              },
-              {
-                value: "rules",
-                label: "Allowances and deductions",
-                count: rules.length,
-                icon: "figure",
-              },
-            ]}
-          />
-        </div>
-      </div>
+      <BkPage screen="compensation-rules" scroll={false}>
+        <BkFinding
+          fact={`${templates.length} pay ${templates.length === 1 ? "template" : "templates"} and ${rules.length} ${rules.length === 1 ? "rule" : "rules"} configured.`}
+          rest="Click any row to edit base packages, allowances, or deductions in USD or ZWG."
+        />
 
-      {tab === "templates" ? (
-        loadingTemplates ? (
-          <div style={{ padding: 24, display: "grid", gap: 12 }}>
-            <div className="skeleton" style={{ height: 48 }} />
-            <div className="skeleton" style={{ height: 240 }} />
-          </div>
-        ) : (
-          <TableShell
-            label="Pay templates"
-            foot={
-              <TableFoot
-                range={`${templates.length} ${templates.length === 1 ? "template" : "templates"}`}
-              />
-            }
-          >
-            {templates.length === 0 ? (
-              <div className="empty" style={{ padding: "var(--space-48) var(--space-24)" }}>
-                <b>No compensation templates yet</b>
-                <p className="muted">
-                  Create one with New template to standardize salaries across job roles.
-                </p>
-              </div>
+        <BkTabs
+          label="Compensation views"
+          value={tab}
+          onChange={(next) => setTab(next as ActiveTab)}
+          items={[
+            {
+              value: "templates",
+              label: "Standard templates",
+              count: templates.length,
+              icon: "docs",
+            },
+            {
+              value: "rules",
+              label: "Allowances and deductions",
+              count: rules.length,
+              icon: "figure",
+            },
+          ]}
+        />
+
+        <BkTools
+          find={tab === "templates" ? "Search templates" : "Search rules"}
+          query={search}
+          onFind={setSearch}
+          count={tab === "templates" ? filteredTemplates.length : filteredRules.length}
+        />
+
+        <BkScroll>
+          {tab === "templates" ? (
+            loadingTemplates ? (
+              <BooksLoading />
             ) : (
-              <table className="table" aria-label="Pay templates">
-                <colgroup>
-                  <col />
-                  <col style={{ width: 150 }} />
-                  <col style={{ width: 100 }} />
-                  <col style={{ width: 150 }} />
-                  <col style={{ width: 120 }} />
-                </colgroup>
-                <thead>
-                  <tr>
-                    <th className="fill">Template</th>
-                    <th>Employment</th>
-                    <th>Currency</th>
-                    <th className="num">Base pay</th>
-                    <th className="num">Rules</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {templates.map((tpl: CompensationTemplateRecord) => (
-                    <tr key={tpl.id}>
-                      <td className="fill truncate">
-                        <span className="cell-lead">{tpl.name}</span>
-                        {tpl.description ? (
-                          <span
-                            className="sub"
-                            style={{ display: "block", fontSize: 12, color: "var(--color-muted)" }}
-                          >
-                            {tpl.description}
-                          </span>
-                        ) : null}
-                      </td>
-                      <td className="muted">
-                        {EMPLOYMENT_LABEL[tpl.employmentType ?? "FULL_TIME"] ??
-                          tpl.employmentType ??
-                          "Full time"}
-                      </td>
-                      <td className="mono">{tpl.currency}</td>
-                      <td className="num mono">{n2(Number(tpl.baseAmount) || 0)}</td>
-                      <td className="num mono muted">{tpl.rules?.length ?? 0}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </TableShell>
-        )
-      ) : loadingRules ? (
-        <div style={{ padding: 24, display: "grid", gap: 12 }}>
-          <div className="skeleton" style={{ height: 48 }} />
-          <div className="skeleton" style={{ height: 240 }} />
-        </div>
-      ) : (
-        <TableShell
-          label="Allowances and deductions"
-          foot={
-            <TableFoot range={`${rules.length} ${rules.length === 1 ? "rule" : "rules"}`} />
-          }
-        >
-          {rules.length === 0 ? (
-            <div className="empty" style={{ padding: "var(--space-48) var(--space-24)" }}>
-              <b>No allowance or deduction rules yet</b>
-              <p className="muted">Add one with New rule.</p>
-            </div>
+              <Worksheet
+                label="pay templates"
+                rows={filteredTemplates}
+                rowKey={(tpl) => tpl.id}
+                columns={templateColumns}
+                onOpen={openEditTemplate}
+                empty={
+                  <BkEmpty action={<Button onClick={openNewTemplate}>New template</Button>}>
+                    No compensation templates configured.
+                  </BkEmpty>
+                }
+              />
+            )
+          ) : loadingRules ? (
+            <BooksLoading />
           ) : (
-            <table className="table" aria-label="Allowances and deductions">
-              <colgroup>
-                <col />
-                <col style={{ width: 130 }} />
-                <col style={{ width: 150 }} />
-                <col style={{ width: 130 }} />
-                <col style={{ width: 100 }} />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th className="fill">Rule</th>
-                  <th>Kind</th>
-                  <th className="num">Amount</th>
-                  <th>Tax treatment</th>
-                  <th>State</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rules.map((rule: CompensationRuleRecord) => (
-                  <tr key={rule.id}>
-                    <td className="fill truncate">
-                      <span className="cell-lead">{rule.name}</span>
-                    </td>
-                    <td className="muted">
-                      {rule.type === "ALLOWANCE" ? "Allowance" : "Deduction"}
-                    </td>
-                    <td className="num mono">
-                      {rule.calcMethod === "PERCENT"
-                        ? `${Number(rule.value)}% of base`
-                        : `${rule.currency || "USD"} ${n2(Number(rule.value) || 0)}`}
-                    </td>
-                    <td className="muted">{rule.taxable ? "Taxable" : "Non-taxable"}</td>
-                    <td>
-                      <span
-                        className={rule.isActive ? "status status-success" : "status"}
-                        style={rule.isActive ? undefined : { color: "var(--color-muted)" }}
-                      >
-                        {rule.isActive ? "In use" : "Inactive"}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <Worksheet
+              label="compensation rules"
+              rows={filteredRules}
+              rowKey={(rule) => rule.id}
+              columns={ruleColumns}
+              onOpen={openEditRule}
+              empty={
+                <BkEmpty action={<Button onClick={openNewRule}>New rule</Button>}>
+                  No allowance or deduction rules configured.
+                </BkEmpty>
+              }
+            />
           )}
-        </TableShell>
-      )}
+        </BkScroll>
+      </BkPage>
     </KitPage>
   );
 
@@ -334,7 +411,7 @@ export default function PayrollCompensationSettingsPage() {
       <Drawer
         open={templateDrawerOpen}
         onOpenChange={setTemplateDrawerOpen}
-        title="New pay template"
+        title={editingTemplate ? `Edit ${editingTemplate.name}` : "New pay template"}
         sub="Standard base pay definition for a role."
         footer={
           <>
@@ -343,11 +420,11 @@ export default function PayrollCompensationSettingsPage() {
               variant="primary"
               icon="check"
               shortcut="Ctrl ↵"
-              busy={createTemplateMutation.isPending}
-              disabled={!tplName.trim() || createTemplateMutation.isPending}
-              onClick={() => createTemplateMutation.mutate()}
+              busy={saveTemplateMutation.isPending}
+              disabled={!tplName.trim() || saveTemplateMutation.isPending}
+              onClick={() => saveTemplateMutation.mutate()}
             >
-              Create template
+              {editingTemplate ? "Save changes" : "Create template"}
             </Button>
           </>
         }
@@ -377,15 +454,15 @@ export default function PayrollCompensationSettingsPage() {
               <option value="CASUAL">Casual</option>
             </Select>
           </Field>
-          <div style={{ display: "grid", gridTemplateColumns: "120px 1fr", gap: 12 }}>
+          <div className="field-row">
             <Field label="Currency" htmlFor="ct-curr">
               <Select
                 id="ct-curr"
                 value={tplCurrency}
                 onChange={(e) => setTplCurrency(e.target.value)}
               >
-                <option value="USD">USD</option>
-                <option value="ZWG">ZWG</option>
+                <option value="USD">US dollars (USD)</option>
+                <option value="ZWG">Zimbabwe Gold (ZWG / ZiG)</option>
               </Select>
             </Field>
             <Field label="Base amount" htmlFor="ct-base">
@@ -398,13 +475,16 @@ export default function PayrollCompensationSettingsPage() {
               />
             </Field>
           </div>
+          {editingTemplate ? (
+            <Switch checked={tplActive} onCheckedChange={setTplActive} label="Template in use" />
+          ) : null}
         </div>
       </Drawer>
 
       <Drawer
         open={ruleDrawerOpen}
         onOpenChange={setRuleDrawerOpen}
-        title="New compensation rule"
+        title={editingRule ? `Edit ${editingRule.name}` : "New compensation rule"}
         sub="Define a recurring allowance or deduction."
         footer={
           <>
@@ -413,11 +493,11 @@ export default function PayrollCompensationSettingsPage() {
               variant="primary"
               icon="check"
               shortcut="Ctrl ↵"
-              busy={createRuleMutation.isPending}
-              disabled={!ruleName.trim() || createRuleMutation.isPending}
-              onClick={() => createRuleMutation.mutate()}
+              busy={saveRuleMutation.isPending}
+              disabled={!ruleName.trim() || saveRuleMutation.isPending}
+              onClick={() => saveRuleMutation.mutate()}
             >
-              Create rule
+              {editingRule ? "Save changes" : "Create rule"}
             </Button>
           </>
         }
@@ -431,7 +511,7 @@ export default function PayrollCompensationSettingsPage() {
               onChange={(e) => setRuleName(e.target.value)}
             />
           </Field>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <div className="field-row">
             <Field label="Kind" htmlFor="cr-type">
               <Select
                 id="cr-type"
@@ -453,20 +533,35 @@ export default function PayrollCompensationSettingsPage() {
               </Select>
             </Field>
           </div>
-          <Field label={ruleCalc === "PERCENT" ? "Percentage" : "Amount"} htmlFor="cr-val">
-            <Input
-              id="cr-val"
-              inputMode="decimal"
-              className="font-mono"
-              value={ruleValue}
-              onChange={(e) => setRuleValue(e.target.value.replace(/[^\d.]/g, ""))}
-            />
-          </Field>
+          <div className="field-row">
+            <Field label="Currency" htmlFor="cr-curr">
+              <Select
+                id="cr-curr"
+                value={ruleCurrency}
+                onChange={(e) => setRuleCurrency(e.target.value)}
+              >
+                <option value="USD">US dollars (USD)</option>
+                <option value="ZWG">Zimbabwe Gold (ZWG / ZiG)</option>
+              </Select>
+            </Field>
+            <Field label={ruleCalc === "PERCENT" ? "Percentage (%)" : "Amount"} htmlFor="cr-val">
+              <Input
+                id="cr-val"
+                inputMode="decimal"
+                className="font-mono"
+                value={ruleValue}
+                onChange={(e) => setRuleValue(e.target.value.replace(/[^\d.]/g, ""))}
+              />
+            </Field>
+          </div>
           <Check
             checked={ruleTaxable}
             onCheckedChange={setRuleTaxable}
             label="Taxable for PAYE calculation"
           />
+          {editingRule ? (
+            <Switch checked={ruleActive} onCheckedChange={setRuleActive} label="Rule in use" />
+          ) : null}
         </div>
       </Drawer>
     </ManagementShell>

@@ -3,24 +3,34 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { BkTabs } from "@/components/books/ui";
+import { BooksError, BooksLoading } from "@/components/books/books-state";
+import {
+  BkEmpty,
+  BkFinding,
+  BkPage,
+  BkScroll,
+  BkTabs,
+  BkTools,
+  None,
+  St,
+  Worksheet,
+  type WsColumn,
+} from "@/components/books/ui";
 import {
   Button,
   Check,
   Drawer,
-  Empty,
   Field,
   Icon,
   Input,
   Select,
-  TableFoot,
-  TableShell,
+  Switch,
 } from "@/components/core";
 import { KitPage, OwnsChrome } from "@/components/management/ui";
 import { HolidaysContent } from "@/components/people/leave/holidays-content";
 import { ManagementShell } from "@/components/settings/management-shell";
 import { useToast } from "@/components/ui/use-toast";
-import { ApiError, fetchJson, getApiErrorMessage } from "@/lib/api-client";
+import { fetchJson, getApiErrorMessage } from "@/lib/api-client";
 
 type LeaveType = {
   id: string;
@@ -32,6 +42,7 @@ type LeaveType = {
   isPaid: boolean;
   requiresDocumentAfterDays: number | null;
   policyNote: string | null;
+  isActive?: boolean;
 };
 
 const ACCRUAL_LABEL: Record<string, string> = {
@@ -45,8 +56,11 @@ export default function LeaveManagementPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [tab, setTab] = React.useState<"types" | "holidays">("types");
+  const [search, setSearch] = React.useState("");
+  const [holidayAddTick, setHolidayAddTick] = React.useState(0);
 
   const [drawerOpen, setDrawerOpen] = React.useState(false);
+  const [editing, setEditing] = React.useState<LeaveType | null>(null);
   const [code, setCode] = React.useState("");
   const [name, setName] = React.useState("");
   const [entitlement, setEntitlement] = React.useState("22");
@@ -54,16 +68,70 @@ export default function LeaveManagementPage() {
   const [isPaid, setIsPaid] = React.useState(true);
   const [docAfter, setDocAfter] = React.useState("");
   const [note, setNote] = React.useState("");
+  const [isActive, setIsActive] = React.useState(true);
 
   const query = useQuery({
     queryKey: ["people", "leave-types"],
     queryFn: () => fetchJson<{ types: LeaveType[] }>("/api/people/leave/types"),
   });
-  const types = query.data?.types ?? [];
+  const types = React.useMemo(() => query.data?.types ?? [], [query.data]);
 
-  const createTypeMutation = useMutation({
-    mutationFn: () =>
-      fetchJson("/api/people/leave/types", {
+  const filtered = React.useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return q
+      ? types.filter(
+          (t) =>
+            t.name.toLowerCase().includes(q) ||
+            t.code.toLowerCase().includes(q) ||
+            (t.policyNote ?? "").toLowerCase().includes(q),
+        )
+      : types;
+  }, [types, search]);
+
+  const openNew = () => {
+    setEditing(null);
+    setCode("");
+    setName("");
+    setEntitlement("22");
+    setAccrual("ANNUAL_GRANT");
+    setIsPaid(true);
+    setDocAfter("");
+    setNote("");
+    setIsActive(true);
+    setDrawerOpen(true);
+  };
+
+  const openEdit = (row: LeaveType) => {
+    setEditing(row);
+    setCode(row.code);
+    setName(row.name);
+    setEntitlement(String(row.defaultEntitlement));
+    setAccrual(row.accrualMethod);
+    setIsPaid(row.isPaid);
+    setDocAfter(row.requiresDocumentAfterDays != null ? String(row.requiresDocumentAfterDays) : "");
+    setNote(row.policyNote ?? "");
+    setIsActive(row.isActive ?? true);
+    setDrawerOpen(true);
+  };
+
+  const saveMutation = useMutation({
+    mutationFn: () => {
+      if (editing) {
+        return fetchJson("/api/people/leave/types", {
+          method: "PATCH",
+          body: JSON.stringify({
+            id: editing.id,
+            name: name.trim(),
+            defaultEntitlement: parseFloat(entitlement) || 0,
+            accrualMethod: accrual,
+            isPaid,
+            requiresDocumentAfterDays: docAfter ? parseInt(docAfter, 10) : null,
+            policyNote: note.trim() || null,
+            isActive,
+          }),
+        });
+      }
+      return fetchJson("/api/people/leave/types", {
         method: "POST",
         body: JSON.stringify({
           code: code.trim().toUpperCase(),
@@ -75,22 +143,19 @@ export default function LeaveManagementPage() {
           policyNote: note.trim() || null,
           effectiveFrom: new Date().toISOString().slice(0, 10),
         }),
-      }),
+      });
+    },
     onSuccess: () => {
-      toast({ title: "Leave policy added", variant: "success" });
+      toast({
+        title: editing ? "Leave policy updated" : "Leave policy added",
+        variant: "success",
+      });
       setDrawerOpen(false);
-      setCode("");
-      setName("");
-      setEntitlement("22");
-      setAccrual("ANNUAL_GRANT");
-      setIsPaid(true);
-      setDocAfter("");
-      setNote("");
       void queryClient.invalidateQueries({ queryKey: ["people", "leave-types"] });
     },
     onError: (err) => {
       toast({
-        title: "Could not create leave policy",
+        title: "Could not save leave policy",
         description: getApiErrorMessage(err),
         variant: "destructive",
       });
@@ -99,170 +164,144 @@ export default function LeaveManagementPage() {
 
   const paidCount = types.filter((item) => item.isPaid).length;
 
-  let body: React.ReactNode;
+  const columns: Array<WsColumn<LeaveType>> = [
+    {
+      key: "name",
+      head: "Policy",
+      cell: (item) => (
+        <>
+          {item.name}
+          {item.policyNote ? <span className="muted"> {item.policyNote}</span> : null}
+        </>
+      ),
+    },
+    { key: "code", head: "Code", className: "mono muted", cell: (item) => item.code },
+    {
+      key: "accrual",
+      head: "Accrual",
+      className: "muted",
+      cell: (item) =>
+        ACCRUAL_LABEL[item.accrualMethod] ??
+        item.accrualMethod.replace(/_/g, " ").toLowerCase(),
+    },
+    {
+      key: "doc",
+      head: "Documentation",
+      className: "muted",
+      cell: (item) =>
+        item.requiresDocumentAfterDays ? (
+          `After ${item.requiresDocumentAfterDays} days`
+        ) : (
+          <None />
+        ),
+    },
+    {
+      key: "entitlement",
+      head: "Entitlement",
+      right: true,
+      className: "mono",
+      cell: (item) => `${item.defaultEntitlement} days / yr`,
+    },
+    {
+      key: "paid",
+      head: "Pay",
+      cell: (item) => (
+        <St tone={item.isPaid ? "done" : "void"}>{item.isPaid ? "Paid" : "Unpaid"}</St>
+      ),
+    },
+  ];
 
-  if (query.isError) {
-    const refused = query.error instanceof ApiError && query.error.status === 403;
-    body = (
-      <KitPage title="Leave and holidays" mark={<Icon name="calendar" />}>
-        <Empty
-          icon={refused ? "lock" : "warn"}
-          title={
-            refused
-              ? "You do not have access to leave policies"
-              : "Leave policies did not load"
+  const body = (
+    <KitPage
+      title="Leave and holidays"
+      mark={<Icon name="calendar" />}
+      flush
+      actions={
+        tab === "types" ? (
+          <Button variant="primary" icon="plus" shortcut="N" onClick={openNew}>
+            New leave policy
+          </Button>
+        ) : (
+          <Button
+            variant="primary"
+            icon="plus"
+            shortcut="N"
+            onClick={() => setHolidayAddTick((n) => n + 1)}
+          >
+            Add a holiday
+          </Button>
+        )
+      }
+    >
+      <BkPage screen="leave-management" scroll={false}>
+        <BkFinding
+          fact={
+            types.length === 0
+              ? "No leave policies configured yet."
+              : `${types.length} leave ${types.length === 1 ? "policy" : "policies"} configured, ${paidCount} paid.`
           }
-          action={
-            refused ? null : (
-              <Button icon="history" onClick={() => void query.refetch()}>
-                Try again
-              </Button>
-            )
-          }
-        >
-          {getApiErrorMessage(query.error, "Check the connection and try again.")}
-        </Empty>
-      </KitPage>
-    );
-  } else {
-    body = (
-      <KitPage
-        title="Leave and holidays"
-        mark={<Icon name="calendar" />}
-        flush
-        actions={
-          tab === "types" ? (
-            <Button
-              variant="primary"
-              icon="plus"
-              shortcut="N"
-              onClick={() => setDrawerOpen(true)}
-            >
-              New leave policy
-            </Button>
-          ) : null
-        }
-      >
-        <div style={{ padding: "28px 24px 0" }}>
-          <div className="finding" style={{ padding: 0 }}>
-            <p className="lede-figure">
-              {types.length === 0
-                ? "No leave policies configured yet."
-                : `${types.length} leave ${types.length === 1 ? "policy" : "policies"} configured, ${paidCount} paid.`}
-              <span className="q">
-                {" "}
-                Entitlements and public holidays govern balances and payroll deductions.
-              </span>
-            </p>
-          </div>
-          <div style={{ marginTop: 16 }}>
-            <BkTabs
-              label="Leave and holiday views"
-              value={tab}
-              onChange={(next) => setTab(next as "types" | "holidays")}
-              items={[
-                { value: "types", label: "Leave policies", count: types.length, icon: "docs" },
-                { value: "holidays", label: "Public holidays", icon: "calendar" },
-              ]}
-            />
-          </div>
-        </div>
+          rest="Click any row to edit entitlements, accrual rules, or public holidays."
+        />
+
+        <BkTabs
+          label="Leave and holiday views"
+          value={tab}
+          onChange={(next) => setTab(next as "types" | "holidays")}
+          items={[
+            { value: "types", label: "Leave policies", count: types.length, icon: "docs" },
+            { value: "holidays", label: "Public holidays", icon: "calendar" },
+          ]}
+        />
 
         {tab === "types" ? (
-          query.isLoading ? (
-            <div style={{ padding: 24, display: "grid", gap: 12 }}>
-              <div className="skeleton" style={{ height: 48 }} />
-              <div className="skeleton" style={{ height: 240 }} />
-            </div>
-          ) : (
-            <TableShell
-              label="Leave policies"
-              foot={
-                <TableFoot
-                  range={`${types.length} ${types.length === 1 ? "policy" : "policies"}`}
+          <>
+            <BkTools
+              find="Search policies"
+              query={search}
+              onFind={setSearch}
+              count={filtered.length}
+            />
+            <BkScroll>
+              {query.isLoading ? (
+                <BooksLoading />
+              ) : query.isError ? (
+                <BooksError
+                  what="Leave policies"
+                  error={query.error}
+                  onRetry={() => void query.refetch()}
                 />
-              }
-            >
-              {types.length === 0 ? (
-                <div className="empty" style={{ padding: "var(--space-48) var(--space-24)" }}>
-                  <b>No leave policies yet</b>
-                  <p className="muted">Add one with New leave policy.</p>
-                </div>
               ) : (
-                <table className="table" aria-label="Leave policies">
-                  <colgroup>
-                    <col />
-                    <col style={{ width: 140 }} />
-                    <col style={{ width: 160 }} />
-                    <col style={{ width: 170 }} />
-                    <col style={{ width: 140 }} />
-                    <col style={{ width: 100 }} />
-                  </colgroup>
-                  <thead>
-                    <tr>
-                      <th className="fill">Policy</th>
-                      <th>Code</th>
-                      <th>Accrual</th>
-                      <th>Documentation</th>
-                      <th className="num">Entitlement</th>
-                      <th>Pay</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {types.map((item) => (
-                      <tr key={item.id}>
-                        <td className="fill truncate">
-                          <span className="cell-lead">{item.name}</span>
-                          {item.policyNote ? (
-                            <span
-                              className="sub"
-                              style={{ display: "block", fontSize: 12, color: "var(--color-muted)" }}
-                            >
-                              {item.policyNote}
-                            </span>
-                          ) : null}
-                        </td>
-                        <td className="mono muted">{item.code}</td>
-                        <td className="muted">
-                          {ACCRUAL_LABEL[item.accrualMethod] ??
-                            item.accrualMethod.replace(/_/g, " ").toLowerCase()}
-                        </td>
-                        <td className="muted">
-                          {item.requiresDocumentAfterDays
-                            ? `After ${item.requiresDocumentAfterDays} days`
-                            : "None"}
-                        </td>
-                        <td className="num mono">{item.defaultEntitlement} days / yr</td>
-                        <td>
-                          <span
-                            className={item.isPaid ? "status status-success" : "status"}
-                            style={item.isPaid ? undefined : { color: "var(--color-muted)" }}
-                          >
-                            {item.isPaid ? "Paid" : "Unpaid"}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <Worksheet
+                  label="leave policies"
+                  rows={filtered}
+                  rowKey={(item) => item.id}
+                  columns={columns}
+                  onOpen={openEdit}
+                  empty={
+                    <BkEmpty action={<Button onClick={openNew}>New leave policy</Button>}>
+                      No leave policies configured.
+                    </BkEmpty>
+                  }
+                />
               )}
-            </TableShell>
-          )
+            </BkScroll>
+          </>
         ) : (
-          <HolidaysContent embedded />
+          <HolidaysContent embedded addTrigger={holidayAddTick} />
         )}
-      </KitPage>
-    );
-  }
+      </BkPage>
+    </KitPage>
+  );
 
   return (
     <ManagementShell>
       <OwnsChrome>{body}</OwnsChrome>
+
       <Drawer
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
-        title="New leave policy"
-        sub="Define entitlement and accrual rules for a leave type."
+        title={editing ? `Edit ${editing.name}` : "New leave policy"}
+        sub="Define entitlement, accrual, and documentation rules."
         footer={
           <>
             <Button onClick={() => setDrawerOpen(false)}>Cancel</Button>
@@ -270,23 +309,24 @@ export default function LeaveManagementPage() {
               variant="primary"
               icon="check"
               shortcut="Ctrl ↵"
-              busy={createTypeMutation.isPending}
-              disabled={!code.trim() || !name.trim() || createTypeMutation.isPending}
-              onClick={() => createTypeMutation.mutate()}
+              busy={saveMutation.isPending}
+              disabled={(!editing && !code.trim()) || !name.trim() || saveMutation.isPending}
+              onClick={() => saveMutation.mutate()}
             >
-              Create policy
+              {editing ? "Save changes" : "Create policy"}
             </Button>
           </>
         }
       >
         <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "16px 24px" }}>
-          <div style={{ display: "grid", gridTemplateColumns: "140px 1fr", gap: 12 }}>
+          <div className="field-row">
             <Field label="Code" htmlFor="lp-code">
               <Input
                 id="lp-code"
                 className="font-mono"
                 placeholder="STUDY"
                 value={code}
+                disabled={Boolean(editing)}
                 onChange={(e) => setCode(e.target.value)}
               />
             </Field>
@@ -299,11 +339,12 @@ export default function LeaveManagementPage() {
               />
             </Field>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "140px 1fr", gap: 12 }}>
+          <div className="field-row">
             <Field label="Days per year" htmlFor="lp-days">
               <Input
                 id="lp-days"
                 inputMode="decimal"
+                className="font-mono"
                 value={entitlement}
                 onChange={(e) => setEntitlement(e.target.value.replace(/[^\d.]/g, ""))}
               />
@@ -340,6 +381,9 @@ export default function LeaveManagementPage() {
             />
           </Field>
           <Check checked={isPaid} onCheckedChange={setIsPaid} label="Paid leave" />
+          {editing ? (
+            <Switch checked={isActive} onCheckedChange={setIsActive} label="Policy active" />
+          ) : null}
         </div>
       </Drawer>
     </ManagementShell>
