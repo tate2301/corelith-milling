@@ -3,8 +3,7 @@
 import * as React from "react";
 
 import { ButtonLink, Icon, InputWithIcon, Segmented, type IconName } from "@/components/core";
-import { KitPage, OwnsChrome } from "@/components/management/ui";
-import { ManagementShell } from "@/components/settings/management-shell";
+import { KitPage } from "@/components/management/ui";
 import type { MarketItem, MarketKind, MarketSection } from "@/lib/management/marketplace";
 
 const KIND_ICON: Record<MarketKind, IconName> = { forms: "edit", reports: "reports", documents: "docs", apps: "store" };
@@ -110,15 +109,5 @@ function Item({ item }: { item: MarketItem }) {
         </ButtonLink>
       </span>
     </div>
-  );
-}
-
-export function MarketplacePage({ sections }: { sections: MarketSection[] }) {
-  return (
-    <ManagementShell>
-      <OwnsChrome>
-        <MarketplacePageView sections={sections} />
-      </OwnsChrome>
-    </ManagementShell>
   );
 }

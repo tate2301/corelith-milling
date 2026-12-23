@@ -2,7 +2,6 @@ import {
   Checklist,
   Coins,
   FileCheck,
-  Payments,
   ShieldCheck,
   UserRound,
   Wallet,
@@ -24,15 +23,12 @@ import {
  */
 
 export type PayrollTab =
-  | "compensation"
-  | "salaries"
-  | "salary-outstanding"
   | "runs"
   | "disbursements"
-  | "statutory-tables"
+  | "compensation"
   | "statutory-returns";
 
-export type PayrollCategoryId = "compensation" | "month-end" | "statutory";
+export type PayrollCategoryId = "month-end" | "compensation" | "statutory";
 
 export type PayrollCategory = {
   id: PayrollCategoryId;
@@ -42,8 +38,8 @@ export type PayrollCategory = {
 };
 
 export const PAYROLL_CATEGORIES: PayrollCategory[] = [
-  { id: "compensation", label: "Compensation", icon: UserRound, order: 1 },
-  { id: "month-end", label: "Month end", icon: Coins, order: 2 },
+  { id: "month-end", label: "Month end", icon: Coins, order: 1 },
+  { id: "compensation", label: "Compensation", icon: UserRound, order: 2 },
   { id: "statutory", label: "Statutory", icon: ShieldCheck, order: 3 },
 ];
 
@@ -56,27 +52,6 @@ export type PayrollTabItem = {
 };
 
 export const PAYROLL_TABS: PayrollTabItem[] = [
-  {
-    id: "compensation",
-    label: "Rules",
-    href: "/payroll/compensation",
-    icon: UserRound,
-    categoryId: "compensation",
-  },
-  {
-    id: "salaries",
-    label: "Salaries",
-    href: "/payroll/salaries",
-    icon: Payments,
-    categoryId: "compensation",
-  },
-  {
-    id: "salary-outstanding",
-    label: "Outstanding",
-    href: "/payroll/salaries/outstanding",
-    icon: Wallet,
-    categoryId: "compensation",
-  },
   {
     id: "runs",
     label: "Runs",
@@ -92,15 +67,15 @@ export const PAYROLL_TABS: PayrollTabItem[] = [
     categoryId: "month-end",
   },
   {
-    id: "statutory-tables",
-    label: "Tables & Rates",
-    href: "/payroll/statutory",
-    icon: Checklist,
-    categoryId: "statutory",
+    id: "compensation",
+    label: "Compensation",
+    href: "/payroll/compensation",
+    icon: UserRound,
+    categoryId: "compensation",
   },
   {
     id: "statutory-returns",
-    label: "Returns",
+    label: "Returns & P2",
     href: "/payroll/statutory/returns",
     icon: FileCheck,
     categoryId: "statutory",

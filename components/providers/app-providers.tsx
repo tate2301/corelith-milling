@@ -9,7 +9,6 @@ import { del, get, set } from "idb-keyval"
 import { SessionProvider } from "next-auth/react"
 import type { Session } from "next-auth"
 
-import { OfflineChrome } from "@/components/offline/offline-chrome"
 import { OfflineRuntime } from "@/components/offline/offline-runtime"
 import { AppearanceProvider } from "@/components/providers/appearance-provider"
 import { Toaster } from "@/components/ui/toaster"
@@ -155,7 +154,6 @@ export function AppProviders({
       <QueryProvider client={queryClient} persistOptions={persistOptions}>
         <AppearanceProvider product={product}>
           <OfflineRuntime />
-          <OfflineChrome />
           {children}
         </AppearanceProvider>
         <Toaster />

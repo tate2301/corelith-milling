@@ -18,7 +18,7 @@ import { createRouteLogger } from "@/lib/observability/route-logger"
 const batchSchema = z.object({
   payrollRunId: z.string().uuid(),
   code: z.string().trim().min(1).max(100).optional(),
-  method: z.enum(["CASH"]).optional(),
+  method: z.enum(["CASH", "BANK", "MOBILE"]).optional(),
   notes: z.string().max(1000).optional(),
   cashCustodian: z.string().max(200).optional(),
   cashIssuedAt: z
@@ -26,6 +26,7 @@ const batchSchema = z.object({
     .datetime()
     .or(z.string().regex(/^\d{4}-\d{2}-\d{2}$/))
     .optional(),
+  autoApprove: z.boolean().optional(),
 })
 
 export async function GET(request: NextRequest) {
@@ -218,17 +219,22 @@ export async function POST(request: NextRequest) {
       .join(" | ")
       .slice(0, 1000)
 
+    const shouldApprove = validated.autoApprove ?? true
+    const initialStatus = shouldApprove ? "APPROVED" : "DRAFT"
+
     const batch = await prisma.$transaction(async (tx) => {
       const created = await tx.disbursementBatch.create({
         data: {
           companyId: session.user.companyId,
           payrollRunId: run.id,
           code,
-          status: "DRAFT",
-          method: "CASH",
+          status: initialStatus,
+          method: validated.method ?? "CASH",
           notes: normalizedNotes,
           cashCustodian: validated.cashCustodian,
           cashIssuedAt: validated.cashIssuedAt ? new Date(validated.cashIssuedAt) : undefined,
+          approvedById: shouldApprove ? session.user.id : undefined,
+          approvedAt: shouldApprove ? new Date() : undefined,
           totalAmount,
           currency: batchCurrency,
           itemCount,
@@ -258,10 +264,12 @@ export async function POST(request: NextRequest) {
         companyId: session.user.companyId,
         entityType: "DISBURSEMENT_BATCH",
         entityId: created.id,
-        action: "CREATE",
+        action: shouldApprove ? "APPROVE" : "CREATE",
         actedById: session.user.id,
-        toStatus: "DRAFT",
-        note: `Salary disbursement batch ${created.code} created from payroll run ${run.runNumber}.`,
+        toStatus: initialStatus,
+        note: shouldApprove
+          ? `Disbursement batch ${created.code} approved automatically from approved payroll run ${run.runNumber}.`
+          : `Salary disbursement batch ${created.code} created from payroll run ${run.runNumber}.`,
       })
 
       return created

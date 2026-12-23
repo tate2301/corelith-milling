@@ -78,9 +78,6 @@ export async function POST(
     if (!batch || batch.companyId !== session.user.companyId) {
       return errorResponse("Disbursement batch not found", 404)
     }
-    if (batch.method !== "CASH") {
-      return errorResponse("Only cash disbursement batches are supported", 400)
-    }
     if (!["APPROVED", "PAID"].includes(batch.status)) {
       return errorResponse("Batch must be approved before recording payments", 400)
     }

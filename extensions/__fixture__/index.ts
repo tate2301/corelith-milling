@@ -109,6 +109,10 @@ export const fixtureExtension: CorelithExtension = {
       { into: "crm", id: "fixture.routes", label: "Routes", icon: "deal", href: "/fixture/customers/routes" },
     ],
     order: ["ext.fixture", "stock", "ext.fixture.gate"],
-    labels: { groups: { stock: "Stores" }, rows: { onhand: "Stock" } },
+    // The trade's words for core's own: the Stock and buying group is Stores,
+    // and its on-hand view is the stores' word for it. Inventory replaced
+    // the old On hand row (TR-destinations), so the word labels the
+    // `inventory` node's Availability view now.
+    labels: { groups: { stock: "Stores" }, rows: { "inv-avail": "Stock" } },
   },
 };

@@ -34,7 +34,7 @@ type HolidayRow = {
   siteId: string | null;
 };
 
-export function HolidaysContent() {
+export function HolidaysContent({ embedded = false }: { embedded?: boolean } = {}) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const currentYear = new Date().getFullYear();
@@ -102,12 +102,8 @@ export function HolidaysContent() {
     { key: "site", head: "Site", className: "muted", cell: (h) => siteName(h.siteId) ?? "All sites" },
   ];
 
-  return (
-    <PeopleShell
-      activeTab="holidays"
-      title="Public holidays"
-      primary={{ label: "Add a holiday", icon: "plus", shortcut: "N", onClick: () => setAddOpen(true) }}
-    >
+  const content = (
+    <>
       <BkPage screen="leave" scroll={false}>
         <BkFinding fact={`${holidays.length} public ${holidays.length === 1 ? "holiday" : "holidays"} in ${selectedYear}.`} />
 
@@ -192,6 +188,20 @@ export function HolidaysContent() {
           <Check checked={doublePay} onCheckedChange={setDoublePay} label="Double pay if worked" />
         </DrawerSection>
       </Drawer>
+    </>
+  );
+
+  if (embedded) {
+    return content;
+  }
+
+  return (
+    <PeopleShell
+      activeTab="holidays"
+      title="Public holidays"
+      primary={{ label: "Add a holiday", icon: "plus", shortcut: "N", onClick: () => setAddOpen(true) }}
+    >
+      {content}
     </PeopleShell>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import type { PagePrimary } from "@/components/layout/page-chrome";
+import { ButtonLink } from "@/components/core";
 import { ModuleShell } from "@/components/shared/module-shell";
 import {
   PEOPLE_CATEGORIES,
@@ -21,6 +22,19 @@ export function PeopleShell({
   children: React.ReactNode;
   title?: string;
 }) {
+  const mergedActions = (
+    <div className="flex items-center gap-2">
+      {actions}
+      <ButtonLink
+        variant="quiet"
+        size="sm"
+        icon="gear"
+        href="/management/hr/leave"
+        label="HR settings"
+      />
+    </div>
+  );
+
   return (
     <ModuleShell
       navSectionId="people"
@@ -28,7 +42,7 @@ export function PeopleShell({
       tabs={PEOPLE_TABS}
       activeTab={activeTab}
       railLabel="People"
-      actions={actions}
+      actions={mergedActions}
       primary={primary}
       title={title}
     >

@@ -25,16 +25,11 @@ import { BkQuietTools, downloadCsv } from "@/components/books/bk-list";
 import { BooksLoading } from "@/components/books/books-state";
 import {
   Button,
-  Drawer,
-  DrawerRow,
-  DrawerSection,
-  Field,
-  Input,
   Person,
-  Select,
   useSelection,
 } from "@/components/core";
 import { PayrollShell } from "@/components/payroll/payroll-shell";
+import { PayThisMonthDrawer } from "@/components/payroll/runs/pay-this-month-drawer";
 import { PreCloseChecklistDrawer } from "@/components/payroll/runs/pre-close-checklist-drawer";
 import { useToast } from "@/components/ui/use-toast";
 import {
@@ -91,7 +86,6 @@ function SalaryPayrollContent() {
   // Drawers
   const [generateDrawerOpen, setGenerateDrawerOpen] = React.useState(false);
   const [selectedPeriodForRun, setSelectedPeriodForRun] = React.useState<string>("");
-  const [runNotes, setRunNotes] = React.useState("");
   const [preCloseRunId, setPreCloseRunId] = React.useState<string | null>(null);
 
   // Queries
@@ -127,25 +121,6 @@ function SalaryPayrollContent() {
   );
 
   // Mutations
-  const generateRunMutation = useMutation({
-    mutationFn: async (periodId: string) =>
-      fetchJson(`/api/payroll/periods/${periodId}/generate-run`, {
-        method: "POST",
-        body: JSON.stringify({ notes: runNotes || undefined }),
-      }),
-    onSuccess: () => {
-      toast({ title: "Payroll run generated" });
-      setGenerateDrawerOpen(false);
-      setRunNotes("");
-      setTab("pending");
-      void queryClient.invalidateQueries({ queryKey: ["payroll-runs"] });
-      void queryClient.invalidateQueries({ queryKey: ["payroll-periods"] });
-    },
-    onError: (err) => {
-      toast({ title: "Unable to generate run", description: getApiErrorMessage(err), variant: "destructive" });
-    },
-  });
-
   const submitRunMutation = useMutation({
     mutationFn: async (runId: string) =>
       fetchJson(`/api/payroll/runs/${runId}/submit`, { method: "POST" }),
@@ -214,8 +189,6 @@ function SalaryPayrollContent() {
 
   const rowIds = React.useMemo(() => pageRows.map((r) => r.id), [pageRows]);
   const selection = useSelection(rowIds);
-
-  const selectedPeriod = periods.find((p) => p.id === (selectedPeriodForRun || activePeriodId)) || periods[0];
 
   const handleExportCsv = () => {
     if (tab === "periods") {
@@ -417,11 +390,13 @@ function SalaryPayrollContent() {
       activeTab="runs"
       title="Pay runs"
       primary={{
-        label: "New run",
-        icon: "plus",
+        label: "Pay people for this month",
+        icon: "check",
         shortcut: "N",
         onClick: () => {
-          if (periods.length > 0) {
+          if (openPeriods.length > 0) {
+            setSelectedPeriodForRun(openPeriods[0]!.id);
+          } else if (periods.length > 0) {
             setSelectedPeriodForRun(periods[0]!.id);
           }
           setGenerateDrawerOpen(true);
@@ -575,62 +550,17 @@ function SalaryPayrollContent() {
         </BkSelectionBar>
       </BkPage>
 
-      {/* GUIDED GENERATE RUN DRAWER */}
-      <Drawer
+      {/* PAY THIS MONTH GUIDED RUN DRAWER */}
+      <PayThisMonthDrawer
         open={generateDrawerOpen}
         onOpenChange={setGenerateDrawerOpen}
-        title="New run"
-        width={480}
-        footer={
-          <>
-            <Button onClick={() => setGenerateDrawerOpen(false)}>Cancel</Button>
-            <Button
-              variant="primary"
-              icon="check"
-              shortcut="Ctrl ↵"
-              busy={generateRunMutation.isPending}
-              onClick={() => {
-                if (selectedPeriod?.id) {
-                  generateRunMutation.mutate(selectedPeriod.id);
-                }
-              }}
-            >
-              Create run
-            </Button>
-          </>
-        }
-      >
-        <DrawerSection title="Period">
-          <Field label="Payroll period" htmlFor="run-period">
-            <Select id="run-period" value={selectedPeriod?.id || ""} onChange={(e) => setSelectedPeriodForRun(e.target.value)}>
-              {periods
-                .filter((p) => p.status !== "CLOSED")
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.periodKey}, due {p.dueDate ? format(new Date(p.dueDate), "d MMM yyyy") : "no date"}
-                  </option>
-                ))}
-            </Select>
-          </Field>
-
-          {selectedPeriod ? (
-            <>
-              <DrawerRow label="Covers">
-                {selectedPeriod.startDate ? format(new Date(selectedPeriod.startDate), "d MMM") : ""} to {selectedPeriod.endDate ? format(new Date(selectedPeriod.endDate), "d MMM yyyy") : ""}
-              </DrawerRow>
-              <DrawerRow label="Cycle">{selectedPeriod.cycle === "FORTNIGHTLY" ? "Fortnightly" : "Monthly"}</DrawerRow>
-            </>
-          ) : null}
-
-          <Field label="Notes" htmlFor="run-notes" optional>
-            <Input
-              id="run-notes"
-              value={runNotes}
-              onChange={(e) => setRunNotes(e.target.value)}
-            />
-          </Field>
-        </DrawerSection>
-      </Drawer>
+        periods={periods}
+        initialPeriodId={selectedPeriodForRun}
+        onRunCreated={(runId) => {
+          setTab("pending");
+          router.push(`/payroll/runs/${runId}`);
+        }}
+      />
 
       {/* PRE-CLOSE RECONCILIATION CHECKLIST DRAWER */}
       <PreCloseChecklistDrawer

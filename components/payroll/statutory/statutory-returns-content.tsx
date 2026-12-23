@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { PayrollShell } from "@/components/payroll/payroll-shell";
 import {
@@ -22,6 +22,12 @@ import {
 import { BooksError, BooksLoading } from "@/components/books/books-state";
 import { Person } from "@/components/core";
 import { BkQuietTools, downloadCsv } from "@/components/books/bk-list";
+import { EmployeeDrawer, type ExtendedEmployeeSummary, employeeRequestBody } from "@/components/people/employee-drawer";
+import {
+  fetchDepartments,
+  fetchEmployees,
+  fetchJobGrades,
+} from "@/lib/api";
 import { fetchJson } from "@/lib/api-client";
 
 type P2Boxes = {
@@ -112,10 +118,39 @@ function periodOptions() {
 type TabKey = "reconciliation" | "p2" | "nssa";
 
 export function StatutoryReturnsContent() {
+  const queryClient = useQueryClient();
   const periods = useMemo(() => periodOptions(), []);
   const [periodKey, setPeriodKey] = useState(periods[1]?.value ?? periods[0].value);
   const [tab, setTab] = useState<TabKey>("p2");
   const [search, setSearch] = useState("");
+  const [resolveEmployeeId, setResolveEmployeeId] = useState<string | null>(null);
+
+  const { data: departmentsData } = useQuery({
+    queryKey: ["departments"],
+    queryFn: () => fetchDepartments(),
+    enabled: Boolean(resolveEmployeeId),
+  });
+  const departments = useMemo(() => departmentsData?.data ?? [], [departmentsData]);
+
+  const { data: gradesData } = useQuery({
+    queryKey: ["job-grades"],
+    queryFn: () => fetchJobGrades(),
+    enabled: Boolean(resolveEmployeeId),
+  });
+  const grades = useMemo(() => gradesData?.data ?? [], [gradesData]);
+
+  const { data: supervisorsData } = useQuery({
+    queryKey: ["employees", "supervisors"],
+    queryFn: () => fetchEmployees({ active: true, limit: 200 }),
+    enabled: Boolean(resolveEmployeeId),
+  });
+  const supervisors = useMemo(() => supervisorsData?.data ?? [], [supervisorsData]);
+
+  const { data: resolvingEmployee } = useQuery({
+    queryKey: ["employee", resolveEmployeeId],
+    queryFn: () => fetchJson<ExtendedEmployeeSummary>(`/api/employees/${resolveEmployeeId}`),
+    enabled: Boolean(resolveEmployeeId),
+  });
 
   const query = useQuery({
     queryKey: ["hr", "returns", periodKey],
@@ -234,7 +269,16 @@ export function StatutoryReturnsContent() {
         r.taxNumber ? (
           <span className="mono">{r.taxNumber}</span>
         ) : (
-          <St tone="bad">Missing</St>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setResolveEmployeeId(r.employeeId);
+            }}
+            className="inline-flex items-center gap-1 cursor-pointer hover:opacity-80"
+          >
+            <St tone="bad">Missing — Fix</St>
+          </button>
         ),
     },
     {
@@ -285,7 +329,16 @@ export function StatutoryReturnsContent() {
         r.nssaNumber ? (
           <span className="mono">{r.nssaNumber}</span>
         ) : (
-          <St tone="bad">Missing</St>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setResolveEmployeeId(r.employeeId);
+            }}
+            className="inline-flex items-center gap-1 cursor-pointer hover:opacity-80"
+          >
+            <St tone="bad">Missing — Fix</St>
+          </button>
         ),
     },
     {
@@ -490,6 +543,27 @@ export function StatutoryReturnsContent() {
           )}
         </BkScroll>
       </BkPage>
+
+      {/* RESOLVE STATUTORY BLOCKER DRAWER */}
+      <EmployeeDrawer
+        open={Boolean(resolveEmployeeId)}
+        onOpenChange={(open) => !open && setResolveEmployeeId(null)}
+        employee={resolvingEmployee}
+        departments={departments}
+        grades={grades}
+        supervisors={supervisors}
+        onSaved={async (saved, isEdit) => {
+          if (resolveEmployeeId) {
+            const body = employeeRequestBody(saved, isEdit);
+            await fetchJson(`/api/employees/${resolveEmployeeId}`, {
+              method: "PATCH",
+              body: JSON.stringify(body),
+            });
+            void queryClient.invalidateQueries({ queryKey: ["hr", "returns", periodKey] });
+            setResolveEmployeeId(null);
+          }
+        }}
+      />
     </PayrollShell>
   );
 }

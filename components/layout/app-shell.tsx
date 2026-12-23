@@ -10,6 +10,7 @@ import { GlobalCommandBar } from "@/components/layout/command-bar/global-command
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { PageChromeProvider } from "@/components/layout/page-chrome";
 import { PageHeader } from "@/components/layout/page-header";
+import { PurchaseBanner } from "@/components/plans/purchase-banner";
 import { RoleRefusal } from "@/components/layout/role-refusal";
 import {
   ShellNavProvider,
@@ -162,6 +163,8 @@ function ShellFrame({ children, builder }: { children: React.ReactNode; builder:
         {/* Corelith support signed in as this member: who, how far, until when. */}
         <SignInAsBanner />
         <PageHeader />
+        {/* The one purchase greeting (ST-buy), once for each thing bought. */}
+        <PurchaseBanner />
         {/* Both live above the page and its panels: the trail has to survive the
             navigation it is recording, and the peek is drawn beside the page it
             was opened from (the details panel) or over it. */}

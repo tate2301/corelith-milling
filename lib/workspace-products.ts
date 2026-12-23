@@ -1,6 +1,7 @@
 import { registeredExtensions } from "@/extensions";
 import { extensionProductFor, mergeProducts } from "@/lib/extensions/registry";
 import { hasTokenFeature } from "@/lib/platform/gating/token-check";
+import type { NavGroupId } from "@/lib/nav/registry";
 
 export const WORKSPACE_PROFILES = [
   "GOLD_MINE",
@@ -50,6 +51,132 @@ export type VerticalProductId =
   | "general-business"
   /** A registered extension's own product (`lib/extensions`). */
   | `ext.${string}`;
+
+export const PRIMARY_INDUSTRY_PRODUCTS = [
+  "gold-operations",
+  "retail-operations",
+  "school-operations",
+] as const;
+
+export type PrimaryIndustryProductId = (typeof PRIMARY_INDUSTRY_PRODUCTS)[number];
+
+export const EXTENSION_PRODUCTS = [
+  "service-workshop",
+  "payroll-services",
+  "crm-sales",
+] as const;
+
+export type ExtensionProductId = (typeof EXTENSION_PRODUCTS)[number];
+
+export const VERTICAL_NAV_GROUPS: readonly NavGroupId[] = ["huchu", "tender", "campus"];
+export const EXTENSION_NAV_GROUPS: readonly NavGroupId[] = ["assets", "crm", "payroll"];
+
+export const PRODUCT_TO_NAV_GROUP: Record<string, NavGroupId> = {
+  "gold-operations": "huchu",
+  "retail-operations": "tender",
+  "school-operations": "campus",
+  "service-workshop": "assets",
+  "payroll-services": "payroll",
+  "crm-sales": "crm",
+};
+
+export const NAV_GROUP_TO_PRODUCT: Partial<Record<NavGroupId, VerticalProductId>> = {
+  huchu: "gold-operations",
+  tender: "retail-operations",
+  campus: "school-operations",
+  assets: "service-workshop",
+  payroll: "payroll-services",
+  crm: "crm-sales",
+};
+
+export type EligibleIndustry = {
+  id: VerticalProductId;
+  group: NavGroupId;
+  label: string;
+  href: string;
+};
+
+export type DeriveEligibleIndustriesArgs = {
+  enabledFeatures?: string[];
+  canOpen?: (href: string) => boolean;
+  workspaceProfile?: string | null;
+};
+
+export function shouldShowIndustrySelector(eligibleIndustries: readonly EligibleIndustry[]): boolean {
+  return eligibleIndustries.length >= 2;
+}
+
+export function deriveEligibleIndustries(args: DeriveEligibleIndustriesArgs): EligibleIndustry[] {
+  const enabled = (args.enabledFeatures ?? []).map((feature) => feature.trim().toLowerCase());
+  const canOpen = args.canOpen ?? (() => true);
+  const profileWasStated = normalizeWorkspaceProfileInput(args.workspaceProfile);
+  const eligible: EligibleIndustry[] = [];
+
+  // 1. Gold operations (The mine)
+  const ownsGold =
+    enabled.some((f) => f.startsWith("gold.")) ||
+    hasTokenFeature(args.enabledFeatures, "gold.home") ||
+    profileWasStated === "GOLD_MINE";
+  if (ownsGold && (canOpen("/gold") || canOpen("/gold/batches") || canOpen("/gold/purchases"))) {
+    eligible.push({
+      id: "gold-operations",
+      group: "huchu",
+      label: "The mine",
+      href: "/gold",
+    });
+  }
+
+  // 2. Retail operations (The floor / Retail)
+  const ownsRetail =
+    enabled.some((f) => f.startsWith("retail.")) ||
+    hasTokenFeature(args.enabledFeatures, "retail.core") ||
+    hasTokenFeature(args.enabledFeatures, "portal.pos") ||
+    profileWasStated === "RETAIL";
+  if (ownsRetail && (canOpen("/retail") || canOpen("/retail/sales") || canOpen("/retail/pos"))) {
+    eligible.push({
+      id: "retail-operations",
+      group: "tender",
+      label: "The floor",
+      href: "/retail",
+    });
+  }
+
+  // 3. School operations (School)
+  const ownsSchools =
+    enabled.some((f) => f.startsWith("schools.")) ||
+    hasTokenFeature(args.enabledFeatures, "schools.core") ||
+    profileWasStated === "SCHOOLS";
+  if (ownsSchools && (canOpen("/schools") || canOpen("/schools/classes") || canOpen("/schools/students"))) {
+    eligible.push({
+      id: "school-operations",
+      group: "campus",
+      label: "School",
+      href: "/schools",
+    });
+  }
+
+  // 4. Registered extensions that provide vertical products
+  for (const ext of registeredExtensions) {
+    if (!ext.product) continue;
+    const ownsExt = enabled.some((f) => f.startsWith(`${ext.id}.`));
+    const homeHref = ext.product.preferredHomeHref ?? `/${ext.id}`;
+    if (ownsExt && canOpen(homeHref)) {
+      const groupKey = ext.nav?.groups?.[0]?.key;
+      const group = (groupKey ? `ext.${ext.id}.${groupKey}` : ext.id) as NavGroupId;
+      eligible.push({
+        id: `ext.${ext.id}`,
+        group,
+        label: ext.product.label,
+        href: homeHref,
+      });
+    }
+  }
+
+  // Note: Extensions like Workshop (service-workshop), Payroll (payroll-services),
+  // and Sales (crm-sales) ride in every context once like Finance. They are never
+  // options in the industry selector (CX-rules.dc.html).
+  return eligible;
+}
 
 type ModuleCopyOverride = {
   title?: string;

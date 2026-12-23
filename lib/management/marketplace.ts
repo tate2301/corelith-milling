@@ -96,7 +96,7 @@ export async function readMarketplace(
     detail: bundle.description.replace(/\.$/, ""),
     maker: "Corelith",
     price: "Included",
-    href: "/preferences/organization/billing",
+    href: "/plans",
     mark: ADDON_MARKS[bundle.code],
   }));
 

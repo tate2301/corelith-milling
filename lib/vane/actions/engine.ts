@@ -5,6 +5,7 @@ import { findOperation } from "@/lib/operations/registry";
 import { OperationRefused, outcomeWords, type Operation, type OperationActor, type OperationField } from "@/lib/operations/types";
 
 import { VANE_INTEGRATION } from "../integration";
+import { auditVaneDecision } from "@/lib/vane/audit-logger";
 
 /**
  * Vane's actions (`VaneAction`): the operations it proposes on a card or in a
@@ -15,7 +16,7 @@ import { VANE_INTEGRATION } from "../integration";
  * actions are kept, so Vane does not ask again.
  */
 
-type Db = Pick<PrismaClient, "vaneAction" | "vaneItem">;
+type Db = Pick<PrismaClient, "vaneAction" | "vaneItem"> & Pick<Prisma.TransactionClient, "platformAuditEvent">;
 type Registry = readonly Operation<never>[];
 
 /**
@@ -174,10 +175,26 @@ export async function decideAction(
   if (!open) return { ok: false, status: 409, error: "Someone has already decided on this." };
 
   if (!decision.approve) {
-    await db.vaneAction.updateMany({
+    const { count } = await db.vaneAction.updateMany({
       where: { id, status: "PROPOSED" },
       data: { status: "DENIED", decidedById: approver.userId, decidedAt: now() },
     });
+    if (count > 0) {
+      // A denial is a decision: it goes on the audit chain, after the row it names.
+      await auditVaneDecision(
+        {
+          companyId: approver.companyId,
+          actionId: id,
+          actorId: approver.userId,
+          decision: "denied",
+          kind: row.kind,
+          params: asParams(row.params),
+          reason: "Denied without running.",
+          at: now(),
+        },
+        db,
+      );
+    }
     return { ok: true, action: await view() };
   }
 
@@ -206,6 +223,19 @@ export async function decideAction(
   try {
     const result = outcomeWords(await action.run(context, parsed.data));
     await db.vaneAction.update({ where: { id }, data: { status: "DONE", result, doneAt: now() } });
+    await auditVaneDecision(
+      {
+        companyId: approver.companyId,
+        actionId: id,
+        actorId: approver.userId,
+        decision: "approved",
+        kind: row.kind,
+        params: parsed.data,
+        reason: result,
+        at: now(),
+      },
+      db,
+    );
   } catch (error) {
     const why =
       error instanceof OperationRefused
@@ -213,6 +243,21 @@ export async function decideAction(
         : `It did not work: ${error instanceof Error ? error.message : "the module refused it"}.`;
     if (!(error instanceof OperationRefused)) console.error(`[vane] action ${row.kind} failed`, error);
     await db.vaneAction.update({ where: { id }, data: { status: "FAILED", result: why } });
+    // A run that failed is a decision that did not land: on the chain with why,
+    // so the refusal is a record and not a story (see the audit logger).
+    await auditVaneDecision(
+      {
+        companyId: approver.companyId,
+        actionId: id,
+        actorId: approver.userId,
+        decision: "failed",
+        kind: row.kind,
+        params: parsed.data,
+        reason: why,
+        at: now(),
+      },
+      db,
+    );
   }
 
   if (row.itemId) await closeCardWhenDone(db, row.itemId, context.userId, now());

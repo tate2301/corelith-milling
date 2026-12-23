@@ -11,7 +11,8 @@ import type { NavItem } from "@/lib/navigation";
 import { isRouteAllowedForRole } from "@/lib/auth-core/role-routes";
 import { GearSix } from "@/lib/icons";
 import { logoInitials } from "@/lib/nav/initials";
-import { canOpenFor, lockedAddresses, navLayoutFor, visibleAddresses } from "@/lib/nav/gate";
+import { canOpenFor, navLayoutFor, visibleAddresses } from "@/lib/nav/gate";
+import { isBillingAdmin } from "@/lib/platform/plans";
 import { composeNav, type ComposedGroup } from "@/lib/nav/compose";
 import { activeNav, type ActiveNav } from "@/lib/nav/match";
 import {
@@ -29,6 +30,7 @@ import {
 } from "@/lib/retail/nav";
 import { RESOURCE_LABELS } from "@/lib/retail/permission-matrix";
 import { getWorkspaceSidebarModel } from "@/lib/workspaces";
+import type { EligibleIndustry } from "@/lib/workspace-products";
 import { BUILD_HOME_KEY, fetchBuildHome } from "@/components/build/build-data";
 
 /** The workspace's name and branding, resolved on the server by the root layout. */
@@ -47,6 +49,8 @@ export const NAV_BADGES_KEY = ["nav-badges"] as const;
 const BOOKS_BADGES_KEY = [...NAV_BADGES_KEY, "books"] as const;
 /** The registered extensions' row figures, start page and phone bar, under the same key so a change refreshes them. */
 const EXTENSION_NAV_KEY = [...NAV_BADGES_KEY, "extensions"] as const;
+/** My work's count of what needs this person (`GET /api/nav/badges`), under the same key. */
+const WORK_BADGES_KEY = [...NAV_BADGES_KEY, "work"] as const;
 
 const NO_BADGES: Record<string, string> = {};
 
@@ -77,7 +81,6 @@ export type ShellNav = {
    * pages the plan leaves out are not in the sidebar, greyed or otherwise, and
    * the owner sees one row that adds them. Null for everyone else.
    */
-  addHref: string | null;
   /** Figures a Management page has already loaded, for its rows, by settings entry id (`SettingsFrame`'s `railCounts`). */
   managementCounts: Record<string, number>;
   setManagementCounts: (counts: Record<string, number> | null) => void;
@@ -116,6 +119,14 @@ export type ShellNav = {
   companyName: string;
   initials: string;
   logoUrl: string | null;
+  /** Eligible industries this person may open in this workspace (Phase 3 & 4). */
+  eligibleIndustries: EligibleIndustry[];
+  /** Active industry context (Phase 3 & 4). */
+  activeContext: string | null;
+  /** Sets the active industry context. */
+  setActiveContext: (ctx: string | null) => void;
+  /** Whether this person may see Plans and apps in Slot 8. */
+  showPlans: boolean;
 };
 
 const ShellNavContext = React.createContext<ShellNav | null>(null);
@@ -191,6 +202,16 @@ export function ShellNavProvider({
     refetchOnWindowFocus: true,
   });
 
+  // My work's count of what needs this person (P7-02): the row belongs to
+  // everyone, so the query runs whenever the session is known.
+  const workBadgesQuery = useQuery({
+    queryKey: WORK_BADGES_KEY,
+    queryFn: () => fetchJson<{ badges: Record<string, string> }>("/api/nav/badges"),
+    enabled: sessionStatus === "authenticated",
+    staleTime: 60_000,
+    refetchOnWindowFocus: true,
+  });
+
   // What registered extensions add: counts on their rows, this person's start
   // page and phone bar (`/api/extensions/nav`). Nothing to ask without one.
   const hasExtensions = registeredExtensions.length > 0;
@@ -218,6 +239,7 @@ export function ShellNavProvider({
   const conditions = (mounted ? badgesQuery.data?.conditions : undefined) ?? shopConditions;
   const retailBadges = mounted ? badgesQuery.data?.badges : undefined;
   const booksBadges = mounted ? booksQuery.data?.badges : undefined;
+  const workBadges = mounted ? workBadgesQuery.data?.badges : undefined;
   const buildBadges = mounted && onBuild ? buildQuery.data?.badges : undefined;
   const extensionNav = mounted ? extensionQuery.data : undefined;
   const extensionBadges = extensionNav?.badges;
@@ -225,10 +247,10 @@ export function ShellNavProvider({
   const extensionHidden = extensionNav?.hidden;
   const badges = React.useMemo(
     () =>
-      retailBadges || booksBadges || buildBadges || extensionBadges
-        ? { ...retailBadges, ...booksBadges, ...buildBadges, ...extensionBadges }
+      retailBadges || booksBadges || buildBadges || extensionBadges || workBadges
+        ? { ...retailBadges, ...booksBadges, ...buildBadges, ...extensionBadges, ...workBadges }
         : NO_BADGES,
-    [booksBadges, buildBadges, extensionBadges, retailBadges],
+    [booksBadges, buildBadges, extensionBadges, retailBadges, workBadges],
   );
 
   // Management: the one sanctioned swap. Its rows keep the gates they had.
@@ -241,22 +263,26 @@ export function ShellNavProvider({
   // open. A retail page whose shop condition does not hold, or that waits on a
   // badge it has not got, is not offered, unless it is the page they are on.
   const [notFound, setNotFound] = React.useState(false);
+  const [activeContext, setActiveContext] = React.useState<string | null>(
+    searchParams?.get("context") ?? null,
+  );
   const { groups, active } = React.useMemo(() => {
-    // What the workspace's plan does not include is not in the sidebar at all
-    // (Model rule 05); the owner's one row adds it (`addHref`).
+    // The tree draws what the gates open; what the workspace has not bought
+    // is in the catalogue, nowhere in the tree (TR-slots rule 3 — the locked
+    // rows retired with the gate's move into the registry).
     const may = canOpenFor(modelArgs);
-    const locks = lockedAddresses(modelArgs);
     const leftOut = new Set(extensionHidden ?? []);
-    const allowed = (href: string) => may(href) && !locks.has(href.split("?")[0] ?? href) && !leftOut.has(href);
+    const allowed = (href: string) => may(href) && !leftOut.has(href);
     const unmet = hiddenRetailNavHrefs(conditions, badges);
     const layout = navLayoutFor(open, workspaceProfile);
-    const here = activeNav(composeNav({ canOpen: allowed, ...layout }), pathname, searchParams);
+    const here = activeNav(composeNav({ canOpen: allowed, context: activeContext, ...layout }), pathname, searchParams);
     const composed = composeNav({
       canOpen: (href) => allowed(href) && (!unmet.has(href) || href === here?.href),
+      context: activeContext,
       ...layout,
     });
     return { groups: composed, active: notFound ? null : activeNav(composed, pathname, searchParams) };
-  }, [badges, conditions, extensionHidden, modelArgs, notFound, open, pathname, searchParams, workspaceProfile]);
+  }, [activeContext, badges, conditions, extensionHidden, modelArgs, notFound, open, pathname, searchParams, workspaceProfile]);
   const activeHref = active?.href ?? null;
 
   const inManagement = isManagementPath(pathname, searchParams);
@@ -268,10 +294,9 @@ export function ShellNavProvider({
       return same ? current : next;
     });
   }, []);
-  const addHref = React.useMemo(
-    () => (role === "SUPERADMIN" && lockedAddresses(modelArgs).size > 0 ? "/preferences/organization/billing" : null),
-    [modelArgs, role],
-  );
+  // Plans and apps is the billing administrator's destination (TR-destinations):
+  // gated by the billing_admin authority alone, never by an app's feature gates.
+  const showPlans = React.useMemo(() => isBillingAdmin(role), [role]);
   const managementActive = React.useMemo(
     () => (inManagement ? activeManagementItem(managementGroups, pathname, searchParams) : null),
     [inManagement, managementGroups, pathname, searchParams],
@@ -312,7 +337,6 @@ export function ShellNavProvider({
       managementGroups,
       inManagement,
       managementActive,
-      addHref,
       managementCounts,
       setManagementCounts,
       groups,
@@ -329,8 +353,12 @@ export function ShellNavProvider({
       companyName,
       initials: logoInitials(brand?.legalName, companyName),
       logoUrl: brand?.logoUrl ?? null,
+      eligibleIndustries: front.eligibleIndustries,
+      activeContext,
+      setActiveContext,
+      showPlans,
     }),
-    [active, activeHref, addHref, badges, extensionNav, managementCounts, setManagementCounts, brand, companyName, front, groups, inManagement, managementActive, managementGroups, pageItem, pending, refused, refusalNoun, role],
+    [active, activeHref, activeContext, badges, extensionNav, managementCounts, setManagementCounts, brand, companyName, front, groups, inManagement, managementActive, managementGroups, pageItem, pending, refused, refusalNoun, role, showPlans],
   );
 
   return <ShellNavContext.Provider value={value}>{children}</ShellNavContext.Provider>;

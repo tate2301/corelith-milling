@@ -96,6 +96,12 @@ export type EmployeeSummary = {
   hireDate?: string | null;
   terminationDate?: string | null;
   defaultCurrency?: string;
+  fixedSalary?: number | null;
+  bankName?: string | null;
+  bankAccountNumber?: string | null;
+  bankBranchCode?: string | null;
+  mobileMoneyProvider?: string | null;
+  mobileMoneyNumber?: string | null;
   user?: {
     id: string;
     email: string;

@@ -54,6 +54,7 @@ export default function ManagementBillingFixture() {
               { id: "p08", amount: 99, currency: "USD", status: "PAID", paidAt: "2026-08-01T00:00:00Z", periodMonths: 1, provider: "ECOCASH", reference: "" },
             ],
           },
+          lastPurchase: null,
         }}
       />
     </FixtureManagement>

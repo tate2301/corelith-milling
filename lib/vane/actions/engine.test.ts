@@ -69,6 +69,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await prisma.vaneAction.deleteMany({ where: { companyId: ids.company } });
+  await prisma.platformAuditEvent.deleteMany({ where: { companyId: ids.company } });
   await prisma.vaneItem.deleteMany({ where: { companyId: ids.company } });
   await prisma.user.deleteMany({ where: { id: ids.user } });
   await prisma.company.deleteMany({ where: { id: ids.company } });

@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8"><style data-dc-design-system-vars>@layer{:root{--ground:#f6f7f9;--surface:#ffffff;--hover:#f9fafb;--tray:#eef0f3;--active:#e7e9ef;--line:#e7e9ef;--line-soft:#eef0f3;--line-strong:#d4d9e0;--ink:#0b0c14;--ink-2:#3b3d47;--ink-3:#6b6d78;--faint:#9aa1ad;--action:#2563eb;--action-fill:#2563eb;--on-action:#ffffff;--action-ink:#1d4ed8;--sel-fill:#0b0c14;--on-sel:#ffffff;--sel-bg:#e8effd;--sel-line:#bfd0f8;--sel-ink:#1d4ed8;--info:#1d4ed8;--info-soft:#e8effd;--ok:#17734c;--ok-soft:#e7f4ee;--warn:#8a5a10;--warn-soft:#fbf1dc;--warn-dot:#c98a1b;--warn-line:#e3c58f;--bad:#b42318;--bad-soft:#fdecea;--bad-dot:#b42318;--device:#2a2e37;--data:#4b5363;--shadow-float:0 0 0 1px #e7e9ef,0 14px 30px -18px rgba(11,12,20,.28);--shadow-pin:0 -1px 0 #d4d9e0,0 -10px 18px -14px rgba(11,12,20,.35);--space-1:4px;--space-2:6px;--space-3:8px;--space-4:12px;--space-5:14px;--space-6:16px;--space-7:20px;--space-8:24px;--radius-badge:6px;--radius-control:8px;--radius-card:10px;--radius-panel:12px;--radius-pill:99px;--bar-height:48px;--head-height:34px;--group-height:36px;--row-height:40px;--control-height:32px;--field-height:36px;--sheet-width:560px;--font-sans:"Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;--font-mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;--text-page-title:600 22px/1.3 var(--font-sans);--text-sheet-title:600 18px/1.3 var(--font-sans);--text-bar-title:600 15px/1.3 var(--font-sans);--text-section-title:600 14px/1.4 var(--font-sans);--text-body:400 14px/1.45 var(--font-sans);--text-table:400 13px/1.4 var(--font-sans);--text-label:500 13px/1.3 var(--font-sans);--text-column-head:500 12.5px/1.3 var(--font-sans);--text-hint:400 12.5px/1.4 var(--font-sans);--text-state:500 12px/1.2 var(--font-sans);--text-figure:600 17px/1.2 var(--font-mono);--text-money:500 13px/1.4 var(--font-mono);--text-mono:400 12.5px/1.4 var(--font-mono);}}</style>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Nine slots</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="ds/corelith-workspace/components/bundle.css">
+<link rel="stylesheet" href="nav.css"><link rel="stylesheet" href="redesign.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ffffff}
+a{color:inherit}
+
+</style>
+</helmet>
+<div class="cx" data-product="corelith"><div class="dc" style="width:1360px;min-height:1160px"><h1>The tree, in nine slots</h1>
+<p class="lead">The sidebar is computed, never drawn by hand. The order below is fixed. What fills each slot comes from the workspace’s entitlements and the person’s rights.</p>
+<div class="grid2" style="margin-top:28px"><div>
+<div class="step"><span class="no">1</span><div><b>Workspace and person</b><p>The switcher. Workspace mark, the person’s face on its corner. No selector in it.</p></div></div><div class="step"><span class="no">2</span><div><b>Industry context</b><p>Only for two or more owned and accessible industries. One row under the switcher.</p></div></div><div class="step"><span class="no">3</span><div><b>Home, My work</b><p>Always. My work carries a count: grey, red when something is urgent.</p></div></div><div class="step"><span class="no">4</span><div><b>The primary industry</b><p>Its own group, in its own words: The floor, School, The mine, The workshop, Payroll.</p></div></div><div class="step"><span class="no">5</span><div><b>Sales</b><p>When Sales and CRM is owned. It extends the current context and adds none.</p></div></div><div class="step"><span class="no">6</span><div><b>Shared groups</b><p>Stock and buying, Finance, People, Reports. Each appears once, whatever the industry. Customers live in Sales, or in the industry where Sales is not owned.</p></div></div><div class="step"><span class="no">7</span><div><b>Pinned</b><p>What the person pinned. Stays across contexts.</p></div></div><div class="step"><span class="no">8</span><div><b>Plans and apps</b><p>One row, for people who may see billing. Not a locked row for something unowned.</p></div></div><div class="step"><span class="no">9</span><div><b>Foot</b><p>Sync state, Management, Help, collapse.</p></div></div>
+</div><div>
+<h3 style="margin-top:0">Eight rules for rows</h3>
+<div class="rule"><span class="no">1</span><div><b>A row is one destination.</b><p>Its views are local, opened inside the page as tabs. The tree opens at most six views under a row.</p></div></div><div class="rule"><span class="no">2</span><div><b>A group heading exists only for two rows or more.</b><p>One row alone loses its heading.</p></div></div><div class="rule"><span class="no">3</span><div><b>No row is ever greyed, locked or hinting.</b><p>What is not owned is in the catalogue and nowhere else.</p></div></div><div class="rule"><span class="no">4</span><div><b>A group with no row that passes the gate does not render.</b><p>Heading included. The gate is the one in lib/nav/gate.</p></div></div><div class="rule"><span class="no">5</span><div><b>Counts only for things that need a person.</b><p>Grey by default, red when urgent. Never for totals.</p></div></div><div class="rule"><span class="no">6</span><div><b>Words are the trade’s.</b><p>Retail says Products and Stock. A workshop says Assets. The module underneath is the same.</p></div></div><div class="rule"><span class="no">7</span><div><b>Tools are linked, not listed.</b><p>Explore and Build open from Reports and from the records they work on. Visits open from the deal and the calendar.</p></div></div><div class="rule"><span class="no">8</span><div><b>Order is fixed, arrangement is the person’s.</b><p>They may fold a group, hide a row into More or reorder within a group. Nothing else.</p></div></div>
+</div></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1360, "height": 1160}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

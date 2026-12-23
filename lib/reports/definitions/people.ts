@@ -37,7 +37,7 @@ const statutory: ReportDefinition = {
   title: "Statutory",
   area: "Pay",
   summary: "PAYE, AIDS levy, NSSA and the levies each run owes, by person",
-  href: "/payroll/statutory",
+  href: "/payroll/statutory/returns",
   profiles: PROFILES,
   params: [
     { key: "from", label: "Periods", type: "date", default: "-90d" },

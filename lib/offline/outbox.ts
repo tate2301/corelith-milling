@@ -251,10 +251,12 @@ export async function getOfflineOutboxSummaryForTenant(tenantKey?: string) {
       status: operation.status,
       createdAt: operation.createdAt,
       lastError: operation.lastError,
+      // The next try is shown (SY-Queue: "the next try is shown").
+      nextRetryAt: operation.nextRetryAt,
       blockedByOperationId: blockingDependency?.operationId,
+      // SY-Queue's word for a dependent: it waits ON the thing that holds it.
       blockedReason: blockingDependency
-        ? blockingDependency.lastError ||
-          `Waiting for ${describeOperation(blockingDependency)}`
+        ? `Waiting on ${describeOperation(blockingDependency)}`
         : undefined,
     };
   });

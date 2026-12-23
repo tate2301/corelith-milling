@@ -24,16 +24,12 @@ import { BkQuietTools, downloadCsv } from "@/components/books/bk-list";
 import { BooksLoading } from "@/components/books/books-state";
 import {
   Button,
-  Drawer,
-  DrawerSection,
-  Field,
-  Input,
   Person,
-  Select,
   useSelection,
 } from "@/components/core";
 import { MenuButton, type MenuEntry } from "@/components/core/menu";
 import { PayrollShell } from "@/components/payroll/payroll-shell";
+import { CompensationDrawer } from "@/components/payroll/compensation-drawer";
 import { useToast } from "@/components/ui/use-toast";
 import {
   fetchCompensationProfiles,
@@ -44,7 +40,7 @@ import {
   type CompensationRuleRecord,
   type CompensationTemplateRecord,
 } from "@/lib/api";
-import { fetchJson, getApiErrorMessage } from "@/lib/api-client";
+import { fetchJson } from "@/lib/api-client";
 
 type CompTab = "profiles" | "templates" | "rules";
 
@@ -87,9 +83,6 @@ function CompensationContent() {
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [editingProfile, setEditingProfile] = React.useState<CompensationProfileRecord | null>(null);
   const [employeeId, setEmployeeId] = React.useState("");
-  const [baseAmount, setBaseAmount] = React.useState("1000");
-  const [currency, setCurrency] = React.useState("USD");
-  const [effectiveFrom, setEffectiveFrom] = React.useState(new Date().toISOString().slice(0, 10));
 
   const { data: employeesData } = useQuery({
     queryKey: ["employees", "comp-picker"],
@@ -116,39 +109,9 @@ function CompensationContent() {
   const rules = React.useMemo(() => rulesData?.data ?? [], [rulesData]);
 
   // Mutations
-  const saveProfileMutation = useMutation({
-    mutationFn: async () => {
-      const payload = {
-        employeeId: editingProfile ? editingProfile.employee.id : employeeId,
-        baseAmount: parseFloat(baseAmount),
-        currency,
-        effectiveFrom: new Date(effectiveFrom).toISOString(),
-      };
-      if (editingProfile) {
-        return fetchJson(`/api/payroll/compensation/profiles/${editingProfile.id}`, {
-          method: "PATCH",
-          body: JSON.stringify(payload),
-        });
-      }
-      return fetchJson("/api/payroll/compensation/profiles", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-    },
-    onSuccess: () => {
-      toast({ title: editingProfile ? "Compensation profile updated" : "Compensation profile created" });
-      setDrawerOpen(false);
-      setEditingProfile(null);
-      void queryClient.invalidateQueries({ queryKey: ["compensation-profiles"] });
-    },
-    onError: (err) => {
-      toast({ title: "Failed to save profile", description: getApiErrorMessage(err), variant: "destructive" });
-    },
-  });
-
   const deleteProfileMutation = useMutation({
     mutationFn: async (id: string) =>
-      fetchJson(`/api/payroll/compensation/profiles/${id}`, { method: "DELETE" }),
+      fetchJson(`/api/compensation/profiles/${id}`, { method: "DELETE" }),
     onSuccess: () => {
       toast({ title: "Compensation profile removed" });
       void queryClient.invalidateQueries({ queryKey: ["compensation-profiles"] });
@@ -234,9 +197,6 @@ function CompensationContent() {
   const handleOpenEdit = (p: CompensationProfileRecord) => {
     setEditingProfile(p);
     setEmployeeId(p.employee.id);
-    setBaseAmount(String(p.baseAmount));
-    setCurrency(p.currency);
-    setEffectiveFrom(p.effectiveFrom ? new Date(p.effectiveFrom).toISOString().slice(0, 10) : "");
     setDrawerOpen(true);
   };
 
@@ -363,9 +323,6 @@ function CompensationContent() {
           if (employees.length > 0) {
             setEmployeeId(employees[0]!.id);
           }
-          setBaseAmount("1000");
-          setCurrency("USD");
-          setEffectiveFrom(new Date().toISOString().slice(0, 10));
           setDrawerOpen(true);
         },
       }}
@@ -487,58 +444,34 @@ function CompensationContent() {
         />
       </BkPage>
 
-      {/* GUIDED COMPENSATION PROFILE DRAWER */}
-      <Drawer
+      {/* MODERN COMPENSATION DRAWER */}
+      <CompensationDrawer
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
-        title={editingProfile ? "Edit salary" : "Set pay"}
-        width={480}
-        footer={
-          <>
-            <Button onClick={() => setDrawerOpen(false)}>Cancel</Button>
-            <Button
-              variant="primary"
-              icon="check"
-              shortcut="Ctrl ↵"
-              busy={saveProfileMutation.isPending}
-              onClick={() => saveProfileMutation.mutate()}
-            >
-              Save
-            </Button>
-          </>
+        employee={
+          editingProfile
+            ? {
+                id: editingProfile.employee.id,
+                employeeId: editingProfile.employee.employeeId,
+                name: editingProfile.employee.name,
+                defaultCurrency: editingProfile.currency,
+                currentSalary: editingProfile.baseAmount,
+              }
+            : employees.find((e) => e.id === employeeId)
+              ? {
+                  id: employeeId,
+                  employeeId: employees.find((e) => e.id === employeeId)?.employeeId,
+                  name: employees.find((e) => e.id === employeeId)!.name,
+                  defaultCurrency: employees.find((e) => e.id === employeeId)?.defaultCurrency,
+                }
+              : null
         }
-      >
-        <DrawerSection title="Employee">
-          <Field label="Employee" htmlFor="comp-emp">
-            {editingProfile ? (
-              <Input id="comp-emp" value={editingProfile.employee.name} disabled />
-            ) : (
-              <Select id="comp-emp" value={employeeId} onChange={(e) => setEmployeeId(e.target.value)}>
-                {employees.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.name} ({e.employeeId || "no ID"})
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-        </DrawerSection>
-
-        <DrawerSection title="Salary">
-          <Field label="Base amount" htmlFor="comp-base">
-            <Input id="comp-base" type="number" step="0.01" value={baseAmount} onChange={(e) => setBaseAmount(e.target.value)} />
-          </Field>
-          <Field label="Currency" htmlFor="comp-curr">
-            <Select id="comp-curr" value={currency} onChange={(e) => setCurrency(e.target.value)}>
-              <option value="USD">USD</option>
-              <option value="ZiG">ZiG</option>
-            </Select>
-          </Field>
-          <Field label="From" htmlFor="comp-effective">
-            <Input id="comp-effective" type="date" value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} />
-          </Field>
-        </DrawerSection>
-      </Drawer>
+        templates={templates}
+        onSaved={() => {
+          void queryClient.invalidateQueries({ queryKey: ["compensation-profiles"] });
+          void queryClient.invalidateQueries({ queryKey: ["employees"] });
+        }}
+      />
     </PayrollShell>
   );
 }

@@ -10,6 +10,9 @@ import type { IconName } from "@/components/core";
  * Back link, title, then a record's reference or a list's sub and sub link.
  * A page that sets none is named by its nav item.
  */
+/** One breadcrumb: a label that names where it is, and where it opens. */
+export type PageCrumb = { label: string; href?: string };
+
 export type PageIdentity = {
   title: string;
   /** A page-provided mark, in place of its route icon. */
@@ -28,6 +31,11 @@ export type PageIdentity = {
   /** A link after the sub ("Edit the rules"). */
   subLink?: { href: string; label: string } | null;
   /**
+   * The page's breadcrumbs, before its title (SE-detail): "Settings / Shop /
+   * Till rules" — where it is in the surface, not where the URL goes.
+   */
+  crumbs?: PageCrumb[] | null;
+  /**
    * After the reference, in its mono: the one thing the page is about, as a
    * menu of the others (End of day's site, with more than one).
    */
@@ -35,6 +43,20 @@ export type PageIdentity = {
 };
 
 export type PagePicker = { label: string; options: Array<{ key: string; label: string; href: string }> };
+
+/**
+ * The selection's dock (AB-Record): "The bar does not change. Actions for the
+ * selection dock beneath it." A list that has rows picked registers them here,
+ * and the strip draws under the app bar — the count, the actions, and ✕.
+ */
+export type PageSelection = {
+  /** How many rows are picked. */
+  count: number;
+  /** Clears the selection — the strip's ✕. */
+  onClear: () => void;
+  /** The selection's actions, beside the count (Approve, Print, Export). */
+  children: React.ReactNode;
+};
 
 /**
  * The page's one primary action, at the right of the header. A create action
@@ -84,6 +106,8 @@ type PageChromeContextValue = {
   setIdentity: (identity: PageIdentity | null) => void;
   primary: PagePrimary | null;
   setPrimary: (primary: PagePrimary | null) => void;
+  selection: PageSelection | null;
+  setSelection: (selection: PageSelection | null) => void;
 };
 
 const PageChromeContext = React.createContext<PageChromeContextValue | null>(null);
@@ -93,10 +117,11 @@ function PageChromeProvider({ children }: { children: React.ReactNode }) {
   const [phoneMenu, setPhoneMenu] = React.useState<PageMenuItem[] | null>(null);
   const [identity, setIdentity] = React.useState<PageIdentity | null>(null);
   const [primary, setPrimary] = React.useState<PagePrimary | null>(null);
+  const [selection, setSelection] = React.useState<PageSelection | null>(null);
 
   const value = React.useMemo(
-    () => ({ actions, setActions, phoneMenu, setPhoneMenu, identity, setIdentity, primary, setPrimary }),
-    [actions, phoneMenu, identity, primary],
+    () => ({ actions, setActions, phoneMenu, setPhoneMenu, identity, setIdentity, primary, setPrimary, selection, setSelection }),
+    [actions, phoneMenu, identity, primary, selection],
   );
 
   return <PageChromeContext.Provider value={value}>{children}</PageChromeContext.Provider>;
@@ -108,6 +133,15 @@ function usePageChrome() {
     throw new Error("usePageChrome must be used within PageChromeProvider");
   }
   return context;
+}
+
+/**
+ * The chrome of the page this sits in, when there is one — null inside a
+ * dialog or anywhere else the shell's bar does not reach, so a component can
+ * fall back to its own placement instead of throwing.
+ */
+function useOptionalPageChrome() {
+  return React.useContext(PageChromeContext);
 }
 
 /**
@@ -131,6 +165,7 @@ function PageChrome({
   backLabel,
   sub,
   subLink,
+  crumbs,
   picker,
   primary,
   phoneMenu,
@@ -146,6 +181,8 @@ function PageChrome({
   backLabel?: string;
   sub?: string | null;
   subLink?: { href: string; label: string } | null;
+  /** See `PageIdentity.crumbs`. */
+  crumbs?: Array<{ label: string; href?: string }> | null;
   picker?: PagePicker | null;
   primary?: PagePrimary | null;
   /** The phone's ⋯ items in place of the folded `children`. */
@@ -168,12 +205,13 @@ function PageChrome({
         titleInView,
         sub,
         subLink: subLinkHref && subLinkLabel ? { href: subLinkHref, label: subLinkLabel } : null,
+        crumbs: crumbs ?? null,
         picker: pickerKey ? (JSON.parse(pickerKey) as PagePicker) : null,
         back: backHref && backLabel ? { href: backHref, label: backLabel } : undefined,
       });
       return () => setIdentity(null);
     }
-  }, [title, icon, reference, titleInView, sub, subLinkHref, subLinkLabel, pickerKey, backHref, backLabel, setIdentity]);
+  }, [title, icon, reference, titleInView, sub, subLinkHref, subLinkLabel, crumbs, pickerKey, backHref, backLabel, setIdentity]);
 
   React.useEffect(() => {
     // Left undefined, this component is only claiming the title — some other
@@ -211,4 +249,4 @@ function PageActions({ children }: { children: React.ReactNode }) {
   return null;
 }
 
-export { PageChromeProvider, PageChrome, PageActions, usePageChrome };
+export { PageChromeProvider, PageChrome, PageActions, usePageChrome, useOptionalPageChrome };

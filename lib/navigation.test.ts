@@ -131,13 +131,15 @@ describe("the sidebar for each template and role", () => {
     expect(floorcode("CLERK")).not.toContain("explore");
   });
 
-  it("gives Vane's pages a module of their own, last, in every workspace", () => {
+  it("leaves Vane no module in the tree: it is a layer, not a destination (WK-vane)", () => {
     const sections = getWorkspaceSidebarModel({
       role: "CLERK",
       enabledFeatures: getClientTemplateFeatureKeys("TEMPLATE_CRM"),
       workspaceProfile: "GENERAL",
     }).sections;
-    expect(sections.at(-1)?.id).toBe("vane");
-    expect(sections.at(-1)?.items.map((item) => item.label)).toEqual(["For you", "Working on", "Plans", "Done", "Muted"]);
+    expect(sections.map((section) => section.id)).not.toContain("vane");
+    // Its pages are still routes, reachable through cards, the panel and the
+    // app bar's mark — just never a row in the tree.
+    expect(sections.some((section) => section.items.some((item) => item.href.startsWith("/vane")))).toBe(false);
   });
 });

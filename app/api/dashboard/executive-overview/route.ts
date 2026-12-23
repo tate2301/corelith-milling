@@ -63,10 +63,10 @@ const EXECUTIVE_MODULE_ACCESS_CONFIG: Record<ExecutiveModuleKey, ExecutiveModule
     ],
   },
   workforce: {
-    visibilityFeatures: ["hr.employees", "hr.salaries", "hr.approvals-history"],
+    visibilityFeatures: ["hr.employees", "hr.payroll", "hr.approvals-history"],
     reportTargets: [
       { href: "/people/approvals", feature: "hr.approvals-history" },
-      { href: "/payroll/salaries", feature: "hr.salaries" },
+      { href: "/payroll/runs", feature: "hr.payroll" },
       { href: "/people", feature: "hr.employees" },
     ],
   },

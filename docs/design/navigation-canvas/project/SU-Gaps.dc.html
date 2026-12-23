@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8"><style data-dc-design-system-vars>@layer{:root{--ground:#f6f7f9;--surface:#ffffff;--hover:#f9fafb;--tray:#eef0f3;--active:#e7e9ef;--line:#e7e9ef;--line-soft:#eef0f3;--line-strong:#d4d9e0;--ink:#0b0c14;--ink-2:#3b3d47;--ink-3:#6b6d78;--faint:#9aa1ad;--action:#2563eb;--action-fill:#2563eb;--on-action:#ffffff;--action-ink:#1d4ed8;--sel-fill:#0b0c14;--on-sel:#ffffff;--sel-bg:#e8effd;--sel-line:#bfd0f8;--sel-ink:#1d4ed8;--info:#1d4ed8;--info-soft:#e8effd;--ok:#17734c;--ok-soft:#e7f4ee;--warn:#8a5a10;--warn-soft:#fbf1dc;--warn-dot:#c98a1b;--warn-line:#e3c58f;--bad:#b42318;--bad-soft:#fdecea;--bad-dot:#b42318;--device:#2a2e37;--data:#4b5363;--shadow-float:0 0 0 1px #e7e9ef,0 14px 30px -18px rgba(11,12,20,.28);--shadow-pin:0 -1px 0 #d4d9e0,0 -10px 18px -14px rgba(11,12,20,.35);--space-1:4px;--space-2:6px;--space-3:8px;--space-4:12px;--space-5:14px;--space-6:16px;--space-7:20px;--space-8:24px;--radius-badge:6px;--radius-control:8px;--radius-card:10px;--radius-panel:12px;--radius-pill:99px;--bar-height:48px;--head-height:34px;--group-height:36px;--row-height:40px;--control-height:32px;--field-height:36px;--sheet-width:560px;--font-sans:"Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;--font-mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;--text-page-title:600 22px/1.3 var(--font-sans);--text-sheet-title:600 18px/1.3 var(--font-sans);--text-bar-title:600 15px/1.3 var(--font-sans);--text-section-title:600 14px/1.4 var(--font-sans);--text-body:400 14px/1.45 var(--font-sans);--text-table:400 13px/1.4 var(--font-sans);--text-label:500 13px/1.3 var(--font-sans);--text-column-head:500 12.5px/1.3 var(--font-sans);--text-hint:400 12.5px/1.4 var(--font-sans);--text-state:500 12px/1.2 var(--font-sans);--text-figure:600 17px/1.2 var(--font-mono);--text-money:500 13px/1.4 var(--font-mono);--text-mono:400 12.5px/1.4 var(--font-mono);}}</style>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Guided setup: what the code has to do first</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+<link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="ds/corelith-workspace/components/bundle.css"><link rel="stylesheet" href="nav.css"><link rel="stylesheet" href="bar.css"><link rel="stylesheet" href="setup.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ffffff}
+a{color:inherit}
+</style>
+</helmet>
+<div class="cx" data-product="tender" style="width:1200px; background: var(--surface); color: var(--ink); "><div class="sxdoc" style="width:1200px">
+<h1>What the code has to do first</h1>
+<p class="lead">These screens ask only for what the code can store today. Each row below is a place where it cannot yet, or where a step would fail at the first trade.</p>
+<div class="sec"><table class="dt"><thead><tr><th>Where</th><th>Today</th><th>What setup needs</th><th>Kind</th></tr></thead><tbody><tr><td>Setup state</td><td>No vertical but Finance can say what is done</td><td>A setup read model per vertical, computed from the records</td><td><span class="cx-state cx-state--info">Code</span></td></tr><tr><td>Onboarding dialog</td><td>Never shows for a provisioned workspace, and offers a weekly cycle the API refuses</td><td>Replace it with this setup</td><td><span class="cx-state cx-state--info">Code</span></td></tr><tr><td>Employee identity</td><td>No write path for tax number, NSSA number, date of birth or bank details</td><td>Accept them on create and update, then show them on Cycle and tax</td><td><span class="cx-state cx-state--info">Code</span></td></tr><tr><td>Statutory tables</td><td>Seeded on the first run, and read only</td><td>Seed at provisioning; let a manager correct a rate</td><td><span class="cx-state cx-state--info">Code</span></td></tr><tr><td>Payroll disbursements</td><td>The page calls routes that do not exist</td><td>Point it at the disbursement batches</td><td><span class="cx-state cx-state--info">Code</span></td></tr><tr><td>Paying out</td><td>Cash only, and the approver must differ from the submitter</td><td>One person cannot pay alone. Pay and payslips says Needs a second person</td><td><span class="cx-state cx-state--warn">Design and code</span></td></tr><tr><td>School provisioning</td><td>Year, terms and classes are seeded by a script, not by set-up</td><td>Call it when the template is a school</td><td><span class="cx-state cx-state--info">Code</span></td></tr><tr><td>Report cards</td><td>No publish window is seeded, so a report card fails</td><td>A Home line: Publish results</td><td><span class="cx-state cx-state--warn">Design</span></td></tr><tr><td>Gold books</td><td>The chart and posting rules are the retail ones</td><td>Seed the gold chart and rules; align the gold role set</td><td><span class="cx-state cx-state--info">Code</span></td></tr><tr><td>Workshop</td><td>No invoice from a job card, parts do not move stock, equipment kinds are the mine's</td><td>Workshop kinds, an Invoice action on a completed job, stock on parts</td><td><span class="cx-state cx-state--info">Code</span></td></tr><tr><td>Open periods</td><td>Finance opens this month and next only</td><td>Open the period an entry falls in, or seed twelve</td><td><span class="cx-state cx-state--info">Code</span></td></tr><tr><td>Test sale</td><td>Nothing marks a sale as a test</td><td>A test flag: no journal, no fiscal number, hidden from reports</td><td><span class="cx-state cx-state--info">Code</span></td></tr></tbody></table></div>
+</div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1200, "height": 941}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

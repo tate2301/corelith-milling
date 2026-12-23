@@ -1,6 +1,7 @@
 "use client";
 
 import type { PagePrimary } from "@/components/layout/page-chrome";
+import { ButtonLink } from "@/components/core";
 import { ModuleShell } from "@/components/shared/module-shell";
 import {
   PAYROLL_CATEGORIES,
@@ -21,6 +22,19 @@ export function PayrollShell({
   children: React.ReactNode;
   title?: string;
 }) {
+  const mergedActions = (
+    <div className="flex items-center gap-2">
+      {actions}
+      <ButtonLink
+        variant="quiet"
+        size="sm"
+        icon="gear"
+        href="/management/payroll/settings"
+        label="Payroll settings"
+      />
+    </div>
+  );
+
   return (
     <ModuleShell
       navSectionId="payroll"
@@ -28,7 +42,7 @@ export function PayrollShell({
       tabs={PAYROLL_TABS}
       activeTab={activeTab}
       railLabel="Payroll"
-      actions={actions}
+      actions={mergedActions}
       primary={primary}
       title={title}
     >
