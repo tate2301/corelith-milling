@@ -53,6 +53,14 @@ const employeeUpdateSchema = z
     mobileMoneyProvider: z.string().trim().max(100).nullable().optional(),
     mobileMoneyNumber: z.string().trim().max(100).nullable().optional(),
     monthlyAmount: z.number().nonnegative().optional(),
+    salaries: z
+      .array(
+        z.object({
+          currency: z.string().trim().min(2).max(10),
+          monthlyAmount: z.number().nonnegative(),
+        }),
+      )
+      .optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: "No fields provided",
@@ -119,8 +127,9 @@ export async function GET(
             effectiveTo: true,
             status: true,
             workflowStatus: true,
+            notes: true,
           },
-          orderBy: { effectiveFrom: "desc" },
+          orderBy: [{ currency: "asc" }, { effectiveFrom: "desc" }],
           take: 10,
         },
         attendance: {
@@ -274,7 +283,7 @@ export async function PATCH(
       return errorResponse("Invalid supervisor", 403)
     }
 
-    const { monthlyAmount, ...employeeFields } = validated
+    const { monthlyAmount, salaries, ...employeeFields } = validated
 
     const employee = await prisma.employee.update({
       where: { id },
@@ -290,7 +299,70 @@ export async function PATCH(
       } as Prisma.EmployeeUncheckedUpdateInput,
     })
 
-    if (monthlyAmount !== undefined) {
+    if (salaries && salaries.length > 0) {
+      const now = new Date()
+      const normalized = salaries.map((entry) => ({
+        currency: entry.currency.toUpperCase() === "ZIG" ? "ZWG" : entry.currency.toUpperCase(),
+        monthlyAmount: entry.monthlyAmount,
+      }))
+
+      for (const entry of normalized) {
+        const existingProfile = await prisma.compensationProfile.findFirst({
+          where: { employeeId: id, currency: entry.currency, status: "ACTIVE" },
+          orderBy: { effectiveFrom: "desc" },
+        })
+        if (entry.monthlyAmount > 0) {
+          if (existingProfile) {
+            await prisma.compensationProfile.update({
+              where: { id: existingProfile.id },
+              data: { baseAmount: entry.monthlyAmount, workflowStatus: "APPROVED" },
+            })
+          } else {
+            await prisma.compensationProfile.create({
+              data: {
+                employeeId: id,
+                baseAmount: entry.monthlyAmount,
+                currency: entry.currency,
+                effectiveFrom: employee.hireDate || now,
+                status: "ACTIVE",
+                workflowStatus: "APPROVED",
+                notes: "Salary configured from employee profile.",
+                createdById: session.user.id,
+                submittedById: session.user.id,
+                approvedById: session.user.id,
+                submittedAt: now,
+                approvedAt: now,
+              },
+            })
+          }
+        } else if (existingProfile) {
+          await prisma.compensationProfile.update({
+            where: { id: existingProfile.id },
+            data: { status: "INACTIVE", effectiveTo: now },
+          })
+        }
+      }
+
+      const primary =
+        normalized.find((s) => s.currency === (employee.defaultCurrency || "USD").toUpperCase() && s.monthlyAmount > 0) ??
+        normalized.find((s) => s.monthlyAmount > 0)
+      if (primary) {
+        await prisma.fixedSalary.upsert({
+          where: { employeeId: id },
+          create: {
+            employeeId: id,
+            monthlyAmount: primary.monthlyAmount,
+            currency: primary.currency,
+            isActive: true,
+          },
+          update: {
+            monthlyAmount: primary.monthlyAmount,
+            currency: primary.currency,
+            isActive: true,
+          },
+        })
+      }
+    } else if (monthlyAmount !== undefined) {
       await prisma.fixedSalary.upsert({
         where: { employeeId: id },
         create: {

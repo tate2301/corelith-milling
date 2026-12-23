@@ -343,7 +343,6 @@ function CompensationContent() {
           value={tab}
           onChange={(next) => {
             setTab(next as CompTab);
-            setPage(1);
             selection.clear();
           }}
           items={[
@@ -356,10 +355,7 @@ function CompensationContent() {
         <BkTools
           find={tab === "profiles" ? "Search employees" : "Search by name"}
           query={search}
-          onFind={(q) => {
-            setSearch(q);
-            setPage(1);
-          }}
+          onFind={(q) => setSearch(q)}
           count={totalRows}
           end={<BkQuietTools onExport={handleExportCsv} />}
         />

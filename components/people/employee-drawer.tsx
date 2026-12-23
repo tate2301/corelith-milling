@@ -413,8 +413,9 @@ export function EmployeeDrawer({
       }
     >
       {/* SECTION 1: Identity & Contact */}
-      <DrawerSection title="Identity & Contact">
-        <div className="flex items-center gap-4 mb-4">
+      <DrawerSection title="Identity and contact">
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div className="flex items-center gap-4">
           <Person name={form.name || "Employee"} src={form.passportPhotoUrl || undefined} />
           <div className="flex-1">
             <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-line bg-surface text-sm font-medium text-ink cursor-pointer hover:bg-surface-hover transition-colors">
@@ -513,10 +514,12 @@ export function EmployeeDrawer({
             onChange={set("villageOfOrigin")}
           />
         </Field>
+        </div>
       </DrawerSection>
 
       {/* SECTION 2: Role & Placement */}
       <DrawerSection title="Role and placement">
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <Field label="Job title" htmlFor="emp-job-title" optional>
           <Input
             id="emp-job-title"
@@ -595,10 +598,12 @@ export function EmployeeDrawer({
             </Select>
           </Field>
         </div>
+        </div>
       </DrawerSection>
 
       {/* SECTION 3: Statutory & Tax Identity */}
       <DrawerSection title="Statutory and tax">
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <Field label="ZIMRA BP number" htmlFor="emp-tax" optional>
             <Input
@@ -635,10 +640,12 @@ export function EmployeeDrawer({
           }
           label="Eligible for disability tax credit"
         />
+        </div>
       </DrawerSection>
 
       {/* SECTION 4: Payment & Banking Details */}
       <DrawerSection title="Payment and banking">
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <Field label="Disbursement method" htmlFor="emp-payout-method">
           <Select
             id="emp-payout-method"
@@ -721,10 +728,12 @@ export function EmployeeDrawer({
             Employee will be scheduled for physical cash disbursement with signing sheet.
           </p>
         ) : null}
+        </div>
       </DrawerSection>
 
       {/* SECTION 5: Starting Compensation & Live Preview */}
       <DrawerSection title="Compensation">
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 120px", gap: 12 }}>
           <Field label="Monthly base salary" htmlFor="emp-base-amount" optional>
             <Input
@@ -801,6 +810,7 @@ export function EmployeeDrawer({
           }
           label="Employee is active on staff and roster"
         />
+        </div>
       </DrawerSection>
     </Drawer>
   );

@@ -35,93 +35,124 @@ export async function GET(
     if (denial) return errorResponse(denial, 403)
     const { id } = await params
 
-    const run = await prisma.payrollRun.findUnique({
-      where: { id },
-      include: {
-        period: {
-          select: {
-            id: true,
-            periodKey: true,
-            startDate: true,
-            endDate: true,
-            dueDate: true,
-            status: true,
-          },
-        },
-        createdBy: { select: { id: true, name: true } },
-        submittedBy: { select: { id: true, name: true } },
-        approvedBy: { select: { id: true, name: true } },
-        lineItems: {
-          include: {
-            employee: {
-              select: {
-                id: true,
-                employeeId: true,
-                name: true,
-                department: { select: { code: true, name: true } },
-                grade: { select: { code: true, name: true } },
-              },
-            },
-            compensationProfile: {
-              select: {
-                id: true,
-                baseAmount: true,
-                currency: true,
-                effectiveFrom: true,
-                effectiveTo: true,
-              },
-            },
-            components: true,
-          },
-          orderBy: { employee: { name: "asc" } },
-        },
-        disbursementBatches: {
-          select: {
-            id: true,
-            code: true,
-            status: true,
-            method: true,
-            totalAmount: true,
-            itemCount: true,
-            cashCustodian: true,
-            paidAt: true,
-            createdAt: true,
-          },
-          orderBy: { createdAt: "desc" },
-        },
-        fundingRequisitions: {
-          select: {
-            id: true,
-            requisitionNo: true,
-            status: true,
-            amount: true,
-            currency: true,
-            submittedAt: true,
-            approvedAt: true,
-            disbursedAt: true,
-            payoutMethod: true,
-            payoutReference: true,
-          },
-          orderBy: { createdAt: "desc" },
-        },
-        adjustments: {
-          select: {
-            id: true,
-            employeeId: true,
-            targetType: true,
-            amountDelta: true,
-            reason: true,
-            status: true,
-          },
+    const baseInclude = {
+      period: {
+        select: {
+          id: true,
+          periodKey: true,
+          startDate: true,
+          endDate: true,
+          dueDate: true,
+          status: true,
         },
       },
+      createdBy: { select: { id: true, name: true } },
+      submittedBy: { select: { id: true, name: true } },
+      approvedBy: { select: { id: true, name: true } },
+      lineItems: {
+        include: {
+          employee: {
+            select: {
+              id: true,
+              employeeId: true,
+              name: true,
+              department: { select: { code: true, name: true } },
+              grade: { select: { code: true, name: true } },
+            },
+          },
+          compensationProfile: {
+            select: {
+              id: true,
+              baseAmount: true,
+              currency: true,
+              effectiveFrom: true,
+              effectiveTo: true,
+            },
+          },
+          components: true,
+        },
+        orderBy: { employee: { name: "asc" as const } },
+      },
+      disbursementBatches: {
+        select: {
+          id: true,
+          code: true,
+          status: true,
+          method: true,
+          totalAmount: true,
+          itemCount: true,
+          cashCustodian: true,
+          paidAt: true,
+          createdAt: true,
+        },
+        orderBy: { createdAt: "desc" as const },
+      },
+      adjustments: {
+        select: {
+          id: true,
+          employeeId: true,
+          targetType: true,
+          amountDelta: true,
+          reason: true,
+          status: true,
+          createdAt: true,
+          employee: { select: { id: true, name: true, employeeId: true } },
+        },
+      },
+    }
+
+    const run = await prisma.payrollRun.findUnique({
+      where: { id },
+      include: baseInclude,
     })
 
     if (!run || run.companyId !== session.user.companyId) {
       return errorResponse("Payroll run not found", 404)
     }
 
-    return successResponse(run)
+    let fundingRequisitions: Array<{
+      id: string
+      requisitionNumber: string
+      status: string
+      totalAmount: unknown
+      currency: string
+      requestedAt: Date | null
+      approvedAt: Date | null
+      disbursedAt: Date | null
+    }> = []
+
+    try {
+      const reqs = await prisma.crmRequisition.findMany({
+        where: { companyId: session.user.companyId, payrollRunId: id },
+        select: {
+          id: true,
+          requisitionNo: true,
+          status: true,
+          amount: true,
+          currency: true,
+          submittedAt: true,
+          createdAt: true,
+          approvedAt: true,
+          disbursedAt: true,
+        },
+        orderBy: { createdAt: "desc" },
+      })
+      fundingRequisitions = reqs.map((r) => ({
+        id: r.id,
+        requisitionNumber: r.requisitionNo ?? "",
+        status: r.status,
+        totalAmount: r.amount,
+        currency: r.currency,
+        requestedAt: r.submittedAt ?? r.createdAt,
+        approvedAt: r.approvedAt,
+        disbursedAt: r.disbursedAt,
+      }))
+    } catch {
+      // Gracefully degrade if a preview DB hasn't applied the payrollRunId migration yet.
+      fundingRequisitions = []
+    }
+
+    return successResponse({ ...run, fundingRequisitions })
   } catch (error) {
     console.error("[API] GET /api/payroll/runs/[id] error:", error)
     return errorResponse("Failed to fetch payroll run")
