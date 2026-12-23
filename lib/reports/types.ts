@@ -243,7 +243,16 @@ export type FeatureResource =
   | "maintenance.equipment"
   | "maintenance.work-orders"
   | "maintenance.breakdowns"
-  | "maintenance.schedule";
+  | "maintenance.schedule"
+  | "hr.employees"
+  | "hr.attendance"
+  | "hr.leave"
+  | "hr.compensation"
+  | "hr.payroll"
+  | "hr.disbursements"
+  | "hr.statutory"
+  | "hr.returns"
+  | "hr.payslips";
 export type FeatureAction = "view" | "create" | "update" | "delete";
 export type FeatureListGrant = [FeatureResource, FeatureAction];
 /** An extension's own permission (`["ext:milling", "intake.approve"]`), answered by its `registeredExtensionGrants` entry. */

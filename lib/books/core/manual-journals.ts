@@ -247,7 +247,7 @@ export async function approveManualJournal(actor: BooksActor, id: string, overri
   const entry = await loadManual(actor.companyId, id);
   const waiting = (await journalsToApprove(prisma, actor.companyId)).get(id);
   if (entry.status !== "DRAFT" || !waiting) throw new JournalRefused("This journal is not waiting for approval.");
-  if (waiting.submittedById === actor.userId || entry.createdById === actor.userId) throw new JournalRefused("Somebody else has to approve your own journal.", 403);
+  if (tierOf(actor) !== "owner" && (waiting.submittedById === actor.userId || entry.createdById === actor.userId)) throw new JournalRefused("Somebody else has to approve your own journal.", 403);
   const decision = canDo(actor, "journal.post", { kind: "journal" });
   if (!decision.allowed) throw new JournalRefused(decision.reason, 403);
   const ref = await prisma.$transaction(async (tx) => {

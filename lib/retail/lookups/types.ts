@@ -1,4 +1,7 @@
+import type { FeatureListGrant } from "@/lib/reports/types";
 import type { RetailAction, RetailResource, SessionLike } from "@/lib/retail/permission-matrix";
+
+export type LookupGrant = [RetailResource, RetailAction] | FeatureListGrant;
 
 /**
  * The shapes behind every `auto` field (00-foundations 4.4, 5.7.5).
@@ -39,7 +42,7 @@ export type LookupCtx = {
   companyId: string;
   userId: string;
   userName: string | null;
-  session: SessionLike;
+  session: SessionLike & { user: SessionLike["user"] & { enabledFeatures?: string[] } };
   /** The request's address: a person added inline gets a join link on this shop's host. */
   requestUrl?: string;
 };
@@ -47,9 +50,9 @@ export type LookupCtx = {
 export type LookupNoun = {
   noun: string;
   /** Any one of these lets a person read the noun. */
-  read: Array<[RetailResource, RetailAction]>;
+  read: LookupGrant[];
   /** The noun's create right; absent, nobody adds one inline. */
-  create?: [RetailResource, RetailAction];
+  create?: LookupGrant;
   /** The inline add's inputs; or from the field's context (an owner, added from "Owner approvals go to", needs an email). */
   quick: QuickField[] | ((context: Record<string, unknown>) => QuickField[]);
   /**

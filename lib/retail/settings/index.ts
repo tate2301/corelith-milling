@@ -16,6 +16,7 @@ import { companySettings } from "./company";
 import { fiscalSettings } from "./fiscal";
 import { loyaltySettings } from "./loyalty";
 import { paymentsSettings } from "./payments";
+import { payrollSettings } from "./payroll";
 import { postingSettings } from "./posting";
 import { receiptsSettings } from "./receipts";
 import { tillRulesSettings } from "./till-rules";
@@ -33,6 +34,7 @@ const STORES: Record<string, SettingsStore> = {
   fiscal: fiscalSettings,
   loyalty: loyaltySettings,
   payments: paymentsSettings,
+  payroll: payrollSettings,
   posting: postingSettings,
   receipts: receiptsSettings,
   "till-rules": tillRulesSettings,

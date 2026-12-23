@@ -3,6 +3,7 @@ import { companyPage } from "./company";
 import { fiscalPage } from "./fiscal";
 import { loyaltyPage } from "./loyalty";
 import { paymentsPage } from "./payments";
+import { payrollPage } from "./payroll";
 import { postingPage } from "./posting";
 import { receiptsPage } from "./receipts";
 import { tillRulesPage } from "./till-rules";
@@ -27,6 +28,7 @@ export const SETTINGS_PAGES: Record<string, SettingsPage> = {
   fiscal: fiscalPage,
   loyalty: loyaltyPage,
   payments: paymentsPage,
+  payroll: payrollPage,
   posting: postingPage,
   receipts: receiptsPage,
   "till-rules": tillRulesPage,

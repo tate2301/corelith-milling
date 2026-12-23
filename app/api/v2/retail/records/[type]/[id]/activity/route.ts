@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { errorResponse, successResponse } from "@/lib/api-response";
-import { canRetailSessionDo } from "@/lib/retail/permission-matrix";
+import { featureGrantHeld } from "@/lib/platform/feature-grants";
+import { canRetailSessionDo, type RetailAction, type RetailResource } from "@/lib/retail/permission-matrix";
 import { requireRetailPermission } from "@/lib/retail/permissions";
 import { readRecordActivity, recordActivityType } from "@/lib/retail/record-activity";
 import { requireRetailSession } from "../../../../_helpers";
@@ -27,8 +28,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const spec = recordActivityType(path.data.type);
   if (!spec) return errorResponse("Record not found", 404);
 
-  const readGate = requireRetailPermission(session, spec.read[0], spec.read[1]);
-  if (readGate) return readGate;
+  const byFeature = featureGrantHeld(spec.read, session.user.enabledFeatures, session.user.role);
+  if (byFeature !== null) {
+    if (!byFeature) return errorResponse("Your role cannot view this activity.", 403);
+  } else {
+    const readGate = requireRetailPermission(session, spec.read[0] as RetailResource, spec.read[1] as RetailAction);
+    if (readGate) return readGate;
+  }
   const activityGate = requireRetailPermission(session, "retail.activity", "view");
   if (activityGate) return activityGate;
 

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { activityWords, type ActivityTone } from "@/lib/retail/activity-words";
+import type { FeatureListGrant } from "@/lib/reports/types";
 import type { RetailAction, RetailResource } from "@/lib/retail/permission-matrix";
 
 /**
@@ -17,7 +18,7 @@ type Related = Array<{ entityType: string; ids: string[] }>;
 
 export type RecordActivityType = {
   /** Reading the record itself. Activity also needs `retail.activity` `view`. */
-  read: [RetailResource, RetailAction];
+  read: [RetailResource, RetailAction] | FeatureListGrant;
   exists(companyId: string, id: string): Promise<boolean>;
   related?(companyId: string, id: string): Promise<Related>;
 };

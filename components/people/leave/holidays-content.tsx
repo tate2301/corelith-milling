@@ -19,7 +19,7 @@ import {
   type WsColumn,
 } from "@/components/books/ui";
 import { Button, Check, Drawer, Field, Input, Select } from "@/components/core";
-import { PeopleShell } from "@/components/people/people-shell";
+import { PageChrome } from "@/components/layout/page-chrome";
 import { useToast } from "@/components/ui/use-toast";
 import { fetchSites, type Site } from "@/lib/api";
 import { fetchJson, getApiErrorMessage } from "@/lib/api-client";
@@ -315,14 +315,14 @@ export function HolidaysContent({
   }
 
   return (
-    <PeopleShell
-      activeTab="holidays"
-      title="Public holidays"
-      primary={{ label: "Add a holiday", icon: "plus", shortcut: "N", onClick: openNew }}
-    >
+    <>
+      <PageChrome
+        title="Public holidays"
+        primary={{ label: "Add a holiday", icon: "plus", shortcut: "N", onClick: openNew }}
+      />
       <BkPage screen="leave" scroll={false}>
         {inner}
       </BkPage>
-    </PeopleShell>
+    </>
   );
 }
