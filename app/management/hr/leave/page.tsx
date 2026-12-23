@@ -3,19 +3,24 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { ManagementShell } from "@/components/settings/management-shell";
-import { HolidaysContent } from "@/components/people/leave/holidays-content";
+import { BkTabs } from "@/components/books/ui";
 import {
   Button,
+  Check,
   Drawer,
-  DrawerSection,
+  Empty,
   Field,
+  Icon,
   Input,
   Select,
+  TableFoot,
+  TableShell,
 } from "@/components/core";
-import { BooksLoading } from "@/components/books/books-state";
+import { KitPage, OwnsChrome } from "@/components/management/ui";
+import { HolidaysContent } from "@/components/people/leave/holidays-content";
+import { ManagementShell } from "@/components/settings/management-shell";
 import { useToast } from "@/components/ui/use-toast";
-import { fetchJson, getApiErrorMessage } from "@/lib/api-client";
+import { ApiError, fetchJson, getApiErrorMessage } from "@/lib/api-client";
 
 type LeaveType = {
   id: string;
@@ -29,12 +34,18 @@ type LeaveType = {
   policyNote: string | null;
 };
 
+const ACCRUAL_LABEL: Record<string, string> = {
+  ANNUAL_GRANT: "Annual grant",
+  MONTHLY_ACCRUAL: "Monthly accrual",
+  ANNIVERSARY_GRANT: "Anniversary grant",
+  UNLIMITED: "Unlimited",
+};
+
 export default function LeaveManagementPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [tab, setTab] = React.useState<"types" | "holidays">("types");
 
-  // Drawer state
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [code, setCode] = React.useState("");
   const [name, setName] = React.useState("");
@@ -44,15 +55,15 @@ export default function LeaveManagementPage() {
   const [docAfter, setDocAfter] = React.useState("");
   const [note, setNote] = React.useState("");
 
-  const { data, isLoading } = useQuery({
+  const query = useQuery({
     queryKey: ["people", "leave-types"],
     queryFn: () => fetchJson<{ types: LeaveType[] }>("/api/people/leave/types"),
   });
-  const types = data?.types ?? [];
+  const types = query.data?.types ?? [];
 
   const createTypeMutation = useMutation({
-    mutationFn: async () => {
-      return fetchJson("/api/people/leave/types", {
+    mutationFn: () =>
+      fetchJson("/api/people/leave/types", {
         method: "POST",
         body: JSON.stringify({
           code: code.trim().toUpperCase(),
@@ -64,201 +75,271 @@ export default function LeaveManagementPage() {
           policyNote: note.trim() || null,
           effectiveFrom: new Date().toISOString().slice(0, 10),
         }),
-      });
-    },
+      }),
     onSuccess: () => {
-      toast({ title: "Leave type created", variant: "success" });
+      toast({ title: "Leave policy added", variant: "success" });
       setDrawerOpen(false);
       setCode("");
       setName("");
+      setEntitlement("22");
+      setAccrual("ANNUAL_GRANT");
+      setIsPaid(true);
+      setDocAfter("");
       setNote("");
       void queryClient.invalidateQueries({ queryKey: ["people", "leave-types"] });
     },
     onError: (err) => {
       toast({
-        title: "Could not create leave type",
+        title: "Could not create leave policy",
         description: getApiErrorMessage(err),
         variant: "destructive",
       });
     },
   });
 
-  return (
-    <ManagementShell
-      title="Leave & holidays"
-      actions={
-        tab === "types" ? (
-          <Button variant="primary" onClick={() => setDrawerOpen(true)}>
-            New leave policy
-          </Button>
-        ) : null
-      }
-    >
-      <div className="p-6 max-w-5xl space-y-6">
-        <header className="space-y-1">
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">
-            Leave policies & public holidays
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Configure statutory and company leave entitlements, carryover caps, and public holiday calendars.
-          </p>
-        </header>
+  const paidCount = types.filter((item) => item.isPaid).length;
 
-        <div className="flex border-b border-border space-x-6">
-          <button
-            type="button"
-            className={`pb-3 text-sm font-medium border-b-2 transition-colors ${
-              tab === "types"
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
-            onClick={() => setTab("types")}
-          >
-            Leave policies ({types.length})
-          </button>
-          <button
-            type="button"
-            className={`pb-3 text-sm font-medium border-b-2 transition-colors ${
-              tab === "holidays"
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
-            onClick={() => setTab("holidays")}
-          >
-            Public holidays
-          </button>
+  let body: React.ReactNode;
+
+  if (query.isError) {
+    const refused = query.error instanceof ApiError && query.error.status === 403;
+    body = (
+      <KitPage title="Leave and holidays" mark={<Icon name="calendar" />}>
+        <Empty
+          icon={refused ? "lock" : "warn"}
+          title={
+            refused
+              ? "You do not have access to leave policies"
+              : "Leave policies did not load"
+          }
+          action={
+            refused ? null : (
+              <Button icon="history" onClick={() => void query.refetch()}>
+                Try again
+              </Button>
+            )
+          }
+        >
+          {getApiErrorMessage(query.error, "Check the connection and try again.")}
+        </Empty>
+      </KitPage>
+    );
+  } else {
+    body = (
+      <KitPage
+        title="Leave and holidays"
+        mark={<Icon name="calendar" />}
+        flush
+        actions={
+          tab === "types" ? (
+            <Button
+              variant="primary"
+              icon="plus"
+              shortcut="N"
+              onClick={() => setDrawerOpen(true)}
+            >
+              New leave policy
+            </Button>
+          ) : null
+        }
+      >
+        <div style={{ padding: "28px 24px 0" }}>
+          <div className="finding" style={{ padding: 0 }}>
+            <p className="lede-figure">
+              {types.length === 0
+                ? "No leave policies configured yet."
+                : `${types.length} leave ${types.length === 1 ? "policy" : "policies"} configured, ${paidCount} paid.`}
+              <span className="q">
+                {" "}
+                Entitlements and public holidays govern balances and payroll deductions.
+              </span>
+            </p>
+          </div>
+          <div style={{ marginTop: 16 }}>
+            <BkTabs
+              label="Leave and holiday views"
+              value={tab}
+              onChange={(next) => setTab(next as "types" | "holidays")}
+              items={[
+                { value: "types", label: "Leave policies", count: types.length, icon: "docs" },
+                { value: "holidays", label: "Public holidays", icon: "calendar" },
+              ]}
+            />
+          </div>
         </div>
 
         {tab === "types" ? (
-          isLoading ? (
-            <BooksLoading />
-          ) : types.length === 0 ? (
-            <div className="py-12 text-center text-sm text-muted-foreground border border-dashed rounded-lg">
-              No leave policies configured.
+          query.isLoading ? (
+            <div style={{ padding: 24, display: "grid", gap: 12 }}>
+              <div className="skeleton" style={{ height: 48 }} />
+              <div className="skeleton" style={{ height: 240 }} />
             </div>
           ) : (
-            <div className="border rounded-md divide-y divide-border">
-              {types.map((item) => (
-                <div key={item.id} className="p-4 flex items-center justify-between">
-                  <div className="space-y-1">
-                    <div className="font-medium text-foreground flex items-center gap-2">
-                      <span>{item.name}</span>
-                      <span className="font-mono text-sm text-muted-foreground">({item.code})</span>
-                      <span
-                        className={`px-1.5 py-0.5 text-sm font-semibold rounded ${
-                          item.isPaid
-                            ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
-                            : "bg-muted text-muted-foreground"
-                        }`}
-                      >
-                        {item.isPaid ? "Paid" : "Unpaid"}
-                      </span>
-                    </div>
-                    {item.policyNote && (
-                      <p className="text-sm text-muted-foreground">{item.policyNote}</p>
-                    )}
-                    <div className="text-sm text-muted-foreground flex gap-2">
-                      <span>{item.accrualMethod.replace(/_/g, " ").toLowerCase()}</span>
-                      <span>·</span>
-                      <span>
-                        {item.requiresDocumentAfterDays
-                          ? `Medical doc required after ${item.requiresDocumentAfterDays} days`
-                          : "No document required"}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="font-mono text-sm font-semibold text-foreground">
-                      {item.defaultEntitlement} days / year
-                    </div>
-                  </div>
+            <TableShell
+              label="Leave policies"
+              foot={
+                <TableFoot
+                  range={`${types.length} ${types.length === 1 ? "policy" : "policies"}`}
+                />
+              }
+            >
+              {types.length === 0 ? (
+                <div className="empty" style={{ padding: "var(--space-48) var(--space-24)" }}>
+                  <b>No leave policies yet</b>
+                  <p className="muted">Add one with New leave policy.</p>
                 </div>
-              ))}
-            </div>
+              ) : (
+                <table className="table" aria-label="Leave policies">
+                  <colgroup>
+                    <col />
+                    <col style={{ width: 140 }} />
+                    <col style={{ width: 160 }} />
+                    <col style={{ width: 170 }} />
+                    <col style={{ width: 140 }} />
+                    <col style={{ width: 100 }} />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th className="fill">Policy</th>
+                      <th>Code</th>
+                      <th>Accrual</th>
+                      <th>Documentation</th>
+                      <th className="num">Entitlement</th>
+                      <th>Pay</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {types.map((item) => (
+                      <tr key={item.id}>
+                        <td className="fill truncate">
+                          <span className="cell-lead">{item.name}</span>
+                          {item.policyNote ? (
+                            <span
+                              className="sub"
+                              style={{ display: "block", fontSize: 12, color: "var(--color-muted)" }}
+                            >
+                              {item.policyNote}
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="mono muted">{item.code}</td>
+                        <td className="muted">
+                          {ACCRUAL_LABEL[item.accrualMethod] ??
+                            item.accrualMethod.replace(/_/g, " ").toLowerCase()}
+                        </td>
+                        <td className="muted">
+                          {item.requiresDocumentAfterDays
+                            ? `After ${item.requiresDocumentAfterDays} days`
+                            : "None"}
+                        </td>
+                        <td className="num mono">{item.defaultEntitlement} days / yr</td>
+                        <td>
+                          <span
+                            className={item.isPaid ? "status status-success" : "status"}
+                            style={item.isPaid ? undefined : { color: "var(--color-muted)" }}
+                          >
+                            {item.isPaid ? "Paid" : "Unpaid"}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </TableShell>
           )
         ) : (
           <HolidaysContent embedded />
         )}
-      </div>
+      </KitPage>
+    );
+  }
 
+  return (
+    <ManagementShell>
+      <OwnsChrome>{body}</OwnsChrome>
       <Drawer
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
         title="New leave policy"
-        sub="Define entitlement and rules for a leave type"
-      >
-        <div className="space-y-4 p-4">
-          <DrawerSection title="Policy details">
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Policy code">
-                <Input
-                  placeholder="e.g. STUDY"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                />
-              </Field>
-              <Field label="Policy name">
-                <Input
-                  placeholder="e.g. Study Leave"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
-              </Field>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Days entitlement">
-                <Input
-                  type="number"
-                  value={entitlement}
-                  onChange={(e) => setEntitlement(e.target.value)}
-                />
-              </Field>
-              <Field label="Accrual method">
-                <Select value={accrual} onChange={(e) => setAccrual(e.target.value)}>
-                  <option value="ANNUAL_GRANT">Annual grant (all at once)</option>
-                  <option value="MONTHLY_ACCRUAL">Monthly accrual</option>
-                  <option value="ANNIVERSARY_GRANT">Anniversary grant</option>
-                  <option value="UNLIMITED">Unlimited</option>
-                </Select>
-              </Field>
-            </div>
-            <Field label="Medical document required after (days)" optional>
-              <Input
-                type="number"
-                placeholder="e.g. 2"
-                value={docAfter}
-                onChange={(e) => setDocAfter(e.target.value)}
-              />
-            </Field>
-            <Field label="Policy note" optional>
-              <Input
-                placeholder="e.g. Subject to management approval and exam timetable"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-              />
-            </Field>
-            <label className="flex items-center gap-2 cursor-pointer pt-1">
-              <input
-                type="checkbox"
-                className="rounded border-border text-primary"
-                checked={isPaid}
-                onChange={(e) => setIsPaid(e.target.checked)}
-              />
-              <span className="text-sm text-foreground">Paid leave</span>
-            </label>
-          </DrawerSection>
-          <div className="pt-4 flex justify-end gap-2">
-            <Button variant="quiet" onClick={() => setDrawerOpen(false)}>
-              Cancel
-            </Button>
+        sub="Define entitlement and accrual rules for a leave type."
+        footer={
+          <>
+            <Button onClick={() => setDrawerOpen(false)}>Cancel</Button>
             <Button
               variant="primary"
-              onClick={() => createTypeMutation.mutate()}
+              icon="check"
+              shortcut="Ctrl ↵"
+              busy={createTypeMutation.isPending}
               disabled={!code.trim() || !name.trim() || createTypeMutation.isPending}
+              onClick={() => createTypeMutation.mutate()}
             >
-              {createTypeMutation.isPending ? "Creating..." : "Create policy"}
+              Create policy
             </Button>
+          </>
+        }
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "16px 24px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "140px 1fr", gap: 12 }}>
+            <Field label="Code" htmlFor="lp-code">
+              <Input
+                id="lp-code"
+                className="font-mono"
+                placeholder="STUDY"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+            </Field>
+            <Field label="Name" htmlFor="lp-name">
+              <Input
+                id="lp-name"
+                placeholder="Study leave"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </Field>
           </div>
+          <div style={{ display: "grid", gridTemplateColumns: "140px 1fr", gap: 12 }}>
+            <Field label="Days per year" htmlFor="lp-days">
+              <Input
+                id="lp-days"
+                inputMode="decimal"
+                value={entitlement}
+                onChange={(e) => setEntitlement(e.target.value.replace(/[^\d.]/g, ""))}
+              />
+            </Field>
+            <Field label="Accrual method" htmlFor="lp-accrual">
+              <Select id="lp-accrual" value={accrual} onChange={(e) => setAccrual(e.target.value)}>
+                <option value="ANNUAL_GRANT">Annual grant (all at once)</option>
+                <option value="MONTHLY_ACCRUAL">Monthly accrual</option>
+                <option value="ANNIVERSARY_GRANT">Anniversary grant</option>
+                <option value="UNLIMITED">Unlimited</option>
+              </Select>
+            </Field>
+          </div>
+          <Field
+            label="Medical document required after (days)"
+            htmlFor="lp-doc"
+            optional
+            help="Leave blank if no supporting document is required."
+          >
+            <Input
+              id="lp-doc"
+              inputMode="numeric"
+              placeholder="2"
+              value={docAfter}
+              onChange={(e) => setDocAfter(e.target.value.replace(/\D/g, ""))}
+            />
+          </Field>
+          <Field label="Policy note" htmlFor="lp-note" optional>
+            <Input
+              id="lp-note"
+              placeholder="Subject to manager approval"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </Field>
+          <Check checked={isPaid} onCheckedChange={setIsPaid} label="Paid leave" />
         </div>
       </Drawer>
     </ManagementShell>
