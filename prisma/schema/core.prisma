@@ -2215,6 +2215,7 @@ model PayrollRun {
   disbursementBatches DisbursementBatch[]
   adjustments         AdjustmentEntry[]
   payments            EmployeePayment[]
+  fundingRequisitions CrmRequisition[]    @relation("PayrollRunFundingRequisitions")
 
   @@unique([periodId, runNumber])
   @@index([companyId, status])
@@ -16317,6 +16318,8 @@ enum CrmRequisitionCategory {
   OTHER
   /// "Stock purchase": money to pay a purchase order.
   STOCK
+  /// Net wages and funding requested for an approved payroll run.
+  PAYROLL
 }
 
 enum CrmRequisitionRejectReason {
@@ -16540,6 +16543,7 @@ model CrmRequisition {
   /// Retail (BUY-04): `bankAccountId` is "Pay from" when asked and "From" once paid out.
   purchaseOrderId String?
   expenseTypeId   String?
+  payrollRunId    String?
   /// "Pay to": the supplier the money is for.
   payeeVendorId   String?
   /// Who it waits for: the owner approver when over the limit; null = any manager.
@@ -16583,6 +16587,7 @@ model CrmRequisition {
   changeAccount    BankAccount?         @relation("CrmRequisitionChangeAccount", fields: [changeAccountId], references: [id], onDelete: SetNull)
   supplierPayments PurchasePayment[]
   deliveries       RetailGoodsReceipt[]
+  payrollRun       PayrollRun?          @relation("PayrollRunFundingRequisitions", fields: [payrollRunId], references: [id], onDelete: SetNull)
 
   @@unique([companyId, requisitionNo])
   @@index([companyId, status, createdAt])
@@ -16590,6 +16595,7 @@ model CrmRequisition {
   @@index([companyId, projectId])
   @@index([companyId, siteId, status])
   @@index([companyId, purchaseOrderId])
+  @@index([companyId, payrollRunId])
 }
 
 /// One person's money for one day.

@@ -75,6 +75,45 @@ export async function GET(
           },
           orderBy: { employee: { name: "asc" } },
         },
+        disbursementBatches: {
+          select: {
+            id: true,
+            code: true,
+            status: true,
+            method: true,
+            totalAmount: true,
+            itemCount: true,
+            cashCustodian: true,
+            paidAt: true,
+            createdAt: true,
+          },
+          orderBy: { createdAt: "desc" },
+        },
+        fundingRequisitions: {
+          select: {
+            id: true,
+            requisitionNo: true,
+            status: true,
+            amount: true,
+            currency: true,
+            submittedAt: true,
+            approvedAt: true,
+            disbursedAt: true,
+            payoutMethod: true,
+            payoutReference: true,
+          },
+          orderBy: { createdAt: "desc" },
+        },
+        adjustments: {
+          select: {
+            id: true,
+            employeeId: true,
+            targetType: true,
+            amountDelta: true,
+            reason: true,
+            status: true,
+          },
+        },
       },
     })
 

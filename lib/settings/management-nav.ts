@@ -286,6 +286,7 @@ export function isActiveHref(pathname: string, href: string): boolean {
 
 export type SettingsRailGroupId =
   | "people"
+  | "payroll"
   | "operations"
   | "compliance"
   | "company"
@@ -330,6 +331,7 @@ export type SettingsNavEntry = {
 
 export const SETTINGS_RAIL_GROUP_LABELS: Record<SettingsRailGroupId, string> = {
   people: "People",
+  payroll: "Payroll",
   operations: "Operations",
   compliance: "Compliance",
   company: "Company",
@@ -353,6 +355,7 @@ export const SETTINGS_RAIL_GROUP_LABELS: Record<SettingsRailGroupId, string> = {
  */
 const SETTINGS_RAIL_GROUP_ORDER: SettingsRailGroupId[] = [
   "people",
+  "payroll",
   "operations",
   "school",
   "compliance",
@@ -395,6 +398,39 @@ export const settingsNavEntries: SettingsNavEntry[] = [
     label: "Job grades",
     href: "/management/master-data/hr/job-grades",
     icon: IdentificationCard,
+    gate: { kind: "feature" },
+  },
+  {
+    id: "leave-holidays",
+    group: "people",
+    label: "Leave & holidays",
+    href: "/management/hr/leave",
+    icon: Calendar,
+    gate: { kind: "feature" },
+  },
+
+  {
+    id: "payroll-settings",
+    group: "payroll",
+    label: "Payroll settings",
+    href: "/management/payroll/settings",
+    icon: MedusaCircleSlidersIcon,
+    gate: { kind: "feature" },
+  },
+  {
+    id: "payroll-compensation",
+    group: "payroll",
+    label: "Pay templates & rules",
+    href: "/management/payroll/compensation",
+    icon: Coins,
+    gate: { kind: "feature" },
+  },
+  {
+    id: "payroll-statutory",
+    group: "payroll",
+    label: "Statutory tables",
+    href: "/management/payroll/statutory",
+    icon: FileCheck,
     gate: { kind: "feature" },
   },
 

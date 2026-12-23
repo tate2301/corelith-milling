@@ -484,7 +484,7 @@ const CORE_NAV_NODES: readonly NavNode[] = [
     views: [
       { id: "pay-runs-this", label: "This month", icon: "money", href: "/payroll/runs" },
       { id: "pay-runs-earlier", label: "Earlier runs", icon: "calendar", href: "/payroll/runs?view=earlier", live: ["/payroll/runs"] },
-      { id: "pay-sal", label: "Salaries", icon: "fees", href: "/payroll/salaries" },
+      { id: "pay-comp", label: "Compensation", icon: "fees", href: "/payroll/compensation" },
     ],
   }),
   createNode({
@@ -495,7 +495,7 @@ const CORE_NAV_NODES: readonly NavNode[] = [
     group: "payroll",
     views: [
       { id: "pay-disb", label: "Disbursements", icon: "payment-check", href: "/payroll/disbursements" },
-      { id: "pay-out", label: "Outstanding", icon: "fees", href: "/payroll/salaries/outstanding" },
+      { id: "pay-arrears", label: "Outstanding arrears", icon: "fees", href: "/payroll/disbursements?tab=arrears" },
     ],
   }),
   createNode({

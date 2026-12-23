@@ -49,6 +49,7 @@ export const REQUISITION_CATEGORIES = [
   "ACCOMMODATION",
   "OTHER",
   "STOCK",
+  "PAYROLL",
 ] as const;
 
 export type RequisitionCategory = (typeof REQUISITION_CATEGORIES)[number];

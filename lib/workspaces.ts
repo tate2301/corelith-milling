@@ -637,7 +637,6 @@ const WORKSPACE_PROFILE_RECIPES: Partial<Record<WorkspaceProfile, WorkspaceProfi
         id: "payroll-statutory",
         title: "Statutory",
         refs: [
-          { moduleId: "payroll", href: "/payroll/statutory" },
           { moduleId: "payroll", href: "/payroll/statutory/returns" },
         ],
       },
@@ -652,8 +651,7 @@ const WORKSPACE_PROFILE_RECIPES: Partial<Record<WorkspaceProfile, WorkspaceProfi
         title: "Compensation",
         refs: [
           { moduleId: "payroll", href: "/payroll/compensation" },
-          { moduleId: "payroll", href: "/payroll/salaries" },
-          { moduleId: "payroll", href: "/payroll/salaries/outstanding" },
+          { moduleId: "payroll", href: "/payroll/disbursements" },
         ],
       },
     ],

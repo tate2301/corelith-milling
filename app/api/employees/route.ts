@@ -41,12 +41,12 @@ type EmployeeModuleInput = (typeof EMPLOYEE_MODULE_INPUT_VALUES)[number]
 const employeeSchema = z.object({
   name: z.string().min(1).max(200),
   phone: z.string().min(1).max(30),
-  nextOfKinName: z.string().min(1).max(200),
-  nextOfKinPhone: z.string().min(1).max(30),
-  passportPhotoUrl: z.string().min(1).max(2048),
+  nextOfKinName: z.string().trim().max(200).optional().default(""),
+  nextOfKinPhone: z.string().trim().max(30).optional().default(""),
+  passportPhotoUrl: z.string().trim().max(2048).optional().default(""),
   nationalIdNumber: z.string().trim().min(1).max(100).optional(),
   nationalIdDocumentUrl: z.string().min(1).max(2048).optional(),
-  villageOfOrigin: z.string().min(1).max(200),
+  villageOfOrigin: z.string().trim().max(200).optional().default(""),
   jobTitle: z.string().trim().max(200).optional(),
   position: z.enum(EMPLOYEE_POSITION_VALUES).optional(),
   departmentId: z.string().uuid().optional(),
@@ -266,6 +266,12 @@ export async function GET(request: NextRequest) {
           hireDate: true,
           terminationDate: true,
           defaultCurrency: true,
+          fixedSalary: true,
+          bankName: true,
+          bankAccountNumber: true,
+          bankBranchCode: true,
+          mobileMoneyProvider: true,
+          mobileMoneyNumber: true,
           isActive: true,
           user: { select: { id: true, email: true, name: true, role: true, isActive: true } },
           moduleAssignments: {
@@ -609,6 +615,26 @@ export async function POST(request: NextRequest) {
             isActive: true,
           },
         })
+
+        if (!compensationTemplate) {
+          const now = new Date()
+          await tx.compensationProfile.create({
+            data: {
+              employeeId: createdEmployee.id,
+              baseAmount: validated.monthlyAmount,
+              currency: validated.defaultCurrency ?? "USD",
+              effectiveFrom: hireDate ?? now,
+              status: "ACTIVE",
+              workflowStatus: "APPROVED",
+              notes: "Initial monthly salary.",
+              createdById: session.user.id,
+              submittedById: session.user.id,
+              approvedById: session.user.id,
+              submittedAt: now,
+              approvedAt: now,
+            },
+          })
+        }
       }
 
       if (!compensationTemplate) {

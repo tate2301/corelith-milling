@@ -45,7 +45,6 @@ const CORE_PAGE_FEATURE_ROUTES: FeatureRouteEntry[] = [
   // Ahead of the bare /people entry below: first match wins here, so a longer
   // prefix listed after a shorter one never gets read.
   { scope: "page", prefix: "/people/attendance", featureKey: "hr.attendance" },
-  { scope: "page", prefix: "/payroll/salaries", featureKey: "hr.salaries" },
   { scope: "page", prefix: "/people/approvals", featureKey: "hr.approvals-history" },
   { scope: "page", prefix: "/people/incidents", featureKey: "hr.incidents" },
   { scope: "page", prefix: "/people", featureKey: "hr.employees" },
@@ -229,6 +228,10 @@ const CORE_PAGE_FEATURE_ROUTES: FeatureRouteEntry[] = [
   { scope: "page", prefix: "/crm", featureKey: "crm.core" },
 
   { scope: "page", prefix: "/compliance", featureKey: "compliance.overview" },
+  { scope: "page", prefix: "/management/payroll/settings", featureKey: "hr.payroll" },
+  { scope: "page", prefix: "/management/payroll/compensation", featureKey: "hr.compensation-rules" },
+  { scope: "page", prefix: "/management/payroll/statutory", featureKey: "hr.statutory-tables" },
+  { scope: "page", prefix: "/management/hr/leave", featureKey: "hr.leave" },
   { scope: "page", prefix: "/management/master-data/hr/departments", featureKey: "hr.employees" },
   { scope: "page", prefix: "/management/master-data/hr/job-grades", featureKey: "hr.employees" },
   { scope: "page", prefix: "/management/master-data/operations/sites", featureKey: "admin.sites-sections" },

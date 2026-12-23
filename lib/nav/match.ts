@@ -121,6 +121,10 @@ export const NAV_ALIASES: Record<string, string> = {
   "/retail/buying/orders/vane": "/buying",
   "/explore/templates": "/explore",
   "/maintenance/breakdown": "/maintenance/work-orders",
+
+  // Payroll consolidations
+  "/payroll/salaries": "/payroll/compensation",
+  "/payroll/salaries/outstanding": "/payroll/disbursements?tab=arrears",
 };
 
 /**

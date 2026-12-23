@@ -101,9 +101,9 @@ export const MANAGEMENT_GROUPS: readonly ManagementGroup[] = [
     { id: "import", label: "Import", icon: "import", href: "/crm/import", gate: address() },
   ] },
   { id: "pay", label: "People and pay", items: [
-    { id: "holidays", label: "Public holidays", icon: "holiday", href: "/people/leave/holidays", gate: address() },
-    { id: "comp", label: "Compensation rules", icon: "price-list", href: "/payroll/compensation", gate: address() },
-    { id: "stat", label: "Statutory tables", icon: "paye", href: "/payroll/statutory", gate: address() },
+    { id: "holidays", label: "Public holidays & leave", icon: "holiday", href: "/management/hr/leave", gate: address() },
+    { id: "comp", label: "Compensation rules", icon: "price-list", href: "/management/payroll/compensation", gate: address() },
+    { id: "stat", label: "Payroll and statutory", icon: "settings", href: "/management/payroll/settings", match: ["/management/payroll/statutory"], gate: address() },
   ] },
   { id: "campus", label: "School", items: [
     { id: "years", label: "Years and terms", icon: "term", href: "/management/master-data/schools/years", gate: settings("schools-years") },

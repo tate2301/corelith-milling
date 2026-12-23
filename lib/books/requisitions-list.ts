@@ -44,7 +44,7 @@ export const REQUISITIONS_PAGE_SIZE = 50;
 export const requisitionQuerySchema = z.object({
   view: z.enum(REQUISITION_VIEWS).catch("to-approve"),
   q: z.string().trim().max(100).catch(""),
-  source: z.enum(["crm", "retail"]).nullable().catch(null),
+  source: z.enum(["crm", "retail", "payroll"]).nullable().catch(null),
   person: z.string().uuid().nullable().catch(null),
   period: z.enum(PERIODS).catch("any"),
   sort: z.enum(["newest", "oldest"]).catch("newest"),
@@ -68,7 +68,7 @@ export type RequisitionRow = {
   id: string;
   number: string;
   askedBy: { id: string; name: string; image: string | null };
-  source: "CRM" | "Retail";
+  source: "CRM" | "Retail" | "Payroll";
   purpose: string;
   asked: string;
   amount: number;
@@ -77,6 +77,7 @@ export type RequisitionRow = {
   state: string;
   /** Over the limit it was asked under: only the owner approves it. */
   overLimit: boolean;
+  payrollRunId?: string | null;
 };
 
 export type RequisitionsView = {
@@ -113,8 +114,9 @@ export function requisitionWhere(companyId: string, query: RequisitionQuery, tod
   const where: Prisma.CrmRequisitionWhereInput = { companyId };
   if (query.view === "all") where.status = { not: "DRAFT" };
   else where.status = VIEW_STATUS[query.view];
-  if (query.source === "crm") where.siteId = null;
+  if (query.source === "crm") where.AND = [{ siteId: null }, { payrollRunId: null }];
   if (query.source === "retail") where.siteId = { not: null };
+  if (query.source === "payroll") where.payrollRunId = { not: null };
   if (query.person) where.requestedById = query.person;
   const range = periodRange(query.period, today);
   if (range) where.createdAt = range;
@@ -130,6 +132,7 @@ const rowSelect = {
   requisitionNo: true,
   status: true,
   siteId: true,
+  payrollRunId: true,
   purpose: true,
   amount: true,
   approvedAmount: true,
@@ -149,7 +152,7 @@ export function toRequisitionRow(record: RowRecord): RequisitionRow {
     id: record.id,
     number: record.requisitionNo ?? "Draft",
     askedBy: record.requestedBy,
-    source: record.siteId ? "Retail" : "CRM",
+    source: record.payrollRunId ? "Payroll" : record.siteId ? "Retail" : "CRM",
     purpose: record.purpose,
     asked: shortDay(dayOf(record.submittedAt ?? record.createdAt)),
     amount,
@@ -157,6 +160,7 @@ export function toRequisitionRow(record: RowRecord): RequisitionRow {
     status: record.status,
     state: REQUISITION_STATE[record.status],
     overLimit: record.approvalLimit != null && amount > Number(record.approvalLimit) + 0.004,
+    payrollRunId: record.payrollRunId,
   };
 }
 
