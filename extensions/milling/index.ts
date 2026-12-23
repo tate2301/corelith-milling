@@ -243,7 +243,7 @@ export const milling: CorelithExtension = {
     order: ["ext.milling", "stock", "tender", "records", "books", "assets", "people", "insights"],
     labels: {
       groups: { stock: "Stores", tender: "Gate sales", records: "Customers", assets: "Maintenance", insights: "Reports" },
-      rows: { onhand: "Stock", everyone: "Employees", rosters: "Roster", timeoff: "Leave" },
+      rows: { "stock-onhand": "Stock", people: "Employees", "att-rosters": "Roster", "att-leave": "Leave" },
     },
   },
 };
