@@ -18,7 +18,8 @@ import { ConfirmDialog } from "@/components/workspace/confirm-dialog";
 import { Field } from "@/components/workspace/fields/field";
 import { ReadValue } from "@/components/workspace/fields/read-value";
 import { ApiError, fetchJson, getApiErrorMessage } from "@/lib/api-client";
-import { canRetailRoleDo } from "@/lib/retail/permission-matrix";
+import { featureGrantHeld } from "@/lib/platform/feature-grants";
+import { canRetailRoleDo, type RetailAction, type RetailResource } from "@/lib/retail/permission-matrix";
 import {
   isSettingsFieldEditable,
   settingsPage,
@@ -267,14 +268,18 @@ function Frame({ pageKey, page, actions, slots }: { pageKey: string; page: Setti
     };
   }, [count]);
 
+  const enabledFeatures = (session?.user as { enabledFeatures?: string[] } | undefined)?.enabledFeatures;
   const ctx = React.useMemo<SheetCtx>(
     () => ({
       params: new URLSearchParams(),
       id: null,
       user: { id: session?.user?.id ?? "", name: session?.user?.name ?? "", role },
-      can: (resource, action) => canRetailRoleDo(role, resource, action),
+      can: (resource, action) => {
+        const byFeature = featureGrantHeld([resource, action], enabledFeatures, role);
+        return byFeature ?? canRetailRoleDo(role, resource as RetailResource, action as RetailAction);
+      },
     }),
-    [session?.user?.id, session?.user?.name, role],
+    [session?.user?.id, session?.user?.name, enabledFeatures, role],
   );
 
   const setValue = (fieldId: string, value: unknown) => {

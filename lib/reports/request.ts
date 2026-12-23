@@ -125,7 +125,7 @@ export function listContext(session: AuthenticatedSession, now = new Date(), ext
     can: (grant) => {
       if (grant[0] === "admin") return false;
       if (grant[0].startsWith("ext:")) return extensionGrantHeld(extensions, grant);
-      const byFeature = featureGrantHeld(grant, enabledFeatures);
+      const byFeature = featureGrantHeld(grant, enabledFeatures, role);
       if (byFeature !== null) return byFeature;
       return canRetailSessionDo(session, grant[0], grant[1]);
     },

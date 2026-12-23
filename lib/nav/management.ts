@@ -52,7 +52,6 @@ export const MANAGEMENT_GROUPS: readonly ManagementGroup[] = [
     { id: "general", label: "General", icon: "chart-of-accounts", href: "/preferences/organization", gate: settings("organization") },
     { id: "branding", label: "Branding", icon: "branding", href: "/preferences/organization/branding", gate: settings("branding"), match: ["/settings/branding"] },
     { id: "sites", label: "Sites", icon: "site", href: "/preferences/organization/sites", gate: settings("sites"), match: ["/management/master-data/operations/sites", "/retail/manage/sites"] },
-    { id: "departments", label: "Departments", icon: "department", href: "/preferences/organization/departments", gate: settings("departments"), match: ["/management/master-data/hr/departments"] },
     { id: "reports", label: "Reports and Explore", icon: "reports", href: "/management/reports", gate: settings(["reports", "explore"]), match: ["/management/explore"] },
     { id: "alerts", label: "Alerts and Vane", icon: "bell", href: "/management/notifications", gate: settings(["notification-routing", "vane"]), match: ["/management/vane"] },
     { id: "integrations", label: "Integrations", icon: "plug", href: "/management/integrations", gate: settings("integrations") },
@@ -99,8 +98,9 @@ export const MANAGEMENT_GROUPS: readonly ManagementGroup[] = [
     { id: "workflows", label: "Workflows", icon: "checklist", href: "/crm/workflows", gate: address() },
     { id: "import", label: "Import", icon: "import", href: "/crm/import", gate: address() },
   ] },
-  { id: "pay", label: "People and pay", items: [
-    { id: "grades", label: "Job grades", icon: "job-grade", href: "/management/master-data/hr/job-grades", gate: settings("job-grades") },
+  { id: "pay", label: "Workforce and pay", items: [
+    { id: "departments", label: "Departments", icon: "department", href: "/preferences/organization/departments", gate: settings("departments"), match: ["/management/master-data/hr/departments"] },
+    { id: "grades", label: "Pay grades", icon: "job-grade", href: "/management/master-data/hr/job-grades", gate: settings("job-grades") },
     { id: "holidays", label: "Leave and holidays", icon: "holiday", href: "/management/hr/leave", gate: address() },
     { id: "payset", label: "Payroll settings", icon: "money", href: "/management/payroll/settings", gate: address() },
     { id: "comp", label: "Compensation rules", icon: "price-list", href: "/management/payroll/compensation", gate: address() },

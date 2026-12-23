@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { PayrollShell } from "@/components/payroll/payroll-shell";
+import { ButtonLink } from "@/components/core";
+import { PageChrome } from "@/components/layout/page-chrome";
 import {
   Amt,
   BkEmpty,
@@ -434,16 +435,20 @@ export function StatutoryReturnsContent() {
   ];
 
   return (
-    <PayrollShell
-      activeTab="statutory-returns"
-      title="Returns"
-      primary={{
-        label: "Export return",
-        icon: "export",
-        shortcut: "E",
-        onClick: handleExportCsv,
-      }}
-    >
+    <>
+      <PageChrome
+        title="Returns & P2"
+        primary={{
+          label: "Export return",
+          icon: "export",
+          shortcut: "E",
+          onClick: handleExportCsv,
+        }}
+      >
+        <ButtonLink variant="quiet" size="sm" icon="gear" href="/management/payroll/statutory">
+          Statutory tables
+        </ButtonLink>
+      </PageChrome>
       <BkPage screen="statutory-returns" scroll={false}>
         <BkFinding
           fact={
@@ -564,6 +569,6 @@ export function StatutoryReturnsContent() {
           }
         }}
       />
-    </PayrollShell>
+    </>
   );
 }

@@ -2,9 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { errorResponse, fieldErrorResponse, successResponse } from "@/lib/api-response";
-import { addLookupOption, LOOKUP_NOUNS, searchLookup, type LookupCtx } from "@/lib/retail/lookups";
+import { addLookupOption, LOOKUP_NOUNS, lookupGrantHeld, searchLookup, type LookupCtx } from "@/lib/retail/lookups";
 import { requestAddress } from "@/lib/retail/people/actor";
-import { canRetailSessionDo, requireRetailPermission } from "@/lib/retail/permissions";
 
 import { requireRetailSession, type RetailSession } from "../../_helpers";
 
@@ -40,9 +39,8 @@ export async function GET(request: NextRequest, { params }: Params) {
   const entry = LOOKUP_NOUNS.get(noun);
   if (!entry) return errorResponse("Nothing to look up by that name", 404);
   // The door: any one of the noun's read rights.
-  if (!entry.read.some(([resource, action]) => canRetailSessionDo(session, resource, action))) {
-    const [resource, action] = entry.read[0]!;
-    return requireRetailPermission(session, resource, action) as NextResponse;
+  if (!entry.read.some((grant) => lookupGrantHeld(session, grant))) {
+    return errorResponse(`Your role cannot view ${noun.replace(/^hr-/, "").replace(/-/g, " ")}.`, 403);
   }
 
   const parsed = getQuery.safeParse(Object.fromEntries(request.nextUrl.searchParams));
@@ -80,8 +78,9 @@ export async function POST(request: NextRequest, { params }: Params) {
   const entry = LOOKUP_NOUNS.get(noun);
   if (!entry?.create || !entry.add) return errorResponse("Nothing to add by that name", 404);
   // The door: the noun's create right, the same one its full sheet needs.
-  const gate = requireRetailPermission(session, entry.create[0], entry.create[1]);
-  if (gate) return gate;
+  if (!lookupGrantHeld(session, entry.create)) {
+    return errorResponse(`Your role cannot add ${noun.replace(/^hr-/, "").replace(/-/g, " ")}.`, 403);
+  }
 
   let fields: Record<string, string>;
   let context: Record<string, unknown> = {};

@@ -3,6 +3,7 @@ import { z } from "zod"
 
 import { errorResponse, successResponse, validateSession } from "@/lib/api-utils"
 import { hrPermissionDenial } from "@/lib/hr/permissions"
+import { deletePayrollPeriods } from "@/lib/payroll/delete-periods"
 import { ensureApproverRole } from "@/lib/workflow/approvals"
 import { prisma } from "@/lib/prisma"
 
@@ -36,20 +37,36 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     if (denial) return errorResponse(denial, 403)
     const { id } = await params
 
-    const period = await prisma.payrollPeriod.findUnique({
-      where: { id },
-      include: {
-        _count: { select: { runs: true } },
-        createdBy: { select: { id: true, name: true } },
-        submittedBy: { select: { id: true, name: true } },
-        approvedBy: { select: { id: true, name: true } },
-      },
-    })
+    const [period, activeStaffCount] = await Promise.all([
+      prisma.payrollPeriod.findUnique({
+        where: { id },
+        include: {
+          _count: { select: { runs: true } },
+          createdBy: { select: { id: true, name: true } },
+          submittedBy: { select: { id: true, name: true } },
+          approvedBy: { select: { id: true, name: true } },
+          runs: {
+            select: {
+              id: true,
+              runNumber: true,
+              status: true,
+              grossTotal: true,
+              deductionsTotal: true,
+              netTotal: true,
+              createdAt: true,
+              lineItems: { select: { currency: true, grossAmount: true, deductionsTotal: true, netAmount: true } },
+            },
+            orderBy: { runNumber: "desc" },
+          },
+        },
+      }),
+      prisma.employee.count({ where: { companyId: session.user.companyId, isActive: true } }),
+    ])
     if (!period || period.companyId !== session.user.companyId) {
       return errorResponse("Payroll period not found", 404)
     }
 
-    return successResponse(period)
+    return successResponse({ ...period, activeStaffCount })
   } catch (error) {
     console.error("[API] GET /api/payroll/periods/[id] error:", error)
     return errorResponse("Failed to fetch payroll period")
@@ -155,39 +172,15 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     }
 
     const { id } = await params
-    const existing = await prisma.payrollPeriod.findUnique({
-      where: { id },
-      include: {
-        runs: { select: { id: true, status: true } },
-      },
-    })
-    if (!existing || existing.companyId !== session.user.companyId) {
+    const result = await deletePayrollPeriods(prisma, session.user.companyId, [id])
+    if (result.deletedIds.length === 0) {
+      if (result.skipped.length > 0) {
+        return errorResponse(result.message, 409)
+      }
       return errorResponse("Payroll period not found", 404)
     }
-    if (existing.status === "CLOSED") {
-      return errorResponse("Closed payroll periods cannot be deleted.", 409)
-    }
 
-    const lockedRun = existing.runs.find(
-      (r) => r.status === "APPROVED" || r.status === "POSTED" || r.status === "SUBMITTED",
-    )
-    if (lockedRun) {
-      return errorResponse(
-        `Cannot delete period ${existing.periodKey} because it has a ${lockedRun.status.toLowerCase()} payroll run.`,
-        409,
-      )
-    }
-
-    await prisma.$transaction(async (tx) => {
-      const draftRunIds = existing.runs.map((r) => r.id)
-      if (draftRunIds.length > 0) {
-        await tx.payrollLineItem.deleteMany({ where: { runId: { in: draftRunIds } } })
-        await tx.payrollRun.deleteMany({ where: { id: { in: draftRunIds } } })
-      }
-      await tx.payrollPeriod.delete({ where: { id: existing.id } })
-    })
-
-    return successResponse({ deleted: true, id: existing.id })
+    return successResponse({ deleted: true, id, message: result.message })
   } catch (error) {
     console.error("[API] DELETE /api/payroll/periods/[id] error:", error)
     return errorResponse("Failed to delete payroll period")

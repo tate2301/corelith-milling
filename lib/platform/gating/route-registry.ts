@@ -512,6 +512,7 @@ const CORE_API_FEATURE_ROUTES: FeatureRouteEntry[] = [
   { scope: "api", prefix: "/api/v2/retail/reports", featureKey: "retail.reports" },
   // Setup › Fiscal device (SET-08): its settings and its actions (connect, test, close a day).
   { scope: "api", prefix: "/api/v2/retail/settings/fiscal", featureKey: "accounting.zimra.fiscalisation" },
+  { scope: "api", prefix: "/api/v2/retail/settings/payroll", featureKey: "hr.payroll" },
   { scope: "api", prefix: "/api/v2/retail/fiscal", featureKey: "accounting.zimra.fiscalisation" },
   { scope: "api", prefix: "/api/v2/retail", featureKey: "retail.core" },
   { scope: "api", prefix: "/api/v2/thrift", featureKey: "retail.core" },
@@ -607,7 +608,7 @@ export const ALTERNATIVE_FEATURE_ROUTES: Array<{ scope: "page" | "api"; prefix: 
   { scope: "api", prefix: "/api/v2/retail/price-changes", featureKeys: ["stores.price-lists", "stores.inventory"] },
   { scope: "api", prefix: "/api/v2/retail/products", featureKeys: ["stores.catalogue", "stores.inventory", "crm.core", "crm.documents", "accounting.core"] },
   { scope: "api", prefix: "/api/v2/retail/categories", featureKeys: ["stores.catalogue", "stores.inventory", "crm.core", "crm.documents", "accounting.core"] },
-  { scope: "api", prefix: "/api/v2/retail/lookup", featureKeys: ["stores.catalogue", "stores.inventory", "crm.core", "crm.documents", "accounting.core"] },
+  { scope: "api", prefix: "/api/v2/retail/lookup", featureKeys: ["stores.catalogue", "stores.inventory", "crm.core", "crm.documents", "accounting.core", "hr.core", "hr.employees", "hr.payroll", "hr.attendance", "hr.leave", "hr.compensation", "hr.disbursements", "hr.statutory"] },
   { scope: "api", prefix: "/api/v2/retail/bin", featureKeys: ["stores.catalogue", "stores.inventory", "crm.core"] },
   { scope: "api", prefix: "/api/v2/retail/packs", featureKeys: ["stores.catalogue", "stores.inventory"] },
   { scope: "api", prefix: "/api/v2/retail/requisitions", featureKeys: ["stores.inventory", "stores.dashboard", "crm.core"] },

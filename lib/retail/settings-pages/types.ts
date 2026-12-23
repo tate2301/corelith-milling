@@ -1,7 +1,10 @@
 import type { z } from "zod";
 
+import type { FeatureListGrant } from "@/lib/reports/types";
 import type { RetailAction, RetailResource } from "@/lib/retail/permission-matrix";
 import type { SheetSection } from "@/lib/workspace/sheet-kind";
+
+export type SettingsGrant = [RetailResource, RetailAction] | FeatureListGrant;
 
 /**
  * A settings page as data (00-foundations 5.10.2): what SettingsFrame draws
@@ -51,9 +54,9 @@ export type SettingsPage = {
   /** The aside's "Who can change this", and the save bar's line when read-only. */
   whoCanChange: string;
   /** Reading the page. */
-  read: [RetailResource, RetailAction];
+  read: SettingsGrant;
   /** Saving it; a role without this reads every field as `read`. */
-  change: [RetailResource, RetailAction];
+  change: SettingsGrant;
   /**
    * One rule per field this page changes. A field drawn on the page and not
    * here is read-only on it (a value kept elsewhere, or one a later unit
