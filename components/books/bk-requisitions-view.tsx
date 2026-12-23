@@ -16,9 +16,9 @@ const SOURCE_WORD = { crm: "CRM", retail: "Retail", payroll: "Payroll" } as cons
 /** Of a selection, what Approve does and what it skips, and why (shown before it is pressed). */
 export function approvable(rows: RequisitionRow[], me: string, owner: boolean) {
   const waiting = rows.filter((row) => row.status === "SUBMITTED");
-  const own = waiting.filter((row) => row.askedBy.id === me);
+  const own = owner ? [] : waiting.filter((row) => row.askedBy.id === me);
   const over = owner ? [] : waiting.filter((row) => row.askedBy.id !== me && row.overLimit);
-  const go = waiting.filter((row) => row.askedBy.id !== me && !over.includes(row));
+  const go = waiting.filter((row) => !own.includes(row) && !over.includes(row));
   const notes = [
     own.length ? `${own.map((row) => row.number).join(", ")} ${own.length === 1 ? "is" : "are"} yours, so ${own.length === 1 ? "it is" : "they are"} skipped` : null,
     over.length ? `${over.map((row) => row.number).join(", ")} ${over.length === 1 ? "is" : "are"} over the limit, for the owner` : null,

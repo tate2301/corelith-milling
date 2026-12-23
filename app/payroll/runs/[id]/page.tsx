@@ -299,7 +299,7 @@ export default function RunRecordPage() {
                     <li>
                       <span />
                       <span>
-                        <Link href={`/books/spending/requisitions/${fundingReq.id}`}>
+                        <Link href={`/books/requisitions/${fundingReq.id}`}>
                           <b className="mono">{fundingReq.requisitionNumber}</b>
                         </Link>{" "}
                         <span className="muted">
@@ -315,7 +315,7 @@ export default function RunRecordPage() {
                 ) : run.status === "APPROVED" ? (
                   <>
                     <p className="muted">
-                      Request funding from Finance (<Link href="/books/spending/requisitions">Books → Requisitions</Link>) before issuing disbursements.
+                      Request funding from Finance (<Link href="/books/requisitions">Books → Requisitions</Link>) before issuing disbursements.
                     </p>
                     <Button
                       variant="primary"

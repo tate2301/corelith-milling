@@ -203,7 +203,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           actor,
           {
             kind: "requisition",
-            module: "crm",
+            module: "books",
             requestedById: existing.requestedById,
             approvedById: existing.approvedById,
             ownerApproved: await approvedByOwner(prisma, companyId, existing.approvedById),
@@ -212,8 +212,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
             currency: existing.currency,
           },
           {
-            othersWhoCanPay: await othersWhoCan(prisma, companyId, { module: "crm", except: [session.user.id, existing.requestedById] }),
-            roleAllowed: await requireCrmCapability(session, "money.disburse"),
+            othersWhoCanPay: await othersWhoCan(prisma, companyId, { module: "books", except: [session.user.id, existing.requestedById] }),
           },
         );
         if (!decision.allowed) return errorResponse(decision.reason, 403);
