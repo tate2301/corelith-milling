@@ -117,7 +117,7 @@ const CORE_GROUP_LABEL: Record<CoreNavGroupId, string> = {
   assets: "The workshop",
   payroll: "Payroll",
   books: "Finance",
-  people: "People",
+  people: "Workforce",
   insights: "Reports",
   saved: "Pinned",
   foot: "Management",
@@ -475,15 +475,24 @@ const CORE_NAV_NODES: readonly NavNode[] = [
 
   // ── Payroll (Payroll) ───────────────────────────────────────────────────
   createNode({
+    id: "payroll-overview",
+    label: "Overview",
+    icon: "chart-line",
+    href: "/payroll",
+    group: "payroll",
+    views: [
+      { id: "pay-over", label: "Overview", icon: "chart-line", href: "/payroll" },
+    ],
+  }),
+  createNode({
     id: "payruns",
     label: "Pay runs",
     icon: "money",
     href: "/payroll/runs",
     group: "payroll",
-    live: ["/payroll", "/payroll/runs"],
     views: [
-      { id: "pay-runs-this", label: "This month", icon: "money", href: "/payroll/runs" },
-      { id: "pay-runs-earlier", label: "Earlier runs", icon: "calendar", href: "/payroll/runs?view=earlier", live: ["/payroll/runs"] },
+      { id: "pay-runs-this", label: "Runs", icon: "money", href: "/payroll/runs" },
+      { id: "pay-periods", label: "Periods", icon: "calendar", href: "/payroll/periods" },
       { id: "pay-comp", label: "Compensation", icon: "fees", href: "/payroll/compensation" },
     ],
   }),
@@ -494,8 +503,9 @@ const CORE_NAV_NODES: readonly NavNode[] = [
     href: "/payroll/disbursements",
     group: "payroll",
     views: [
-      { id: "pay-disb", label: "Disbursements", icon: "payment-check", href: "/payroll/disbursements" },
+      { id: "pay-disb", label: "Payout batches", icon: "payment-check", href: "/payroll/disbursements" },
       { id: "pay-arrears", label: "Outstanding arrears", icon: "fees", href: "/payroll/disbursements?tab=arrears" },
+      { id: "pay-funding", label: "Finance funding", icon: "requisition-check", href: "/books/requisitions?source=payroll" },
     ],
   }),
   createNode({
@@ -506,16 +516,6 @@ const CORE_NAV_NODES: readonly NavNode[] = [
     group: "payroll",
     views: [
       { id: "pay-ret", label: "Returns and P2", icon: "seal-check", href: "/payroll/statutory/returns" },
-    ],
-  }),
-  createNode({
-    id: "history",
-    label: "History",
-    icon: "checklist",
-    href: "/people/approvals",
-    group: "payroll",
-    views: [
-      { id: "pay-hist-decided", label: "Decided approvals", icon: "checklist", href: "/people/approvals" },
     ],
   }),
 
@@ -661,7 +661,7 @@ const CORE_NAV_NODES: readonly NavNode[] = [
     ],
   }),
 
-  // ── People (Shared) ─────────────────────────────────────────────────────
+  // ── Workforce (Shared) ──────────────────────────────────────────────────
   createNode({
     id: "people",
     label: "Staff",
@@ -670,6 +670,8 @@ const CORE_NAV_NODES: readonly NavNode[] = [
     group: "people",
     views: [
       { id: "people-dir", label: "Directory", icon: "people", href: "/people" },
+      { id: "people-depts", label: "Departments", icon: "department", href: "/people/departments" },
+      { id: "people-grades", label: "Pay grades", icon: "job-grade", href: "/people/pay-grades" },
     ],
   }),
   createNode({
@@ -692,6 +694,7 @@ const CORE_NAV_NODES: readonly NavNode[] = [
     group: "people",
     views: [
       { id: "inc-all", label: "All incidents", icon: "alert-circle", href: "/people/incidents" },
+      { id: "pay-hist-decided", label: "Approvals log", icon: "checklist", href: "/people/approvals" },
     ],
   }),
 

@@ -74,10 +74,17 @@ export async function GET(request: NextRequest) {
     const { session } = sessionResult
     const denial = hrPermissionDenial(session, "hr.payroll", "view")
     if (denial) return errorResponse(denial, 403)
-    await ensureAutoPeriods(prisma, {
-      companyId: session.user.companyId,
-      createdById: session.user.id,
+    // Only auto-seed on first-run bootstrap when the workspace has zero periods.
+    // Never resurrect periods a user deliberately deleted.
+    const existingPeriodCount = await prisma.payrollPeriod.count({
+      where: { companyId: session.user.companyId },
     })
+    if (existingPeriodCount === 0) {
+      await ensureAutoPeriods(prisma, {
+        companyId: session.user.companyId,
+        createdById: session.user.id,
+      })
+    }
     const { searchParams } = new URL(request.url)
     const { page, limit, skip } = getPaginationParams(request)
 

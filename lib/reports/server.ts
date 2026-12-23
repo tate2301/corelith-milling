@@ -2,6 +2,7 @@ import { registeredExtensionLoaders } from "@/extensions/server";
 import { mergeReportLoaders } from "@/lib/extensions/registry";
 import { BOOKS_LOADERS } from "@/lib/reports/loaders/books";
 import { CRM_LOADERS } from "@/lib/reports/loaders/crm";
+import { HR_LIST_LOADERS } from "@/lib/reports/loaders/hr-lists";
 import { MAINTENANCE_LOADERS } from "@/lib/reports/loaders/maintenance";
 import { OPERATIONS_LOADERS } from "@/lib/reports/loaders/operations";
 import { PEOPLE_LOADERS } from "@/lib/reports/loaders/people";
@@ -18,6 +19,7 @@ const CORE_LOADERS: Record<string, ReportLoader> = {
   ...PEOPLE_LOADERS,
   ...BOOKS_LOADERS,
   ...MAINTENANCE_LOADERS,
+  ...HR_LIST_LOADERS,
 };
 
 /** Core's loaders, then the extensions' (`extensions/server.ts`). */

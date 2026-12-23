@@ -1,5 +1,14 @@
-import { LeaveContent } from "@/components/people/leave/leave-content";
+"use client";
 
-export default function LeavePage() {
-  return <LeaveContent />;
+import { Suspense } from "react";
+
+import { ListFrame } from "@/components/list-frame/list-frame";
+
+/** Workforce › Time and attendance › Time off: drawn by ListFrame from `hr-leave-requests`. */
+export default function WorkforceLeavePage() {
+  return (
+    <Suspense>
+      <ListFrame source="hr-leave-requests" title="Time off" />
+    </Suspense>
+  );
 }

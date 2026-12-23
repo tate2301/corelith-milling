@@ -62,7 +62,7 @@ function Host() {
       // An extension's grants are its own sheet host's to answer; here they are not held.
       can: (resource, action) => {
         if (resource.startsWith("ext:")) return false;
-        const byFeature = featureGrantHeld([resource, action], enabledFeatures);
+        const byFeature = featureGrantHeld([resource, action], enabledFeatures, role);
         return byFeature ?? canRetailRoleDo(role, resource as RetailResource, action as RetailAction);
       },
       ...(list.length > 0 ? { step: { id: list[at]!, at, count: list.length } } : {}),

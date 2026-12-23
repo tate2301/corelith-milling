@@ -31,7 +31,7 @@ import {
   Switch,
 } from "@/components/core";
 import { KitPage } from "@/components/management/ui";
-import { PayrollShell } from "@/components/payroll/payroll-shell";
+import { PageChrome } from "@/components/layout/page-chrome";
 import { useToast } from "@/components/ui/use-toast";
 import { fetchJson, getApiErrorMessage } from "@/lib/api-client";
 
@@ -1291,9 +1291,8 @@ export function StatutoryTablesContent({ embedded = false }: { embedded?: boolea
 
   return (
     <>
-      <PayrollShell
-        activeTab="statutory-returns"
-        title="Tax tables"
+      <PageChrome
+        title="Statutory tables"
         primary={
           canConfigure
             ? {
@@ -1309,9 +1308,8 @@ export function StatutoryTablesContent({ embedded = false }: { embedded?: boolea
                 onClick: handleExportCsv,
               }
         }
-      >
-        {workspaceBody}
-      </PayrollShell>
+      />
+      {workspaceBody}
       {drawers}
     </>
   );

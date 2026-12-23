@@ -83,7 +83,7 @@ export function RecordFrame<R>({
     (grant: Grant) => {
       if (!user) return false;
       if (isExtensionGrant(grant)) return extensionCan ? extensionCan(grant) : false;
-      const byFeature = featureGrantHeld(grant, user.enabledFeatures);
+      const byFeature = featureGrantHeld(grant, user.enabledFeatures, user.role);
       if (byFeature !== null) return byFeature;
       return canRetailSessionDo({ user: { role: user.role, supportSessionId: user.supportSessionId } }, grant[0], grant[1]);
     },

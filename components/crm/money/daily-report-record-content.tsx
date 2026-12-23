@@ -377,7 +377,7 @@ export function DailyReportRecordContent({ reportId }: { reportId: string }) {
                           <ColumnName
                             code={requisition.requisitionNo}
                             name={CATEGORY_LABELS[requisition.category as Category] ?? requisition.category}
-                            href={`/crm/requisitions/${requisition.id}`}
+                            href={`/books/requisitions/${requisition.id}`}
                           />
                         ),
                         status: (
