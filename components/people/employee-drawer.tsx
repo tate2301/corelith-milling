@@ -3,7 +3,9 @@
 import * as React from "react";
 import {
   Button,
+  Check,
   Drawer,
+  DrawerRow,
   DrawerSection,
   Field,
   Icon,
@@ -442,7 +444,7 @@ export function EmployeeDrawer({
           />
         </Field>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <Field label="Phone number" htmlFor="emp-phone" error={errors.phone}>
             <Input
               id="emp-phone"
@@ -456,19 +458,19 @@ export function EmployeeDrawer({
             <Input
               id="emp-email"
               type="email"
-              placeholder="e.g. tendai@company.com"
+              placeholder="tendai@company.com"
               value={form.email}
               onChange={set("email")}
             />
           </Field>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <Field label="National ID" htmlFor="emp-national-id" optional>
             <Input
               id="emp-national-id"
               className="font-mono"
-              placeholder="e.g. 63-123456-X-78"
+              placeholder="63-123456-X-78"
               value={form.nationalIdNumber}
               onChange={set("nationalIdNumber")}
             />
@@ -483,7 +485,7 @@ export function EmployeeDrawer({
           </Field>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <Field label="Next of kin name" htmlFor="emp-nok-name" optional>
             <Input
               id="emp-nok-name"
@@ -503,10 +505,10 @@ export function EmployeeDrawer({
           </Field>
         </div>
 
-        <Field label="Home town / Residential location" htmlFor="emp-village" optional>
+        <Field label="Home town or address" htmlFor="emp-village" optional>
           <Input
             id="emp-village"
-            placeholder="e.g. Harare, Borrowdale or Bulawayo"
+            placeholder="Harare, Borrowdale"
             value={form.villageOfOrigin}
             onChange={set("villageOfOrigin")}
           />
@@ -514,17 +516,17 @@ export function EmployeeDrawer({
       </DrawerSection>
 
       {/* SECTION 2: Role & Placement */}
-      <DrawerSection title="Role & Placement">
+      <DrawerSection title="Role and placement">
         <Field label="Job title" htmlFor="emp-job-title" optional>
           <Input
             id="emp-job-title"
-            placeholder="e.g. Senior Accountant, Software Engineer, Store Lead"
+            placeholder="Senior Accountant, Software Engineer, Store Lead"
             value={form.jobTitle}
             onChange={set("jobTitle")}
           />
         </Field>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <Field label="Department" htmlFor="emp-dept" optional>
             <Select id="emp-dept" value={form.departmentId} onChange={set("departmentId")}>
               <option value="">No department</option>
@@ -547,7 +549,7 @@ export function EmployeeDrawer({
           </Field>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <Field label="Employment type" htmlFor="emp-type">
             <Select id="emp-type" value={form.employmentType} onChange={set("employmentType")}>
               {(["FULL_TIME", "PART_TIME", "CONTRACT", "CASUAL"] as const).map((type) => (
@@ -568,10 +570,10 @@ export function EmployeeDrawer({
           </Field>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <Field label="Job Grade" htmlFor="emp-grade" optional>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <Field label="Job grade" htmlFor="emp-grade" optional>
             <Select id="emp-grade" value={form.gradeId} onChange={set("gradeId")}>
-              <option value="">Standard Grade</option>
+              <option value="">Standard grade</option>
               {grades.map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.name} ({g.code})
@@ -580,9 +582,9 @@ export function EmployeeDrawer({
             </Select>
           </Field>
 
-          <Field label="Reports to (Supervisor)" htmlFor="emp-supervisor" optional>
+          <Field label="Reports to" htmlFor="emp-supervisor" optional>
             <Select id="emp-supervisor" value={form.supervisorId} onChange={set("supervisorId")}>
-              <option value="">None</option>
+              <option value="">Nobody</option>
               {supervisors
                 .filter((s) => s.id !== employee?.id)
                 .map((s) => (
@@ -596,53 +598,47 @@ export function EmployeeDrawer({
       </DrawerSection>
 
       {/* SECTION 3: Statutory & Tax Identity */}
-      <DrawerSection title="Statutory & Tax Identity">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <Field label="ZIMRA BP / Tax Number" htmlFor="emp-tax" optional>
+      <DrawerSection title="Statutory and tax">
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <Field label="ZIMRA BP number" htmlFor="emp-tax" optional>
             <Input
               id="emp-tax"
               className="font-mono"
-              placeholder="e.g. 200123456"
+              placeholder="200123456"
               value={form.taxNumber}
               onChange={set("taxNumber")}
             />
           </Field>
-          <Field label="NSSA Social Security Number" htmlFor="emp-nssa" optional>
+          <Field label="NSSA number" htmlFor="emp-nssa" optional>
             <Input
               id="emp-nssa"
               className="font-mono"
-              placeholder="e.g. 1234567A"
+              placeholder="1234567A"
               value={form.nssaNumber}
               onChange={set("nssaNumber")}
             />
           </Field>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-1">
-          <Field label="Tax status" htmlFor="emp-tax-status">
-            <Select id="emp-tax-status" value={form.taxStatus} onChange={set("taxStatus")}>
-              <option value="STANDARD">Standard PAYE</option>
-              <option value="EXEMPT">Tax Exempt</option>
-              <option value="CONTRACTOR">Independent Contractor</option>
-            </Select>
-          </Field>
+        <Field label="Tax status" htmlFor="emp-tax-status">
+          <Select id="emp-tax-status" value={form.taxStatus} onChange={set("taxStatus")}>
+            <option value="STANDARD">Standard PAYE</option>
+            <option value="EXEMPT">Tax exempt</option>
+            <option value="CONTRACTOR">Independent contractor</option>
+          </Select>
+        </Field>
 
-          <div className="flex items-center pt-6">
-            <label className="flex items-center gap-2 cursor-pointer text-sm font-medium text-ink">
-              <input
-                type="checkbox"
-                checked={form.hasDisability}
-                onChange={(e) => setForm((curr) => ({ ...curr, hasDisability: e.target.checked }))}
-                className="rounded border-line text-primary focus:ring-primary"
-              />
-              <span>Eligible for disability tax credit</span>
-            </label>
-          </div>
-        </div>
+        <Check
+          checked={form.hasDisability}
+          onCheckedChange={(checked) =>
+            setForm((curr) => ({ ...curr, hasDisability: checked }))
+          }
+          label="Eligible for disability tax credit"
+        />
       </DrawerSection>
 
       {/* SECTION 4: Payment & Banking Details */}
-      <DrawerSection title="Payment & Banking Details">
+      <DrawerSection title="Payment and banking">
         <Field label="Disbursement method" htmlFor="emp-payout-method">
           <Select
             id="emp-payout-method"
@@ -654,28 +650,28 @@ export function EmployeeDrawer({
               }))
             }
           >
-            <option value="BANK">Bank Transfer</option>
-            <option value="MOBILE">Mobile Money (EcoCash, OneMoney, InnBucks)</option>
-            <option value="CASH">Cash Custodian</option>
+            <option value="BANK">Bank transfer</option>
+            <option value="MOBILE">Mobile money (EcoCash, OneMoney, InnBucks)</option>
+            <option value="CASH">Cash custodian</option>
           </Select>
         </Field>
 
         {form.payoutMethod === "BANK" ? (
-          <div className="space-y-3 pt-1">
+          <>
             <Field label="Bank name" htmlFor="emp-bank-name" optional>
               <Input
                 id="emp-bank-name"
-                placeholder="e.g. Stanbic Bank, CBZ, CABS, Nedbank"
+                placeholder="Stanbic Bank, CBZ, CABS"
                 value={form.bankName}
                 onChange={set("bankName")}
               />
             </Field>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
               <Field label="Account number" htmlFor="emp-bank-acc" optional>
                 <Input
                   id="emp-bank-acc"
                   className="font-mono"
-                  placeholder="e.g. 9140001234567"
+                  placeholder="9140001234567"
                   value={form.bankAccountNumber}
                   onChange={set("bankAccountNumber")}
                 />
@@ -684,17 +680,17 @@ export function EmployeeDrawer({
                 <Input
                   id="emp-bank-branch"
                   className="font-mono"
-                  placeholder="e.g. 02102"
+                  placeholder="02102"
                   value={form.bankBranchCode}
                   onChange={set("bankBranchCode")}
                 />
               </Field>
             </div>
-          </div>
+          </>
         ) : null}
 
         {form.payoutMethod === "MOBILE" ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <Field label="Provider" htmlFor="emp-mobile-provider" optional>
               <Select
                 id="emp-mobile-provider"
@@ -712,7 +708,7 @@ export function EmployeeDrawer({
                 id="emp-mobile-number"
                 className="font-mono"
                 inputMode="tel"
-                placeholder="e.g. 0771234567"
+                placeholder="0771234567"
                 value={form.mobileMoneyNumber}
                 onChange={set("mobileMoneyNumber")}
               />
@@ -721,33 +717,31 @@ export function EmployeeDrawer({
         ) : null}
 
         {form.payoutMethod === "CASH" ? (
-          <p className="text-sm text-muted">
+          <p className="muted">
             Employee will be scheduled for physical cash disbursement with signing sheet.
           </p>
         ) : null}
       </DrawerSection>
 
       {/* SECTION 5: Starting Compensation & Live Preview */}
-      <DrawerSection title="Compensation & Starting Pay">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div className="md:col-span-2">
-            <Field label="Monthly base salary" htmlFor="emp-base-amount" optional>
-              <Input
-                id="emp-base-amount"
-                type="number"
-                step="0.01"
-                min="0"
-                className="font-mono"
-                placeholder="e.g. 1200.00"
-                value={form.monthlyAmount}
-                onChange={set("monthlyAmount")}
-              />
-            </Field>
-          </div>
+      <DrawerSection title="Compensation">
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 120px", gap: 12 }}>
+          <Field label="Monthly base salary" htmlFor="emp-base-amount" optional>
+            <Input
+              id="emp-base-amount"
+              type="number"
+              step="0.01"
+              min="0"
+              className="font-mono"
+              placeholder="1200.00"
+              value={form.monthlyAmount}
+              onChange={set("monthlyAmount")}
+            />
+          </Field>
           <Field label="Currency" htmlFor="emp-currency">
             <Select id="emp-currency" value={form.defaultCurrency} onChange={set("defaultCurrency")}>
               <option value="USD">USD</option>
-              <option value="ZiG">ZiG</option>
+              <option value="ZWG">ZWG</option>
             </Select>
           </Field>
         </div>
@@ -756,7 +750,7 @@ export function EmployeeDrawer({
           <Field
             label="Apply compensation template"
             htmlFor="emp-template"
-            help="Optionally populate base pay and standard allowances/deductions."
+            help="Optionally populate base pay and standard allowances or deductions."
             optional
           >
             <Select
@@ -767,7 +761,8 @@ export function EmployeeDrawer({
               <option value="">Custom pay package (no template)</option>
               {templates.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.name} • {money(Number(t.baseAmount) || 0, t.currency || "USD")} ({t.employmentType || "Full time"})
+                  {t.name} · {money(Number(t.baseAmount) || 0, t.currency || "USD")} (
+                  {t.employmentType || "Full time"})
                 </option>
               ))}
             </Select>
@@ -775,41 +770,37 @@ export function EmployeeDrawer({
         ) : null}
 
         {compensationPreview ? (
-          <div className="mt-3 p-3.5 rounded-lg bg-surface shadow-ring flex flex-col gap-2 text-sm">
-            <div className="flex justify-between text-ink-2">
-              <span>Base Gross Salary</span>
-              <span className="font-mono font-medium">
+          <>
+            <DrawerRow label="Gross base salary">
+              <span className="mono">
                 {money(compensationPreview.base, compensationPreview.currency)}
               </span>
-            </div>
-            <div className="flex justify-between text-muted">
-              <span>NSSA Pension (4.5% statutory)</span>
-              <span className="font-mono">−{money(compensationPreview.nssa, compensationPreview.currency)}</span>
-            </div>
-            <div className="flex justify-between text-muted">
-              <span>Estimated PAYE Tax</span>
-              <span className="font-mono">−{money(compensationPreview.paye, compensationPreview.currency)}</span>
-            </div>
-            <div className="flex justify-between pt-2 mt-1 border-t border-line font-semibold text-ink">
-              <span>Estimated Net Pay</span>
-              <span className="font-mono text-emerald-600 dark:text-emerald-400">
+            </DrawerRow>
+            <DrawerRow label="NSSA pension (4.5%)">
+              <span className="mono muted">
+                −{money(compensationPreview.nssa, compensationPreview.currency)}
+              </span>
+            </DrawerRow>
+            <DrawerRow label="Estimated PAYE">
+              <span className="mono muted">
+                −{money(compensationPreview.paye, compensationPreview.currency)}
+              </span>
+            </DrawerRow>
+            <DrawerRow label="Estimated net pay">
+              <span className="mono" style={{ fontWeight: 600 }}>
                 {money(compensationPreview.net, compensationPreview.currency)}
               </span>
-            </div>
-          </div>
+            </DrawerRow>
+          </>
         ) : null}
 
-        <div className="mt-4">
-          <label className="flex items-center gap-2 cursor-pointer text-sm text-ink">
-            <input
-              type="checkbox"
-              checked={form.isActive}
-              onChange={(e) => setForm((curr) => ({ ...curr, isActive: e.target.checked }))}
-              className="rounded border-line text-primary focus:ring-primary"
-            />
-            <span>Employee is active on staff and roster</span>
-          </label>
-        </div>
+        <Check
+          checked={form.isActive}
+          onCheckedChange={(checked) =>
+            setForm((curr) => ({ ...curr, isActive: checked }))
+          }
+          label="Employee is active on staff and roster"
+        />
       </DrawerSection>
     </Drawer>
   );

@@ -605,78 +605,106 @@ export default function EmployeeRecordPage() {
             <>
               <BkBlock
                 icon="money"
-                title="Compensation & Payout Readiness"
+                title="Compensation"
                 meta={
-                  <div className="flex items-center gap-3">
-                    {employee.fixedSalary ? (
-                      <span className="font-semibold text-ink">
-                        <Amt value={employee.fixedSalary.monthlyAmount} currency={employee.fixedSalary.currency} /> / month
-                      </span>
-                    ) : (
-                      <span className="text-muted">No monthly salary set</span>
-                    )}
-                    <Button variant="quiet" onClick={() => setCompOpen(true)}>
-                      {employee.fixedSalary ? "Adjust salary" : "Set salary"}
-                    </Button>
-                  </div>
+                  <Button variant="quiet" onClick={() => setCompOpen(true)}>
+                    {employee.fixedSalary ? "Adjust salary" : "Set salary"}
+                  </Button>
                 }
               >
                 {employee.fixedSalary ? null : (
                   <BkEmpty action={<Button onClick={() => setCompOpen(true)}>Set salary</Button>}>
-                    No monthly salary package set. Click to configure compensation.
+                    No monthly salary package set yet.
                   </BkEmpty>
                 )}
                 <BkFacts
                   items={[
                     {
-                      label: "Disbursement status",
-                      value: employee.bankAccountNumber ? (
-                        <St tone="done">Ready for Bank Transfer</St>
-                      ) : employee.mobileMoneyNumber ? (
-                        <St tone="done">Ready for Mobile Money</St>
-                      ) : (
-                        <St tone="warn">Cash Disbursement Only</St>
-                      ),
-                    },
-                    {
-                      label: "YTD Total Net Paid",
-                      value: (
+                      label: "Monthly salary",
+                      value: employee.fixedSalary ? (
                         <Amt
-                          value={employee.payrollLineItems.reduce((acc, row) => acc + (Number(row.netAmount) || 0), 0)}
-                          currency={employee.defaultCurrency || "USD"}
+                          value={employee.fixedSalary.monthlyAmount}
+                          currency={employee.fixedSalary.currency}
                         />
-                      ),
-                    },
-                    {
-                      label: "Last Payout Date",
-                      value: employee.payrollLineItems[0]?.createdAt ? (
-                        <span className="mono">{day(employee.payrollLineItems[0].createdAt)}</span>
                       ) : (
                         <None />
                       ),
+                      mono: true,
                     },
+                    {
+                      label: "Disbursement",
+                      value: employee.bankAccountNumber ? (
+                        <St tone="done">Bank transfer</St>
+                      ) : employee.mobileMoneyNumber ? (
+                        <St tone="done">Mobile money</St>
+                      ) : (
+                        <St tone="warn">Cash only</St>
+                      ),
+                    },
+                    {
+                      label: "YTD net paid",
+                      value: (
+                        <Amt
+                          value={employee.payrollLineItems.reduce(
+                            (acc, row) => acc + (Number(row.netAmount) || 0),
+                            0,
+                          )}
+                          currency={employee.defaultCurrency || "USD"}
+                        />
+                      ),
+                      mono: true,
+                    },
+                    {
+                      label: "Last payout",
+                      value: employee.payrollLineItems[0]?.createdAt ? (
+                        day(employee.payrollLineItems[0].createdAt)
+                      ) : (
+                        <None />
+                      ),
+                      mono: true,
+                    },
+                  ]}
+                />
+              </BkBlock>
+
+              <BkBlock icon="bank" title="Banking and statutory">
+                <BkFacts
+                  items={[
                     { label: "Bank", value: employee.bankName || <None /> },
                     { label: "Account", value: employee.bankAccountNumber || <None />, mono: true },
                     { label: "Branch", value: employee.bankBranchCode || <None />, mono: true },
                     {
                       label: "Mobile money",
-                      value: employee.mobileMoneyProvider ? `${employee.mobileMoneyProvider} ${employee.mobileMoneyNumber ?? ""}` : <None />,
+                      value: employee.mobileMoneyNumber
+                        ? `${employee.mobileMoneyProvider ?? ""} ${employee.mobileMoneyNumber}`.trim()
+                        : <None />,
                       mono: true,
                     },
-                    { label: "ZIMRA BP number", value: employee.taxNumber || <None />, mono: true },
-                    { label: "NSSA number", value: employee.nssaNumber || <None />, mono: true },
+                    { label: "ZIMRA BP", value: employee.taxNumber || <None />, mono: true },
+                    { label: "NSSA", value: employee.nssaNumber || <None />, mono: true },
                     { label: "Tax status", value: words(employee.taxStatus || "STANDARD") },
-                    { label: "Overtime rate", value: employee.overtimeHourlyRate ? <Amt value={Number(employee.overtimeHourlyRate)} currency={employee.defaultCurrency} /> : "Company standard" },
+                    {
+                      label: "Overtime rate",
+                      value: employee.overtimeHourlyRate ? (
+                        <Amt
+                          value={Number(employee.overtimeHourlyRate)}
+                          currency={employee.defaultCurrency}
+                        />
+                      ) : (
+                        "Company standard"
+                      ),
+                    },
                   ]}
                 />
               </BkBlock>
 
               <BkBlock
                 icon="docs"
-                title="Historical Earnings & Payslips"
+                title="Payslips"
                 meta={
-                  <span className="text-sm text-muted">
-                    {employee.payrollLineItems.length} pay {employee.payrollLineItems.length === 1 ? "run" : "runs"} recorded
+                  <span className="muted">
+                    {employee.payrollLineItems.length}{" "}
+                    {employee.payrollLineItems.length === 1 ? "run" : "runs"}
                   </span>
                 }
               >

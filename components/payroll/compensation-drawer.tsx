@@ -4,6 +4,7 @@ import * as React from "react";
 import {
   Button,
   Drawer,
+  DrawerRow,
   DrawerSection,
   Field,
   Input,
@@ -189,23 +190,21 @@ export function CompensationDrawer({
         </>
       }
     >
-      <DrawerSection title="Base Pay & Currency">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div className="md:col-span-2">
-            <Field label="Monthly base salary" htmlFor="comp-base">
-              <Input
-                id="comp-base"
-                type="number"
-                step="0.01"
-                min="0"
-                className="font-mono"
-                placeholder="e.g. 1500.00"
-                value={baseAmount}
-                onChange={(e) => setBaseAmount(e.target.value)}
-                autoFocus
-              />
-            </Field>
-          </div>
+      <DrawerSection title="Base pay and currency">
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 120px", gap: 12 }}>
+          <Field label="Monthly base salary" htmlFor="comp-base">
+            <Input
+              id="comp-base"
+              type="number"
+              step="0.01"
+              min="0"
+              className="font-mono"
+              placeholder="1500.00"
+              value={baseAmount}
+              onChange={(e) => setBaseAmount(e.target.value)}
+              autoFocus
+            />
+          </Field>
           <Field label="Currency" htmlFor="comp-currency">
             <Select
               id="comp-currency"
@@ -213,7 +212,7 @@ export function CompensationDrawer({
               onChange={(e) => setCurrency(e.target.value)}
             >
               <option value="USD">USD</option>
-              <option value="ZiG">ZiG</option>
+              <option value="ZWG">ZWG</option>
             </Select>
           </Field>
         </div>
@@ -265,52 +264,40 @@ export function CompensationDrawer({
       </DrawerSection>
 
       {preview ? (
-        <DrawerSection title="Statutory & Cost Preview">
-          <div className="p-3.5 rounded-lg bg-surface shadow-ring flex flex-col gap-2.5 text-sm">
-            <div className="flex justify-between font-medium text-ink">
-              <span>Gross Base Salary</span>
-              <span className="font-mono">{money(preview.base, preview.currency)}</span>
-            </div>
-
-            <div className="border-t border-line pt-2 flex flex-col gap-1.5 text-muted">
-              <span className="text-sm uppercase tracking-wider font-semibold text-ink-3">
-                Employee Deductions
-              </span>
-              <div className="flex justify-between">
-                <span>NSSA Pension (4.5%)</span>
-                <span className="font-mono">−{money(preview.nssaEmployee, preview.currency)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Estimated PAYE + AIDS Levy</span>
-                <span className="font-mono">−{money(preview.paye + preview.aidsLevy, preview.currency)}</span>
-              </div>
-            </div>
-
-            <div className="border-t border-line pt-2 flex justify-between font-semibold text-ink">
-              <span>Estimated Net Take-Home</span>
-              <span className="font-mono text-emerald-600 dark:text-emerald-400">
-                {money(preview.estimatedNet, preview.currency)}
-              </span>
-            </div>
-
-            <div className="border-t border-line pt-2 flex flex-col gap-1.5 text-muted">
-              <span className="text-sm uppercase tracking-wider font-semibold text-ink-3">
-                Employer Statutory Additions
-              </span>
-              <div className="flex justify-between">
-                <span>Employer NSSA (4.5%)</span>
-                <span className="font-mono">+{money(preview.nssaEmployer, preview.currency)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>ZIMDEF Levy (1%)</span>
-                <span className="font-mono">+{money(preview.base * 0.01, preview.currency)}</span>
-              </div>
-              <div className="flex justify-between font-medium text-ink pt-1">
-                <span>Total Employer Cost</span>
-                <span className="font-mono">{money(preview.totalEmployerCost, preview.currency)}</span>
-              </div>
-            </div>
-          </div>
+        <DrawerSection title="Statutory and cost preview">
+          <DrawerRow label="Gross base salary">
+            <span className="mono">{money(preview.base, preview.currency)}</span>
+          </DrawerRow>
+          <DrawerRow label="Employee NSSA (4.5%)">
+            <span className="mono muted">
+              −{money(preview.nssaEmployee, preview.currency)}
+            </span>
+          </DrawerRow>
+          <DrawerRow label="Estimated PAYE & AIDS levy">
+            <span className="mono muted">
+              −{money(preview.paye + preview.aidsLevy, preview.currency)}
+            </span>
+          </DrawerRow>
+          <DrawerRow label="Estimated net take-home">
+            <span className="mono" style={{ fontWeight: 600 }}>
+              {money(preview.estimatedNet, preview.currency)}
+            </span>
+          </DrawerRow>
+          <DrawerRow label="Employer NSSA (4.5%)">
+            <span className="mono muted">
+              +{money(preview.nssaEmployer, preview.currency)}
+            </span>
+          </DrawerRow>
+          <DrawerRow label="Employer ZIMDEF (1%)">
+            <span className="mono muted">
+              +{money(preview.base * 0.01, preview.currency)}
+            </span>
+          </DrawerRow>
+          <DrawerRow label="Total company cost">
+            <span className="mono" style={{ fontWeight: 600 }}>
+              {money(preview.totalEmployerCost, preview.currency)}
+            </span>
+          </DrawerRow>
         </DrawerSection>
       ) : null}
     </Drawer>
