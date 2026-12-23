@@ -148,7 +148,6 @@ const MANAGEMENT_PREFIXES = [
   "/crm/workflows",
   "/crm/import",
   "/people/leave/holidays",
-  "/payroll/compensation",
   "/payroll/statutory",
   "/schools/conduct/setup",
 ];

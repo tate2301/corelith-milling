@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Button, Drawer } from "@/components/core";
+import { useToast } from "@/components/ui/use-toast";
 
 export interface PayslipPreviewModalProps {
   open: boolean;
@@ -18,7 +19,9 @@ export function PayslipPreviewModal({
   employeeName,
   periodKey,
 }: PayslipPreviewModalProps) {
+  const { toast } = useToast();
   const iframeRef = React.useRef<HTMLIFrameElement>(null);
+  const [downloading, setDownloading] = React.useState(false);
 
   const pdfUrl = lineItemId ? `/api/payroll/payslips/${lineItemId}/pdf` : null;
   const downloadUrl = lineItemId ? `/api/payroll/payslips/${lineItemId}/pdf?download=1` : null;
@@ -28,23 +31,52 @@ export function PayslipPreviewModal({
       try {
         iframeRef.current.contentWindow.focus();
         iframeRef.current.contentWindow.print();
-      } catch (err) {
-        console.error("Failed to trigger print directly, opening in window:", err);
-        if (pdfUrl) {
-          window.open(pdfUrl, "_blank");
-        }
+        return;
+      } catch {
+        // Fallback below
       }
+    }
+    if (pdfUrl) {
+      window.open(pdfUrl, "_blank", "noopener,noreferrer");
     }
   };
 
-  const handleDownload = () => {
-    if (downloadUrl) {
+  const handleDownload = async () => {
+    if (!downloadUrl) return;
+    setDownloading(true);
+    try {
+      const response = await fetch(downloadUrl, { credentials: "include" });
+      if (!response.ok) {
+        let message = "Could not download payslip PDF.";
+        try {
+          const data = (await response.json()) as { error?: string; message?: string };
+          message = data.error || data.message || message;
+        } catch {
+          // ignore non-JSON body
+        }
+        toast({ title: "Payslip download failed", description: message, variant: "destructive" });
+        return;
+      }
+
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const safeName = (employeeName || "employee").replace(/[^a-zA-Z0-9_-]+/g, "-");
+      const safePeriod = (periodKey || "period").replace(/[^a-zA-Z0-9_-]+/g, "-");
       const a = document.createElement("a");
-      a.href = downloadUrl;
-      a.download = `payslip-${employeeName || "employee"}-${periodKey || "period"}.pdf`;
+      a.href = objectUrl;
+      a.download = `payslip-${safeName}-${safePeriod}.pdf`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
+    } catch {
+      toast({
+        title: "Payslip download failed",
+        description: "Check your connection and try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setDownloading(false);
     }
   };
 
@@ -58,35 +90,48 @@ export function PayslipPreviewModal({
       footer={
         <>
           <Button onClick={() => onOpenChange(false)}>Close</Button>
-          <Button
-            variant="default"
-            icon="print"
-            onClick={handlePrint}
-            disabled={!pdfUrl}
-          >
+          <Button variant="default" icon="print" onClick={handlePrint} disabled={!pdfUrl}>
             Print
           </Button>
           <Button
             variant="primary"
             icon="export"
-            onClick={handleDownload}
-            disabled={!downloadUrl}
+            busy={downloading}
+            onClick={() => void handleDownload()}
+            disabled={!downloadUrl || downloading}
           >
             Download PDF
           </Button>
         </>
       }
     >
-      <div className="h-[75vh] w-full overflow-hidden rounded-md border border-[var(--color-border-subtle)] bg-[var(--color-surface-sunken)]">
+      <div
+        style={{
+          height: "75vh",
+          width: "100%",
+          overflow: "hidden",
+          borderRadius: 8,
+          border: "1px solid var(--border)",
+          background: "var(--surface-muted)",
+        }}
+      >
         {pdfUrl ? (
           <iframe
             ref={iframeRef}
             src={pdfUrl}
             title={`Payslip for ${employeeName || "Employee"}`}
-            className="h-full w-full border-0 bg-white"
+            style={{ height: "100%", width: "100%", border: 0, background: "#ffffff" }}
           />
         ) : (
-          <div className="flex h-full items-center justify-center text-sm text-[var(--color-text-subtle)]">
+          <div
+            className="muted"
+            style={{
+              display: "flex",
+              height: "100%",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
             No payslip selected for preview.
           </div>
         )}

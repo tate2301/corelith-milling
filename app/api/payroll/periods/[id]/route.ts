@@ -142,3 +142,54 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     return errorResponse("Failed to update payroll period")
   }
 }
+
+export async function DELETE(request: NextRequest, { params }: RouteParams) {
+  try {
+    const sessionResult = await validateSession(request)
+    if (sessionResult instanceof NextResponse) return sessionResult
+    const { session } = sessionResult
+    const denial = hrPermissionDenial(session, "hr.payroll", "edit")
+    if (denial) return errorResponse(denial, 403)
+    if (!ensureApproverRole(session)) {
+      return errorResponse("Insufficient permissions to delete payroll periods", 403)
+    }
+
+    const { id } = await params
+    const existing = await prisma.payrollPeriod.findUnique({
+      where: { id },
+      include: {
+        runs: { select: { id: true, status: true } },
+      },
+    })
+    if (!existing || existing.companyId !== session.user.companyId) {
+      return errorResponse("Payroll period not found", 404)
+    }
+    if (existing.status === "CLOSED") {
+      return errorResponse("Closed payroll periods cannot be deleted.", 409)
+    }
+
+    const lockedRun = existing.runs.find(
+      (r) => r.status === "APPROVED" || r.status === "POSTED" || r.status === "SUBMITTED",
+    )
+    if (lockedRun) {
+      return errorResponse(
+        `Cannot delete period ${existing.periodKey} because it has a ${lockedRun.status.toLowerCase()} payroll run.`,
+        409,
+      )
+    }
+
+    await prisma.$transaction(async (tx) => {
+      const draftRunIds = existing.runs.map((r) => r.id)
+      if (draftRunIds.length > 0) {
+        await tx.payrollLineItem.deleteMany({ where: { runId: { in: draftRunIds } } })
+        await tx.payrollRun.deleteMany({ where: { id: { in: draftRunIds } } })
+      }
+      await tx.payrollPeriod.delete({ where: { id: existing.id } })
+    })
+
+    return successResponse({ deleted: true, id: existing.id })
+  } catch (error) {
+    console.error("[API] DELETE /api/payroll/periods/[id] error:", error)
+    return errorResponse("Failed to delete payroll period")
+  }
+}
