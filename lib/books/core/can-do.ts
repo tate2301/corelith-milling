@@ -151,12 +151,14 @@ export function canDo(actor: BooksActor, action: BooksAction, doc: BooksDoc = {}
   const tier = tierOf(actor);
   const docModule = doc.module ?? "books";
 
-  // Maker-checker (§2.4): nobody approves or pays their own request, the owner included.
+  // Owners (SUPERADMIN) can approve and pay out any request, including their own.
+  if (tier === "owner") return ALLOW;
+
+  // Maker-checker (§2.4): non-owners cannot approve or pay out their own request.
   if ((action === "approve" || action === "pay") && OWN(actor, doc)) {
     return refuse(action === "approve" ? "Somebody else has to approve your own request." : "Somebody else has to pay out your own request.");
   }
 
-  if (tier === "owner") return ALLOW;
   if (OWNER_ONLY[action]) return refuse(OWNER_ONLY[action]!);
 
   switch (action) {

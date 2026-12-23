@@ -257,7 +257,7 @@ export async function memberOutstanding(tx: Tx, scope: MemberScope): Promise<Out
       id: requisition.id,
       reference: requisition.requisitionNo,
       title: requisition.purpose,
-      href: `/crm/requisitions/${requisition.id}`,
+      href: `/books/requisitions/${requisition.id}`,
       // Waiting for an answer, or for the cash, is waiting on somebody else.
       // A float out for more than a week is waiting on them.
       flagged: float && requisition.disbursedAt !== null && requisition.disbursedAt < floatDeadline,

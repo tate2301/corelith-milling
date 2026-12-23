@@ -98,7 +98,7 @@ export function RaiseRequisitionSheet({
       onOpenChange(false);
       // Its own page is where the answer arrives and where the spend is
       // reported, so that is where the requester is taken.
-      router.push(`/crm/requisitions/${requisition.id}`);
+      router.push(`/books/requisitions/${requisition.id}`);
     },
     onError: (error) => setErrors([getApiErrorMessage(error)]),
   });

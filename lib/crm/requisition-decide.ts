@@ -2,7 +2,6 @@ import type { AuthenticatedSession } from "@/lib/auth-core/types";
 import { booksActor } from "@/lib/books/core";
 import { decideApproval, moneyLimits, otherOwners, othersWhoCan } from "@/lib/books/core/approvals";
 import { recordRequisitionDecision } from "@/lib/books/core/requisitions";
-import { canUser } from "@/lib/crm/permissions";
 import { RequisitionTransitionError, assertTransition, payableAmount, type RequisitionStatus } from "@/lib/crm/requisitions";
 import { emitCrmNotification } from "@/lib/notifications";
 import { prisma } from "@/lib/prisma";
@@ -45,17 +44,16 @@ export async function decideCrmRequisition(
     actor,
     {
       kind: "requisition",
-      module: "crm",
+      module: "books",
       requestedById: existing.requestedById,
       amount: Number(payableAmount(existing)),
       limit: existing.approvalLimit != null ? Number(existing.approvalLimit) : limits.requisitionOwnerOver,
       currency: existing.currency,
     },
     {
-      othersWhoCanApprove: await othersWhoCan(prisma, companyId, { module: "crm", except: [existing.requestedById] }),
+      othersWhoCanApprove: await othersWhoCan(prisma, companyId, { module: "books", except: [existing.requestedById] }),
       otherOwners: await otherOwners(prisma, companyId, [existing.requestedById]),
       ownerName: limits.ownerApprover?.name ?? null,
-      roleAllowed: await canUser(session, "money.approve"),
     },
   );
   if (!decision.allowed) throw new RequisitionDecisionRefused(decision.reason, 403);
@@ -83,7 +81,7 @@ export async function decideCrmRequisition(
     summary: input.approve ? `${requisition.currency} ${payableAmount(requisition).toFixed(2)} approved.` : (input.decisionNote ?? existing.purpose),
     entityType: "CRM_REQUISITION",
     entityId: id,
-    viewPath: `/crm/requisitions/${id}`,
+    viewPath: `/books/requisitions/${id}`,
     severity: input.approve ? "INFO" : "WARNING",
   });
   return requisition;
