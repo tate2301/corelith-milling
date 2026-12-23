@@ -15,7 +15,7 @@ const employeeUpdateSchema = z
     passportPhotoUrl: z.string().min(1).max(2048).optional(),
     nationalIdNumber: z.union([z.string().trim().min(1).max(100), z.null()]).optional(),
     nationalIdDocumentUrl: z.union([z.string().min(1).max(2048), z.null()]).optional(),
-    villageOfOrigin: z.string().min(1).max(200).optional(),
+    villageOfOrigin: z.string().trim().max(200).nullable().optional(),
     jobTitle: z.string().trim().max(200).nullable().optional(),
     position: z.enum(EMPLOYEE_POSITION_VALUES).optional(),
     departmentId: z.string().uuid().nullable().optional(),
@@ -287,7 +287,7 @@ export async function PATCH(
         dateOfBirth: employeeFields.dateOfBirth
           ? new Date(employeeFields.dateOfBirth)
           : employeeFields.dateOfBirth,
-      },
+      } as Prisma.EmployeeUncheckedUpdateInput,
     })
 
     if (monthlyAmount !== undefined) {
@@ -304,6 +304,38 @@ export async function PATCH(
           ...(employee.defaultCurrency ? { currency: employee.defaultCurrency } : {}),
         },
       })
+
+      const activeProfile = await prisma.compensationProfile.findFirst({
+        where: { employeeId: id, status: "ACTIVE" },
+        orderBy: { effectiveFrom: "desc" },
+      })
+      if (activeProfile) {
+        await prisma.compensationProfile.update({
+          where: { id: activeProfile.id },
+          data: {
+            baseAmount: monthlyAmount,
+            ...(employee.defaultCurrency ? { currency: employee.defaultCurrency } : {}),
+          },
+        })
+      } else if (monthlyAmount > 0) {
+        const now = new Date()
+        await prisma.compensationProfile.create({
+          data: {
+            employeeId: id,
+            baseAmount: monthlyAmount,
+            currency: employee.defaultCurrency || "USD",
+            effectiveFrom: employee.hireDate || now,
+            status: "ACTIVE",
+            workflowStatus: "APPROVED",
+            notes: "Salary adjusted from employee profile.",
+            createdById: session.user.id,
+            submittedById: session.user.id,
+            approvedById: session.user.id,
+            submittedAt: now,
+            approvedAt: now,
+          },
+        })
+      }
     }
 
     return successResponse(employee)

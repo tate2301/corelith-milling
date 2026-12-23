@@ -191,6 +191,15 @@ function QueueRowActions({
   );
 }
 
+/** "Will be tried again in 1 min" — the next try is shown (SY-Queue). */
+export function retryWords(nextRetryAt: string | undefined, now = new Date()): string {
+  if (!nextRetryAt) return "Will be tried again";
+  const at = Date.parse(nextRetryAt);
+  if (!Number.isFinite(at)) return "Will be tried again";
+  const minutes = Math.max(1, Math.ceil((at - now.getTime()) / 60_000));
+  return `Will be tried again in ${minutes} min`;
+}
+
 export function OfflineRuntimePanel() {
   const runtime = useOfflineRuntime();
   const rows = buildSyncRows(runtime);
@@ -219,10 +228,24 @@ export function OfflineRuntimePanel() {
     if (confirmed) await runtime.clearQueue();
   };
 
-  const needsReview = runtime.operations.filter(
-    (item) => item.status === "FAILED_BLOCKING" || Boolean(item.blockedByOperationId),
+  const needsReview = runtime.operations.filter((item) => item.status === "FAILED_BLOCKING");
+  // A dependent (SY-Queue "Waiting on {item}") stays in Waiting and names what
+  // holds it: nobody acts on it — the person who can acts on the blocker, and
+  // it goes when that item is sent.
+  const waiting = runtime.operations.filter((item) => item.status !== "FAILED_BLOCKING");
+  const dependents = waiting.filter((item) => Boolean(item.blockedByOperationId));
+  const retryables = waiting.filter(
+    (item) => item.status === "FAILED_RETRYABLE" && !item.blockedByOperationId,
   );
-  const waiting = runtime.operations.filter((item) => !needsReview.includes(item));
+  const plainWaiting = waiting.filter(
+    (item) => item.status !== "FAILED_RETRYABLE" && !item.blockedByOperationId,
+  );
+  const waitingRow = (item: OfflineOutboxSummaryItem, value?: string) => ({
+    label: item.label,
+    value,
+    time: formatSyncTime(item.createdAt, now) ?? undefined,
+    status: item.status === "SYNCING" ? ("progress" as const) : ("attention" as const),
+  });
   const candidateGroups: (SyncGroup | null)[] = [
     needsReview.length > 0
       ? {
@@ -232,7 +255,7 @@ export function OfflineRuntimePanel() {
             label: item.label,
             time: formatSyncTime(item.createdAt, now) ?? undefined,
             failed: true,
-            detail: item.blockedReason ?? item.lastError ?? "The server refused it",
+            detail: item.lastError ?? "The server refused it",
             action: (
               <QueueRowActions
                 item={item}
@@ -247,12 +270,11 @@ export function OfflineRuntimePanel() {
     waiting.length > 0
       ? {
           label: `Waiting · ${waiting.length}`,
-          items: waiting.map((item) => ({
-            label: item.label,
-            value: item.status === "FAILED_RETRYABLE" ? "Will be tried again" : undefined,
-            time: formatSyncTime(item.createdAt, now) ?? undefined,
-            status: item.status === "SYNCING" ? "progress" : "attention",
-          })),
+          items: [
+            ...plainWaiting.map((item) => waitingRow(item)),
+            ...retryables.map((item) => waitingRow(item, retryWords(item.nextRetryAt, now))),
+            ...dependents.map((item) => waitingRow(item, item.blockedReason ?? `Waiting on ${item.blockedByOperationId}`)),
+          ],
         }
       : null,
   ];

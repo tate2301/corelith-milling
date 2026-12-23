@@ -51,12 +51,7 @@ import {
   Wallet,
   Wrench,
   Bed,
-  Bell,
-  Check,
-  CircleDottedLine,
-  PushPin,
   Gem,
-  ListBullets,
   ShoppingBag,
   ShoppingCart,
   Tag,
@@ -1125,18 +1120,10 @@ export const EXPLORE_NAV_ITEMS: NavItem[] = [
   { href: "/explore", icon: Dataset, label: "Explore", roles: ["SUPERADMIN", "MANAGER"] },
 ];
 
-/**
- * Vane's own pages (VaneForYou): a module of its own in every workspace, its
- * mark among the modules, its panel For you, Working on, Plans, Done and
- * Muted. The Vane mark at the rail's foot opens Vane's chat (Ctrl J).
- */
-export const VANE_NAV_ITEMS: NavItem[] = [
-  { href: "/vane", label: "For you", icon: PushPin, exact: true },
-  { href: "/vane/working", label: "Working on", icon: CircleDottedLine },
-  { href: "/vane/plans", label: "Plans", icon: ListBullets },
-  { href: "/vane/done", label: "Done", icon: Check },
-  { href: "/vane/muted", label: "Muted", icon: Bell },
-];
+// Vane is a layer, not a destination (WK-vane): it had a module of rows here,
+// `VANE_NAV_ITEMS`, and `lib/workspaces.ts` drew them as a section. Its pages
+// keep their own marks in `components/vane/vane-nav.ts`; nothing in the tree
+// points at them any more.
 
 /** The Reports panel's rows, for an arrangement that pulls Reports in whole. */
 export const REPORTS_NAV_HREFS: readonly string[] = [

@@ -38,14 +38,17 @@ import { PageChrome } from "@/components/layout/page-chrome";
 import { EMPLOYMENT_TYPE_LABEL } from "@/components/records/people-directory";
 import { useToast } from "@/components/ui/use-toast";
 import {
+  fetchCompensationTemplates,
   fetchDepartments,
+  fetchEmployees,
   fetchJobGrades,
-  type DepartmentRecord,
-  type JobGradeRecord,
 } from "@/lib/api";
 import { fetchJson, getApiErrorMessage } from "@/lib/api-client";
 import { shortDay } from "@/lib/books/format";
 import { employeePositionLabel, getEmployeePositionOptions } from "@/lib/platform/vertical-defaults";
+import { EmployeeDrawer, employeeRequestBody, type ExtendedEmployeeSummary } from "@/components/people/employee-drawer";
+import { CompensationDrawer } from "@/components/payroll/compensation-drawer";
+import { PayslipPreviewModal } from "@/components/payroll/payslip-preview-modal";
 
 type TabKey = "profile" | "pay" | "attendance" | "leave";
 
@@ -183,44 +186,6 @@ const ATTENDANCE_TONE: Record<EmployeeDetail["attendance"][number]["status"], Bk
 
 const LEAVE_TONE: Record<string, BkTone> = { APPROVED: "done", REJECTED: "bad", DRAFT: "draft", SUBMITTED: "warn", PENDING: "warn" };
 
-type EditForm = {
-  name: string;
-  phone: string;
-  jobTitle: string;
-  position: string;
-  departmentId: string;
-  gradeId: string;
-  employmentType: string;
-  hireDate: string;
-  salary: string;
-  bankName: string;
-  bankAccount: string;
-  bankBranch: string;
-  mobileProvider: string;
-  mobileNumber: string;
-  taxNumber: string;
-  nssaNumber: string;
-};
-
-const editFormOf = (employee: EmployeeDetail): EditForm => ({
-  name: employee.name,
-  phone: employee.phone,
-  jobTitle: employee.jobTitle ?? "",
-  position: employee.position,
-  departmentId: employee.departmentId ?? "",
-  gradeId: employee.gradeId ?? "",
-  employmentType: employee.employmentType || "FULL_TIME",
-  hireDate: employee.hireDate ? employee.hireDate.slice(0, 10) : "",
-  salary: employee.fixedSalary ? String(employee.fixedSalary.monthlyAmount) : "",
-  bankName: employee.bankName ?? "",
-  bankAccount: employee.bankAccountNumber ?? "",
-  bankBranch: employee.bankBranchCode ?? "",
-  mobileProvider: employee.mobileMoneyProvider ?? "",
-  mobileNumber: employee.mobileMoneyNumber ?? "",
-  taxNumber: employee.taxNumber ?? "",
-  nssaNumber: employee.nssaNumber ?? "",
-});
-
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** One person's record: the head and facts, then the sections, with certificates, incidents and the account beside. */
@@ -234,7 +199,8 @@ export default function EmployeeRecordPage() {
   const [now] = React.useState(() => Date.now());
   const [tab, setTab] = React.useState<TabKey>("profile");
   const [editOpen, setEditOpen] = React.useState(false);
-  const [form, setForm] = React.useState<EditForm | null>(null);
+  const [compOpen, setCompOpen] = React.useState(false);
+  const [previewSlipId, setPreviewSlipId] = React.useState<string | null>(null);
   const [leaveOpen, setLeaveOpen] = React.useState(false);
   const [leave, setLeave] = React.useState({ leaveTypeId: "", startDate: today(), endDate: today(), reason: "" });
   const [certOpen, setCertOpen] = React.useState(false);
@@ -249,6 +215,18 @@ export default function EmployeeRecordPage() {
 
   const departments = useQuery({ queryKey: ["departments"], queryFn: () => fetchDepartments({ active: true, limit: 100 }) }).data?.data ?? [];
   const grades = useQuery({ queryKey: ["job-grades"], queryFn: () => fetchJobGrades({ active: true, limit: 100 }) }).data?.data ?? [];
+
+  const { data: templatesData } = useQuery({
+    queryKey: ["compensation-templates"],
+    queryFn: () => fetchCompensationTemplates({ limit: 100 }),
+  });
+  const templates = React.useMemo(() => templatesData?.data ?? [], [templatesData]);
+
+  const { data: supervisorsData } = useQuery({
+    queryKey: ["employees", "supervisors"],
+    queryFn: () => fetchEmployees({ active: true, limit: 200 }),
+  });
+  const supervisors = React.useMemo(() => supervisorsData?.data ?? [], [supervisorsData]);
 
   const balances = useQuery({
     queryKey: ["people", "leave-balances", id],
@@ -344,33 +322,7 @@ export default function EmployeeRecordPage() {
   const renewing = states.filter((entry) => entry.state.tone === "warn").length;
 
   const openEdit = () => {
-    setForm(editFormOf(employee));
     setEditOpen(true);
-  };
-  const set = <K extends keyof EditForm>(key: K) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-    setForm((current) => (current ? { ...current, [key]: event.target.value } : current));
-
-  const save = (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!form) return;
-    update.mutate({
-      name: form.name,
-      phone: form.phone,
-      jobTitle: form.jobTitle || null,
-      position: form.position,
-      departmentId: form.departmentId || null,
-      gradeId: form.gradeId || null,
-      employmentType: form.employmentType,
-      hireDate: form.hireDate || null,
-      bankName: form.bankName || null,
-      bankAccountNumber: form.bankAccount || null,
-      bankBranchCode: form.bankBranch || null,
-      mobileMoneyProvider: form.mobileProvider || null,
-      mobileMoneyNumber: form.mobileNumber || null,
-      taxNumber: form.taxNumber || null,
-      nssaNumber: form.nssaNumber || null,
-      ...(form.salary.trim() ? { monthlyAmount: Number(form.salary) } : {}),
-    });
   };
 
   const actions: MenuEntry[] = [
@@ -407,9 +359,24 @@ export default function EmployeeRecordPage() {
       head: "",
       right: true,
       cell: (row) => (
-        <a href={`/api/payroll/payslips/${row.id}/pdf`} target="_blank" rel="noopener noreferrer">
-          Payslip
-        </a>
+        <div className="flex items-center justify-end gap-2">
+          <Button
+            size="sm"
+            variant="quiet"
+            icon="docs"
+            onClick={() => setPreviewSlipId(row.id)}
+          >
+            Preview
+          </Button>
+          <a
+            href={`/api/payroll/payslips/${row.id}/pdf?download=1`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm font-medium text-primary hover:underline"
+          >
+            PDF
+          </a>
+        </div>
       ),
     },
   ];
@@ -638,20 +605,56 @@ export default function EmployeeRecordPage() {
             <>
               <BkBlock
                 icon="money"
-                title="Pay"
+                title="Compensation & Payout Readiness"
                 meta={
-                  employee.fixedSalary ? (
-                    <span>
-                      <Amt value={employee.fixedSalary.monthlyAmount} currency={employee.fixedSalary.currency} /> a month
-                    </span>
-                  ) : null
+                  <div className="flex items-center gap-3">
+                    {employee.fixedSalary ? (
+                      <span className="font-semibold text-ink">
+                        <Amt value={employee.fixedSalary.monthlyAmount} currency={employee.fixedSalary.currency} /> / month
+                      </span>
+                    ) : (
+                      <span className="text-muted">No monthly salary set</span>
+                    )}
+                    <Button variant="quiet" onClick={() => setCompOpen(true)}>
+                      {employee.fixedSalary ? "Adjust salary" : "Set salary"}
+                    </Button>
+                  </div>
                 }
               >
                 {employee.fixedSalary ? null : (
-                  <BkEmpty action={<Button onClick={openEdit}>Set salary</Button>}>No monthly salary set.</BkEmpty>
+                  <BkEmpty action={<Button onClick={() => setCompOpen(true)}>Set salary</Button>}>
+                    No monthly salary package set. Click to configure compensation.
+                  </BkEmpty>
                 )}
                 <BkFacts
                   items={[
+                    {
+                      label: "Disbursement status",
+                      value: employee.bankAccountNumber ? (
+                        <St tone="done">Ready for Bank Transfer</St>
+                      ) : employee.mobileMoneyNumber ? (
+                        <St tone="done">Ready for Mobile Money</St>
+                      ) : (
+                        <St tone="warn">Cash Disbursement Only</St>
+                      ),
+                    },
+                    {
+                      label: "YTD Total Net Paid",
+                      value: (
+                        <Amt
+                          value={employee.payrollLineItems.reduce((acc, row) => acc + (Number(row.netAmount) || 0), 0)}
+                          currency={employee.defaultCurrency || "USD"}
+                        />
+                      ),
+                    },
+                    {
+                      label: "Last Payout Date",
+                      value: employee.payrollLineItems[0]?.createdAt ? (
+                        <span className="mono">{day(employee.payrollLineItems[0].createdAt)}</span>
+                      ) : (
+                        <None />
+                      ),
+                    },
                     { label: "Bank", value: employee.bankName || <None /> },
                     { label: "Account", value: employee.bankAccountNumber || <None />, mono: true },
                     { label: "Branch", value: employee.bankBranchCode || <None />, mono: true },
@@ -663,11 +666,28 @@ export default function EmployeeRecordPage() {
                     { label: "ZIMRA BP number", value: employee.taxNumber || <None />, mono: true },
                     { label: "NSSA number", value: employee.nssaNumber || <None />, mono: true },
                     { label: "Tax status", value: words(employee.taxStatus || "STANDARD") },
-                    { label: "Overtime rate", value: employee.overtimeHourlyRate ? <Amt value={Number(employee.overtimeHourlyRate)} currency={employee.defaultCurrency} /> : "Company rule" },
+                    { label: "Overtime rate", value: employee.overtimeHourlyRate ? <Amt value={Number(employee.overtimeHourlyRate)} currency={employee.defaultCurrency} /> : "Company standard" },
                   ]}
                 />
               </BkBlock>
-              <Worksheet label="payslips" rows={employee.payrollLineItems} rowKey={(row) => row.id} columns={payslips} empty="No pay recorded yet." />
+
+              <BkBlock
+                icon="docs"
+                title="Historical Earnings & Payslips"
+                meta={
+                  <span className="text-sm text-muted">
+                    {employee.payrollLineItems.length} pay {employee.payrollLineItems.length === 1 ? "run" : "runs"} recorded
+                  </span>
+                }
+              >
+                <Worksheet
+                  label="payslips"
+                  rows={employee.payrollLineItems}
+                  rowKey={(row) => row.id}
+                  columns={payslips}
+                  empty="No pay recorded yet."
+                />
+              </BkBlock>
             </>
           ) : null}
 
@@ -692,114 +712,39 @@ export default function EmployeeRecordPage() {
         </BkRecord>
       </BkPage>
 
-      <Drawer
+      <EmployeeDrawer
         open={editOpen}
         onOpenChange={setEditOpen}
-        title={`Edit ${employee.name}`}
-        footer={
-          <>
-            <Button variant="quiet" type="button" onClick={() => setEditOpen(false)}>
-              Cancel
-            </Button>
-            <Button variant="primary" type="submit" form="employee-edit" disabled={update.isPending}>
-              {update.isPending ? "Saving" : "Save"}
-            </Button>
-          </>
+        employee={employee as unknown as ExtendedEmployeeSummary}
+        departments={departments}
+        grades={grades}
+        templates={templates}
+        supervisors={supervisors}
+        positionOptions={positionOptions}
+        onSaved={async (saved) => {
+          await update.mutateAsync(employeeRequestBody(saved, true));
+        }}
+      />
+
+      <CompensationDrawer
+        open={compOpen}
+        onOpenChange={setCompOpen}
+        employee={
+          employee
+            ? {
+                id: employee.id,
+                employeeId: employee.employeeId,
+                name: employee.name,
+                jobTitle: employee.jobTitle,
+                position: employee.position,
+                defaultCurrency: employee.defaultCurrency,
+                currentSalary: employee.fixedSalary?.monthlyAmount,
+              }
+            : null
         }
-      >
-        {form ? (
-          <form id="employee-edit" onSubmit={save}>
-            <DrawerSection title="Person">
-              <Field label="Full name">
-                <Input value={form.name} onChange={set("name")} required />
-              </Field>
-              <Field label="Phone">
-                <Input value={form.phone} onChange={set("phone")} required />
-              </Field>
-            </DrawerSection>
-
-            <DrawerSection title="Job">
-              <Field label="Job title" optional>
-                <Input value={form.jobTitle} onChange={set("jobTitle")} />
-              </Field>
-              <Field label="Position">
-                <Select value={form.position} onChange={set("position")}>
-                  {positionOptions.some((option) => option.value === form.position) ? null : (
-                    <option value={form.position}>{employeePositionLabel(form.position)}</option>
-                  )}
-                  {positionOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Department">
-                <Select value={form.departmentId} onChange={set("departmentId")}>
-                  <option value="">None</option>
-                  {departments.map((department: DepartmentRecord) => (
-                    <option key={department.id} value={department.id}>
-                      {department.name}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Grade">
-                <Select value={form.gradeId} onChange={set("gradeId")}>
-                  <option value="">Standard</option>
-                  {grades.map((grade: JobGradeRecord) => (
-                    <option key={grade.id} value={grade.id}>
-                      {grade.name} ({grade.code})
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Employment">
-                <Select value={form.employmentType} onChange={set("employmentType")}>
-                  {Object.entries(EMPLOYMENT_TYPE_LABEL).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Hired">
-                <Input type="date" value={form.hireDate} onChange={set("hireDate")} />
-              </Field>
-            </DrawerSection>
-
-            <DrawerSection title="Pay">
-              <Field label="Monthly salary" optional>
-                <Input type="number" min={0} step="0.01" value={form.salary} onChange={set("salary")} />
-              </Field>
-              <Field label="Bank" optional>
-                <Input value={form.bankName} onChange={set("bankName")} />
-              </Field>
-              <Field label="Account number" optional>
-                <Input value={form.bankAccount} onChange={set("bankAccount")} />
-              </Field>
-              <Field label="Branch code" optional>
-                <Input value={form.bankBranch} onChange={set("bankBranch")} />
-              </Field>
-              <Field label="Mobile money provider" optional>
-                <Input value={form.mobileProvider} onChange={set("mobileProvider")} />
-              </Field>
-              <Field label="Mobile money number" optional>
-                <Input value={form.mobileNumber} onChange={set("mobileNumber")} />
-              </Field>
-            </DrawerSection>
-
-            <DrawerSection title="Tax">
-              <Field label="ZIMRA BP number" optional>
-                <Input value={form.taxNumber} onChange={set("taxNumber")} />
-              </Field>
-              <Field label="NSSA number" optional>
-                <Input value={form.nssaNumber} onChange={set("nssaNumber")} />
-              </Field>
-            </DrawerSection>
-          </form>
-        ) : null}
-      </Drawer>
+        templates={templates}
+        onSaved={refresh}
+      />
 
       <Drawer
         open={leaveOpen}
@@ -886,6 +831,13 @@ export default function EmployeeRecordPage() {
           </DrawerSection>
         </form>
       </Drawer>
+      {/* PAYSLIP PREVIEW MODAL */}
+      <PayslipPreviewModal
+        open={Boolean(previewSlipId)}
+        onOpenChange={(open) => !open && setPreviewSlipId(null)}
+        lineItemId={previewSlipId}
+        employeeName={employee.name}
+      />
     </>
   );
 }

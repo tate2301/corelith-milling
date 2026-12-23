@@ -10,6 +10,10 @@
  */
 
 const SHARED_ALLOWED_PREFIXES = [
+  // Home and My work are Always (TR-slots slot 3): the rep's tree draws them,
+  // and the pages they serve answer to the session, not the role.
+  "/work",
+  "/",
   "/api/auth",
   "/api/notifications",
   // The reader's own notifications as rows, and the page that lists them.

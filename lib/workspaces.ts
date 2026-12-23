@@ -10,7 +10,6 @@ import {
   REPORTS_NAV_GROUPS,
   REPORTS_NAV_HREFS,
   schoolBandGrant,
-  VANE_NAV_ITEMS,
 } from "@/lib/navigation";
 import { normalizeFeatureKey } from "@/lib/platform/gating/catalog-utils";
 import { filterNavSectionsByEnabledFeatures } from "@/lib/platform/gating/nav-filter";
@@ -20,10 +19,13 @@ import { RETAIL_NAV_MODULES, roleMeetsRetailRequires } from "@/lib/retail/nav";
 import type { RetailAction, RetailResource } from "@/lib/retail/permission-matrix";
 import { schoolAccess } from "@/lib/schools/access";
 import {
+  deriveEligibleIndustries,
+  type EligibleIndustry,
   inferWorkspaceProfileFromEnabledFeatures,
   normalizeWorkspaceProfileInput,
   resolveWorkspaceVerticalProductBundle,
   type VerticalProductBundleDefinition,
+  type VerticalProductId,
   WORKSPACE_PROFILES,
   type WorkspaceModuleId,
   type WorkspaceProfile,
@@ -66,9 +68,15 @@ export type WorkspaceSidebarModel = {
   workspaces: WorkspaceOption[];
   /** The one the sections above were built for. */
   activeWorkspaceId: string;
+  /** Primary industry product identity (Phase 3). */
+  primaryIndustryProduct: VerticalProductId;
+  /** Eligible industries this person may open in this workspace (Phase 3). */
+  eligibleIndustries: EligibleIndustry[];
+  /** Current active industry context, if specified (Phase 3). */
+  currentContext?: string;
 };
 
-type WorkspaceModelArgs = {
+export type WorkspaceModelArgs = {
   role: string | null | undefined;
   enabledFeatures: string[] | undefined;
   workspaceProfile: string | null | undefined;
@@ -80,6 +88,10 @@ type WorkspaceModelArgs = {
    * it is held by the rail and passed down, not stored on the session.
    */
   activeWorkspaceId?: string | null;
+  /**
+   * Industry context for multi-industry switching (e.g. "overview", "huchu", "tender", "campus").
+   */
+  context?: string | null;
 };
 
 type WorkspaceBuildContext = WorkspaceModelArgs & {
@@ -625,7 +637,6 @@ const WORKSPACE_PROFILE_RECIPES: Partial<Record<WorkspaceProfile, WorkspaceProfi
         id: "payroll-statutory",
         title: "Statutory",
         refs: [
-          { moduleId: "payroll", href: "/payroll/statutory" },
           { moduleId: "payroll", href: "/payroll/statutory/returns" },
         ],
       },
@@ -640,8 +651,7 @@ const WORKSPACE_PROFILE_RECIPES: Partial<Record<WorkspaceProfile, WorkspaceProfi
         title: "Compensation",
         refs: [
           { moduleId: "payroll", href: "/payroll/compensation" },
-          { moduleId: "payroll", href: "/payroll/salaries" },
-          { moduleId: "payroll", href: "/payroll/salaries/outstanding" },
+          { moduleId: "payroll", href: "/payroll/disbursements" },
         ],
       },
     ],
@@ -1254,12 +1264,15 @@ function rowsForRole(items: NavItem[], role: string | null | undefined): NavItem
 }
 
 /**
- * Explore and Vane, modules of their own (the boards' rail: … Reports,
- * Explore, Documents … and Vane). Explore follows the workspace's Reports,
- * for the owners and managers who may use it, where the workspace has Reports;
- * Vane's pages close the modules in every workspace that has any.
+ * Explore, a module of its own (the boards' rail: … Reports, Explore,
+ * Documents …). Explore follows the workspace's Reports, for the owners and
+ * managers who may use it, where the workspace has Reports.
+ *
+ * Vane is a layer, not a destination (WK-vane): its pages stay reachable —
+ * cards, the panel, notifications all link to them — but it has no row in
+ * the tree and no section of its own.
  */
-function withExploreAndVane(sections: WorkspaceNavSection[], role: string | null | undefined): WorkspaceNavSection[] {
+function withExplore(sections: WorkspaceNavSection[], role: string | null | undefined): WorkspaceNavSection[] {
   if (sections.length === 0) return sections;
   let next = sections;
   const reports = reportsSectionIndex(next);
@@ -1267,10 +1280,6 @@ function withExploreAndVane(sections: WorkspaceNavSection[], role: string | null
   if (reports >= 0 && explore.length > 0 && !next.some((section) => section.id === "explore")) {
     const section: WorkspaceNavSection = { id: "explore", title: "Explore", items: explore, workspaceGroup: "primary" };
     next = [...next.slice(0, reports + 1), section, ...next.slice(reports + 1)];
-  }
-  const vane = rowsForRole(VANE_NAV_ITEMS, role);
-  if (vane.length > 0 && !next.some((section) => section.id === "vane")) {
-    next = [...next, { id: "vane", title: "Vane", items: vane, workspaceGroup: "primary" }];
   }
   return next;
 }
@@ -1331,7 +1340,7 @@ export function getWorkspaceSidebarModel(args: WorkspaceModelArgs): WorkspaceSid
       : buildAdditionalSections(recipe, visibleModules, usedPrimaryHrefs, verticalProduct);
   // Management's full-page surface is behind the rail's gear, never a panel's
   // row (spec/shell.md): a row into it left the panel it was clicked in.
-  const sections = withExploreAndVane(withBuild(
+  const sections = withExplore(withBuild(
     [...primarySections, ...additionalSections]
       .map((section) => {
         const items = section.items.filter((item) => !isSettingsSurfacePath(item.href.split("?")[0] ?? item.href));
@@ -1347,6 +1356,12 @@ export function getWorkspaceSidebarModel(args: WorkspaceModelArgs): WorkspaceSid
     context,
     sections,
     workspaceProfile: profile,
+  });
+
+  const eligibleIndustries = deriveEligibleIndustries({
+    enabledFeatures: args.enabledFeatures,
+    workspaceProfile: args.workspaceProfile,
+    canOpen: (href) => isRouteAllowedForRole(args.role, href),
   });
 
   return {
@@ -1370,5 +1385,8 @@ export function getWorkspaceSidebarModel(args: WorkspaceModelArgs): WorkspaceSid
     supportItems: getSupportItems(context),
     workspaces,
     activeWorkspaceId: activeWorkspace.id,
+    primaryIndustryProduct: verticalProduct.id,
+    eligibleIndustries,
+    currentContext: args.context ?? undefined,
   };
 }

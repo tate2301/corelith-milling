@@ -5,12 +5,14 @@ import "./settings-frame.css";
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { PageChrome } from "@/components/layout/page-chrome";
+import { PageChrome, type PageCrumb } from "@/components/layout/page-chrome";
+import { SettingsSaveTools } from "@/components/settings/save-tools";
 import { SheetField } from "@/components/sheet-form/sheet-field";
+import { MANAGEMENT_GROUPS } from "@/lib/nav/management";
 import { Button } from "@/components/workspace/button";
 import { ConfirmDialog } from "@/components/workspace/confirm-dialog";
 import { Field } from "@/components/workspace/fields/field";
@@ -70,6 +72,26 @@ function focusField(fieldId: string) {
     ? node
     : node?.querySelector<HTMLElement>("input, textarea, button:not([disabled])");
   target?.focus();
+}
+
+/**
+ * The breadcrumbs the boards draw on a settings page (SE-detail): Settings,
+ * the Management group the page lives in, the page itself — "Settings / Shop
+ * / Till rules".
+ */
+function settingsCrumbs(pathname: string, title: string): PageCrumb[] {
+  const group = MANAGEMENT_GROUPS.find((candidate) =>
+    candidate.items.some((item) =>
+      [item.href, ...(item.match ?? [])].some(
+        (href) => pathname === href.split("?")[0] || pathname.startsWith(`${href.split("?")[0]}/`),
+      ),
+    ),
+  );
+  return [
+    { label: "Settings", href: "/management" },
+    ...(group ? [{ label: group.label, href: `/management#${group.id}` }] : []),
+    { label: title },
+  ];
 }
 
 /**
@@ -341,15 +363,28 @@ function Frame({ pageKey, page, actions, slots }: { pageKey: string; page: Setti
   const canReadActivity = canRetailRoleDo(role, "retail.activity", "view");
   const headerActions = (
     <>
+      {hydrated && query.data && canEdit ? (
+        <SettingsSaveTools
+          count={count}
+          saving={saving}
+          savedAt={savedAt}
+          justSaved={savedAt !== null && now.getTime() - savedAt < JUST_SAVED_MS}
+          error={barError}
+          onDiscard={discard}
+          onSave={() => void save()}
+        />
+      ) : null}
       {typeof actions === "function"
         ? hydrated && query.data
           ? actions(values, { formId: formId(pageKey), changes, saving })
           : null
         : actions}
-      {canReadActivity ? <Button onClick={() => setActivityOpen(true)}>Activity</Button> : null}
+      {canReadActivity ? <Button onClick={() => setActivityOpen(true)}>History</Button> : null}
     </>
   );
-  const chrome = embedded ? <div className="cx-sf-tools">{headerActions}</div> : <PageChrome title={page.title}>{headerActions}</PageChrome>;
+  const pathname = usePathname();
+  const crumbs = React.useMemo(() => settingsCrumbs(pathname, page.title), [pathname, page.title]);
+  const chrome = embedded ? <div className="cx-sf-tools">{headerActions}</div> : <PageChrome title={page.title} crumbs={crumbs}>{headerActions}</PageChrome>;
 
   let body: React.ReactNode;
   if (!hydrated || query.isPending) {
@@ -449,10 +484,11 @@ function Frame({ pageKey, page, actions, slots }: { pageKey: string; page: Setti
               <SettingsAside sections={page.aside} under slots={asideSlots} />
             </div>
             {hydrated && query.data ? (
+              // The bar's states moved to the app bar (SE-bar); the foot keeps
+              // the clean line — who last changed the page, or who may.
               <SaveBar
-                count={canEdit ? count : 0}
+                count={0}
                 line={line}
-                error={barError}
                 saving={saving}
                 onDiscard={discard}
                 onSave={() => void save()}

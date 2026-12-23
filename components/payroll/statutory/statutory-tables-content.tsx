@@ -152,7 +152,7 @@ type FlattenedBand = Band & {
   isSeeded: boolean;
 };
 
-export function StatutoryTablesContent() {
+export function StatutoryTablesContent({ embedded = false }: { embedded?: boolean } = {}) {
   const months = useMemo(() => monthOptions(), []);
   const [asOf, setAsOf] = useState(months[2]?.value ?? months[0].value);
   const [tab, setTab] = useState<TabView>("paye");
@@ -421,9 +421,119 @@ export function StatutoryTablesContent() {
     },
   ];
 
+  const content = (
+    <BkPage screen="statutory-tables" scroll={false}>
+      <BkFinding
+        fact={
+          data?.seededCount
+            ? `${data.seededCount} ${data.seededCount === 1 ? "table uses" : "tables use"} starting values.`
+            : `Rates for ${selectedMonthLabel}.`
+        }
+      />
+
+      {data && data.seededCount > 0 ? (
+        <BkNote tone="warn" icon="warn">
+          <b>Starting values.</b> Check them against the current gazette for {selectedMonthLabel}.
+        </BkNote>
+      ) : null}
+
+      <BkTabs
+        label="Statutory views"
+        value={tab}
+        onChange={(next) => setTab(next as TabView)}
+        items={[
+          { value: "paye", label: "PAYE", count: flattenedBands.length, icon: "docs" },
+          { value: "rates", label: "Levies", count: data?.rates.length ?? 0, icon: "figure" },
+          { value: "credits", label: "Tax credits", count: data?.credits.length ?? 0, icon: "payments" },
+          { value: "nec", label: "NEC", count: data?.necAgreements.length ?? 0, icon: "users" },
+        ]}
+      />
+
+      <BkTools
+        find="Search rates"
+        query={search}
+        onFind={setSearch}
+        count={
+          tab === "paye"
+            ? filteredBands.length
+            : tab === "rates"
+            ? filteredRates.length
+            : tab === "credits"
+            ? filteredCredits.length
+            : filteredNec.length
+        }
+        filters={
+          <BkFilter
+            label="Month"
+            value={selectedMonthLabel}
+            items={months.map((m) => ({
+              key: m.value,
+              label: m.label,
+              checked: asOf === m.value,
+              onSelect: () => setAsOf(m.value),
+            }))}
+          />
+        }
+        end={<BkQuietTools onExport={handleExportCsv} />}
+      />
+
+      <BkScroll>
+        {query.isLoading ? (
+          <BooksLoading />
+        ) : query.isError ? (
+          <BooksError what="The tax tables" error={query.error} onRetry={() => void query.refetch()} />
+        ) : tab === "paye" ? (
+          <Worksheet
+            label="PAYE progressive bands"
+            rows={filteredBands}
+            rowKey={(b) => `${b.currency}-${b.cycle}-${b.lowerBound}`}
+            columns={payeColumns}
+            empty={
+              <BkEmpty>No PAYE bands this month.</BkEmpty>
+            }
+          />
+        ) : tab === "rates" ? (
+          <Worksheet
+            label="statutory levies"
+            rows={filteredRates}
+            rowKey={(r) => r.id}
+            columns={rateColumns}
+            empty={
+              <BkEmpty>No levies this month.</BkEmpty>
+            }
+          />
+        ) : tab === "credits" ? (
+          <Worksheet
+            label="tax credits"
+            rows={filteredCredits}
+            rowKey={(c) => c.id}
+            columns={creditColumns}
+            empty={
+              <BkEmpty>No credits this month.</BkEmpty>
+            }
+          />
+        ) : (
+          <Worksheet
+            label="NEC council agreements"
+            rows={filteredNec}
+            rowKey={(n) => n.id}
+            columns={necColumns}
+            empty={
+              <BkEmpty>No NEC agreements.</BkEmpty>
+            }
+          />
+        )}
+      </BkScroll>
+    </BkPage>
+  );
+
+  if (embedded) {
+    return content;
+  }
+
   return (
     <PayrollShell
-      activeTab="statutory-tables"
+      activeTab="statutory-returns"
       title="Tax tables"
       primary={{
         label: "Export",
@@ -432,109 +542,7 @@ export function StatutoryTablesContent() {
         onClick: handleExportCsv,
       }}
     >
-      <BkPage screen="statutory-tables" scroll={false}>
-        <BkFinding
-          fact={
-            data?.seededCount
-              ? `${data.seededCount} ${data.seededCount === 1 ? "table uses" : "tables use"} starting values.`
-              : `Rates for ${selectedMonthLabel}.`
-          }
-        />
-
-        {data && data.seededCount > 0 ? (
-          <BkNote tone="warn" icon="warn">
-            <b>Starting values.</b> Check them against the current gazette for {selectedMonthLabel}.
-          </BkNote>
-        ) : null}
-
-        <BkTabs
-          label="Statutory views"
-          value={tab}
-          onChange={(next) => setTab(next as TabView)}
-          items={[
-            { value: "paye", label: "PAYE", count: flattenedBands.length, icon: "docs" },
-            { value: "rates", label: "Levies", count: data?.rates.length ?? 0, icon: "figure" },
-            { value: "credits", label: "Tax credits", count: data?.credits.length ?? 0, icon: "payments" },
-            { value: "nec", label: "NEC", count: data?.necAgreements.length ?? 0, icon: "users" },
-          ]}
-        />
-
-        <BkTools
-          find="Search rates"
-          query={search}
-          onFind={setSearch}
-          count={
-            tab === "paye"
-              ? filteredBands.length
-              : tab === "rates"
-              ? filteredRates.length
-              : tab === "credits"
-              ? filteredCredits.length
-              : filteredNec.length
-          }
-          filters={
-            <BkFilter
-              label="Month"
-              value={selectedMonthLabel}
-              items={months.map((m) => ({
-                key: m.value,
-                label: m.label,
-                checked: asOf === m.value,
-                onSelect: () => setAsOf(m.value),
-              }))}
-            />
-          }
-          end={<BkQuietTools onExport={handleExportCsv} />}
-        />
-
-        <BkScroll>
-          {query.isLoading ? (
-            <BooksLoading />
-          ) : query.isError ? (
-            <BooksError what="The tax tables" error={query.error} onRetry={() => void query.refetch()} />
-          ) : tab === "paye" ? (
-            <Worksheet
-              label="PAYE progressive bands"
-              rows={filteredBands}
-              rowKey={(b) => `${b.currency}-${b.cycle}-${b.lowerBound}`}
-              columns={payeColumns}
-              empty={
-                <BkEmpty>No PAYE bands this month.</BkEmpty>
-              }
-            />
-          ) : tab === "rates" ? (
-            <Worksheet
-              label="statutory levies"
-              rows={filteredRates}
-              rowKey={(r) => r.id}
-              columns={rateColumns}
-              empty={
-                <BkEmpty>No levies this month.</BkEmpty>
-              }
-            />
-          ) : tab === "credits" ? (
-            <Worksheet
-              label="tax credits"
-              rows={filteredCredits}
-              rowKey={(c) => c.id}
-              columns={creditColumns}
-              empty={
-                <BkEmpty>No credits this month.</BkEmpty>
-              }
-            />
-          ) : (
-            <Worksheet
-              label="NEC council agreements"
-              rows={filteredNec}
-              rowKey={(n) => n.id}
-              columns={necColumns}
-              empty={
-                <BkEmpty>No NEC agreements.</BkEmpty>
-              }
-            />
-          )}
-        </BkScroll>
-      </BkPage>
+      {content}
     </PayrollShell>
   );
 }

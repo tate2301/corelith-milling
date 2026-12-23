@@ -91,11 +91,11 @@ export function Rail({
           className={cn(styles.fly, "cx")}
           style={{ top: fly.top }}
           role="group"
-          aria-label={fly.group.label}
+          aria-label={fly.group.label || undefined}
           onMouseEnter={() => close.current && window.clearTimeout(close.current)}
           onMouseLeave={hide}
         >
-          <div className={styles.flyHead}>{fly.group.label}</div>
+          {fly.group.label ? <div className={styles.flyHead}>{fly.group.label}</div> : null}
           {fly.group.items.map((node) => {
             const open = node.id === fly.node && node.kids.length > 0;
             const here = active?.nodeId === node.id;

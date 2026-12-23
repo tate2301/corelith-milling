@@ -120,8 +120,8 @@ export interface ExtensionNavGroup {
   nodes: ExtensionNavNode[];
 }
 
-/** Core groups an extension may add rows to: every group but the top rows and the person's pins. */
-export type ExtensionNavTarget = Exclude<CoreNavGroupId, "top" | "saved">;
+/** Core groups an extension may add rows to: every group but the top rows, foot and the person's pins. */
+export type ExtensionNavTarget = Exclude<CoreNavGroupId, "top" | "saved" | "foot">;
 
 export type ExtensionNavAddition = ExtensionNavNode & {
   /** The core group the row joins. */
@@ -134,7 +134,7 @@ export type ExtensionNavAddition = ExtensionNavNode & {
 };
 
 /** A sidebar row and its children; icons are names from `NAV_ICONS`. */
-export type ExtensionNavNode = NavKid & { kids?: NavKid[] };
+export type ExtensionNavNode = NavKid & { views?: NavKid[]; kids?: NavKid[] };
 
 /** A catalogue entry whose domain is always "extension". */
 export type ExtensionFeature = Omit<FeatureCatalogEntry, "domain" | "alwaysOn">;

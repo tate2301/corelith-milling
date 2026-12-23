@@ -11,7 +11,7 @@ import { REQUISITION_TAB_LABEL, REQUISITION_VIEWS, type RequisitionQuery, type R
 import { BkChip, BkQuietTools, BkTabs, BkTools } from "./bk-list";
 import { BooksFinding } from "./figures";
 
-const SOURCE_WORD = { crm: "CRM", retail: "Retail" } as const;
+const SOURCE_WORD = { crm: "CRM", retail: "Retail", payroll: "Payroll" } as const;
 
 /** Of a selection, what Approve does and what it skips, and why (shown before it is pressed). */
 export function approvable(rows: RequisitionRow[], me: string, owner: boolean) {
@@ -67,13 +67,14 @@ export function BkRequisitionsView({
           <>
             <BkChip
               label="From"
-              value={query.source ? SOURCE_WORD[query.source] : "CRM and retail"}
+              value={query.source ? SOURCE_WORD[query.source] : "All sources"}
               set={Boolean(query.source)}
               items={[
-                { key: "any", label: "CRM and retail", checked: !query.source, onSelect: () => onQuery({ source: null, page: 1 }) },
+                { key: "any", label: "All sources", checked: !query.source, onSelect: () => onQuery({ source: null, page: 1 }) },
                 { separator: true },
                 { key: "crm", label: "CRM", checked: query.source === "crm", onSelect: () => onQuery({ source: "crm", page: 1 }) },
                 { key: "retail", label: "Retail", checked: query.source === "retail", onSelect: () => onQuery({ source: "retail", page: 1 }) },
+                { key: "payroll", label: "Payroll", checked: query.source === "payroll", onSelect: () => onQuery({ source: "payroll", page: 1 }) },
               ]}
             />
             <BkChip
@@ -162,7 +163,13 @@ export function BkRequisitionsView({
                     </span>
                   </td>
                   <td>
-                    <span className="pill pill-n">{row.source}</span>
+                    {row.payrollRunId ? (
+                      <Link href={`/payroll/runs/${row.payrollRunId}`}>
+                        <span className="pill pill-n hover:underline cursor-pointer">{row.source}</span>
+                      </Link>
+                    ) : (
+                      <span className="pill pill-n">{row.source}</span>
+                    )}
                   </td>
                   <td className="fill truncate">
                     <span className="cell-lead">{row.purpose}</span>

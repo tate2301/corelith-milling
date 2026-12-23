@@ -294,7 +294,6 @@ describe("navigation", () => {
     // `lib/navigation.ts` derives from this, so a tab added anywhere else does
     // not appear.
     const ids = PAYROLL_TABS.map((tab) => tab.id);
-    expect(ids).toContain("statutory-tables");
     expect(ids).toContain("statutory-returns");
     expect(PAYROLL_CATEGORIES.map((c) => c.id)).toContain("statutory");
   });

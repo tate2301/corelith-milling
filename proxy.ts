@@ -117,7 +117,10 @@ function getResolvedAllowedHosts(token: PlatformToken | null, rootDomain: string
 function redirectToAccessBlocked(request: NextRequestWithAuth) {
   const redirectUrl = request.nextUrl.clone();
   redirectUrl.pathname = ACCESS_BLOCKED_PATH;
-  redirectUrl.search = "";
+  // Where the person was headed (ST-down): the ended module's address
+  // explains — the landing reads the module from this and answers with the
+  // boards' words instead of a bare refusal.
+  redirectUrl.searchParams.set("from", `${request.nextUrl.pathname}${request.nextUrl.search}`);
   return NextResponse.redirect(redirectUrl);
 }
 

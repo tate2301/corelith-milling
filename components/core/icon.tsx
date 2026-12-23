@@ -25,11 +25,25 @@ export function IconRendererProvider({ renderer, children }: { renderer: IconRen
 /**
  * One of the kit's filled icons on its 24 grid, drawn at 16 (`.ic`) or 20.
  * Decorative: the control around it carries the name.
+ *
+ * The size is on the element (`width`/`height`), not only the class: `.ic`'s
+ * CSS lives inside the kit's `.ck` scope, and an icon rendered outside it
+ * (the app bar's page mark, a settings header) would otherwise stretch to
+ * the grid. A class still wins where one applies.
  */
 export function Icon({ name, size = 16, className }: { name: IconName; size?: 16 | 20; className?: string }) {
   const renderer = React.useContext(IconRendererContext);
   const cls = ["ic", size === 20 ? "ic-20" : null, className].filter(Boolean).join(" ");
   const own = renderer?.(name, { size, className: cls });
   if (own) return own;
-  return <svg className={cls} viewBox={VIEWBOX[name] ?? "0 0 24 24"} aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONS[name] }} />;
+  return (
+    <svg
+      className={cls}
+      width={size}
+      height={size}
+      viewBox={VIEWBOX[name] ?? "0 0 24 24"}
+      aria-hidden="true"
+      dangerouslySetInnerHTML={{ __html: ICONS[name] }}
+    />
+  );
 }

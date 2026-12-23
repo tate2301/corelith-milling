@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8"><style data-dc-design-system-vars>@layer{:root{--ground:#f6f7f9;--surface:#ffffff;--hover:#f9fafb;--tray:#eef0f3;--active:#e7e9ef;--line:#e7e9ef;--line-soft:#eef0f3;--line-strong:#d4d9e0;--ink:#0b0c14;--ink-2:#3b3d47;--ink-3:#6b6d78;--faint:#9aa1ad;--action:#2563eb;--action-fill:#2563eb;--on-action:#ffffff;--action-ink:#1d4ed8;--sel-fill:#0b0c14;--on-sel:#ffffff;--sel-bg:#e8effd;--sel-line:#bfd0f8;--sel-ink:#1d4ed8;--info:#1d4ed8;--info-soft:#e8effd;--ok:#17734c;--ok-soft:#e7f4ee;--warn:#8a5a10;--warn-soft:#fbf1dc;--warn-dot:#c98a1b;--warn-line:#e3c58f;--bad:#b42318;--bad-soft:#fdecea;--bad-dot:#b42318;--device:#2a2e37;--data:#4b5363;--shadow-float:0 0 0 1px #e7e9ef,0 14px 30px -18px rgba(11,12,20,.28);--shadow-pin:0 -1px 0 #d4d9e0,0 -10px 18px -14px rgba(11,12,20,.35);--space-1:4px;--space-2:6px;--space-3:8px;--space-4:12px;--space-5:14px;--space-6:16px;--space-7:20px;--space-8:24px;--radius-badge:6px;--radius-control:8px;--radius-card:10px;--radius-panel:12px;--radius-pill:99px;--bar-height:48px;--head-height:34px;--group-height:36px;--row-height:40px;--control-height:32px;--field-height:36px;--sheet-width:560px;--font-sans:"Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;--font-mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;--text-page-title:600 22px/1.3 var(--font-sans);--text-sheet-title:600 18px/1.3 var(--font-sans);--text-bar-title:600 15px/1.3 var(--font-sans);--text-section-title:600 14px/1.4 var(--font-sans);--text-body:400 14px/1.45 var(--font-sans);--text-table:400 13px/1.4 var(--font-sans);--text-label:500 13px/1.3 var(--font-sans);--text-column-head:500 12.5px/1.3 var(--font-sans);--text-hint:400 12.5px/1.4 var(--font-sans);--text-state:500 12px/1.2 var(--font-sans);--text-figure:600 17px/1.2 var(--font-mono);--text-money:500 13px/1.4 var(--font-mono);--text-mono:400 12.5px/1.4 var(--font-mono);}}</style>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Offline and sync: waiting actions</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+<link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="ds/corelith-workspace/components/bundle.css"><link rel="stylesheet" href="nav.css"><link rel="stylesheet" href="bar.css"><link rel="stylesheet" href="sync.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ffffff}
+a{color:inherit}
+</style>
+</helmet>
+<div class="cx" data-product="tender" style="width:1440px; background: var(--surface); color: var(--ink); "><div class="sxdoc" style="width:1440px;">
+<h1>Waiting actions</h1>
+<p class="lead" style="max-width:900px">Every action taken without the line is one row in the queue, in the order it was taken, with the thing it waits on named. The service retries what a dropped line broke. It stops at what the server refused.</p>
+<div class="sec"><h2>One life, five words</h2><div class="lc" style="width:1100px">
+<span class="nd" style="left:0;top:20px">Waiting</span>
+<span class="ln" style="left:74px;top:36px;width:62px;height:2px"></span>
+<span class="nd is-info" style="left:140px;top:20px">Sending</span>
+<span class="ln" style="left:222px;top:36px;width:62px;height:2px"></span>
+<span class="nd is-ok" style="left:288px;top:20px">Sent</span>
+<span class="lb" style="left:350px;top:28px">leaves the list</span>
+<span class="ln" style="left:181px;top:54px;width:2px;height:140px"></span>
+<span class="ln" style="left:181px;top:118px;width:24px;height:2px"></span>
+<span class="nd is-warn" style="left:205px;top:102px">Will be tried again</span>
+<span class="lb" style="left:360px;top:110px">the line failed · the next try is shown · then Waiting again</span>
+<span class="ln" style="left:181px;top:192px;width:24px;height:2px"></span>
+<span class="nd is-bad" style="left:205px;top:176px">Needs review</span>
+<span class="lb" style="left:325px;top:184px">the server refused it · Retry puts it back to Waiting · Remove drops it</span>
+<span class="nd is-bad" style="left:700px;top:20px;background:transparent;box-shadow:inset 0 0 0 1px var(--bad);">Waiting on Sale 7C2A91</span>
+<span class="lb" style="left:700px;top:64px;width:400px;white-space:normal;line-height:1.45">A dependent stays in Waiting and names what holds it. It goes when that item is sent.</span>
+</div></div>
+<div class="sec"><h2>What each row shows</h2><table class="dt "><thead><tr><th>Shown as</th><th>Status</th><th>Tone</th><th>Who acts</th><th>Leaves the list</th></tr></thead><tbody><tr><td>Waiting</td><td>QUEUED</td><td><span class="cx-state cx-state--calm">Waiting</span></td><td>No one</td><td>When sent</td></tr><tr><td>Sending</td><td>SYNCING</td><td><span class="cx-state cx-state--info">Sending</span></td><td>No one</td><td>When sent</td></tr><tr><td>Will be tried again</td><td>FAILED_RETRYABLE</td><td><span class="cx-state cx-state--warn">Will be tried again</span></td><td>No one. The next try is shown</td><td>When sent</td></tr><tr><td>Needs review</td><td>FAILED_BLOCKING</td><td><span class="cx-state cx-state--bad">Needs review</span></td><td>A person, with Retry or Remove</td><td>When retried and sent, or removed</td></tr><tr><td>Waiting on {item}</td><td>Depends on a blocked item</td><td><span class="cx-state cx-state--bad">Waiting on Sale 7C2A91</span></td><td>Whoever acts on the item it waits on</td><td>When that item is sent</td></tr><tr><td>Sent</td><td>SYNCED</td><td><span class="cx-state cx-state--ok">Sent</span></td><td>No one</td><td>At once</td></tr></tbody></table></div>
+<div class="sec" style="display:grid;grid-template-columns:520px 1fr;gap:64px;align-items:start"><div><h2>In the panel</h2><div style="width:520px;background:var(--surface);box-shadow:0 0 0 1px var(--line);border-radius:12px;padding:8px 20px 12px;">
+<div class="dsp-g is-bad"><div class="gh">Needs review · 1</div><div class="qi is-bad"><svg class="ic ic-14" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M1.84 10.33Q2.14 10.4 2.5 10.4H15.5Q15.86 10.4 16.15 10.34L15.04 14.48Q14.58 16.25 12.75 16.25H5.25Q3.42 16.25 2.95 14.48ZM2.37 7.1 5.37 2.35Q5.59 2 6 2H12Q12.41 2 12.63 2.35L15.63 7.1Q15.8 7.36 15.73 7.67Q15.66 7.97 15.4 8.13Q15.14 8.3 14.83 8.23Q14.53 8.16 14.37 7.9L11.59 3.5H6.41L3.63 7.9Q3.47 8.16 3.17 8.23Q2.86 8.3 2.6 8.13Q2.34 7.97 2.27 7.67Q2.2 7.36 2.37 7.1ZM6.5 12C6.28 12 6.1 12.18 6.1 12.4V14.1C6.1 14.32 6.28 14.5 6.5 14.5H7C7.22 14.5 7.4 14.32 7.4 14.1V12.4C7.4 12.18 7.22 12 7 12ZM8.75 12C8.53 12 8.35 12.18 8.35 12.4V14.1C8.35 14.32 8.53 14.5 8.75 14.5H9.25C9.47 14.5 9.65 14.32 9.65 14.1V12.4C9.65 12.18 9.47 12 9.25 12ZM11 12C10.78 12 10.6 12.18 10.6 12.4V14.1C10.6 14.32 10.78 14.5 11 14.5H11.5C11.72 14.5 11.9 14.32 11.9 14.1V12.4C11.9 12.18 11.72 12 11.5 12Z"/><path d="M2.5 7H15.5Q16.75 7 16.75 8.25Q16.75 9.5 15.5 9.5H2.5Q1.25 9.5 1.25 8.25Q1.25 7 2.5 7Z" opacity=".4"/></svg><div class="nm">Sale 7C2A91<small>Spending points needs the internet.</small></div><span class="fig">US$ 42.50</span><span class="tm">08:14</span><div class="qa"><button class="cx-btn" style="height:28px;padding:0 10px;font-size:13px">Retry</button><button class="cx-btn cx-btn--ghost" style="height:28px;padding:0 10px;font-size:13px">Remove</button></div></div></div>
+<div class="dsp-g"><div class="gh">Waiting · 2</div><div class="qi"><svg class="ic ic-14" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M1.84 10.33Q2.14 10.4 2.5 10.4H15.5Q15.86 10.4 16.15 10.34L15.04 14.48Q14.58 16.25 12.75 16.25H5.25Q3.42 16.25 2.95 14.48ZM2.37 7.1 5.37 2.35Q5.59 2 6 2H12Q12.41 2 12.63 2.35L15.63 7.1Q15.8 7.36 15.73 7.67Q15.66 7.97 15.4 8.13Q15.14 8.3 14.83 8.23Q14.53 8.16 14.37 7.9L11.59 3.5H6.41L3.63 7.9Q3.47 8.16 3.17 8.23Q2.86 8.3 2.6 8.13Q2.34 7.97 2.27 7.67Q2.2 7.36 2.37 7.1ZM6.5 12C6.28 12 6.1 12.18 6.1 12.4V14.1C6.1 14.32 6.28 14.5 6.5 14.5H7C7.22 14.5 7.4 14.32 7.4 14.1V12.4C7.4 12.18 7.22 12 7 12ZM8.75 12C8.53 12 8.35 12.18 8.35 12.4V14.1C8.35 14.32 8.53 14.5 8.75 14.5H9.25C9.47 14.5 9.65 14.32 9.65 14.1V12.4C9.65 12.18 9.47 12 9.25 12ZM11 12C10.78 12 10.6 12.18 10.6 12.4V14.1C10.6 14.32 10.78 14.5 11 14.5H11.5C11.72 14.5 11.9 14.32 11.9 14.1V12.4C11.9 12.18 11.72 12 11.5 12Z"/><path d="M2.5 7H15.5Q16.75 7 16.75 8.25Q16.75 9.5 15.5 9.5H2.5Q1.25 9.5 1.25 8.25Q1.25 7 2.5 7Z" opacity=".4"/></svg><div class="nm">Sale 3F81D0</div><span class="fig">US$ 18.00</span><span class="tm">08:21</span></div><div class="qi"><svg class="ic ic-14" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M5.5 8.6Q5.5 8.43 5.51 8.26L12.56 4.18Q13.26 4.53 13.86 5.14Q15.3 6.57 15.3 8.6Q15.3 10.63 13.86 12.06Q12.43 13.5 10.4 13.5Q8.37 13.5 6.94 12.06Q5.5 10.63 5.5 8.6ZM1.54 10.71 -0.54 8.62Q-0.76 8.4 -0.76 8.09Q-0.76 7.78 -0.54 7.56Q-0.32 7.34 -0.01 7.34Q0.3 7.34 0.52 7.56L1.22 8.27Q1.4 4.45 5.13 2.29Q9.82 -0.42 13.98 3.07Q14.22 3.26 14.25 3.57Q14.27 3.88 14.07 4.12Q13.88 4.36 13.57 4.39Q13.26 4.41 13.02 4.21Q9.67 1.4 5.88 3.59Q2.8 5.37 2.72 8.54L3.7 7.56Q3.92 7.34 4.23 7.34Q4.54 7.34 4.76 7.56Q4.98 7.78 4.98 8.09Q4.98 8.4 4.76 8.62L2.66 10.73Q2.57 10.83 2.46 10.89Q2.43 10.9 2.4 10.92Q2.29 10.96 2.17 10.97Q2.02 10.98 1.88 10.94Q1.85 10.93 1.82 10.92Q1.72 10.87 1.63 10.79Q1.58 10.76 1.54 10.71ZM10.25 6.6C9.92 6.6 9.65 6.87 9.65 7.2V10C9.65 10.33 9.92 10.6 10.25 10.6H10.55C10.88 10.6 11.15 10.33 11.15 10V7.2C11.15 6.87 10.88 6.6 10.55 6.6Z"/></svg><div class="nm">Void of sale 3F81D0<small>Will be tried again in 1 min</small></div><span class="fig">US$ 18.00</span><span class="tm">08:22</span></div></div>
+</div></div><div><h2>What is refused, and what Remove does</h2><table class="dt "><thead><tr><th>Operation</th><th>Goes up as</th><th>A person is asked when</th><th>What Remove does</th></tr></thead><tbody><tr><td>Sale</td><td>A sale with the time it was rung, so a price changed since is judged by that time</td><td>The server refuses it: points spent, a product archived, a shift closed</td><td>Drops the sale. The cash is already in the drawer, so Remove asks first</td></tr><tr><td>New customer</td><td>A customer, before any sale that names them</td><td>A phone number the workspace already holds</td><td>Sales that named them wait on the customer, then go as a walk-in if it is removed</td></tr><tr><td>Refund or void</td><td>A reversal, dated when it was done</td><td>Never refused for a missing manager: it goes in for review and says Needs a manager</td><td>Drops the reversal</td></tr></tbody></table></div></div>
+</div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1344}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

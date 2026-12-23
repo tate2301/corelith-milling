@@ -1,14 +1,18 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
+import { useOptionalPageChrome } from "@/components/layout/page-chrome";
 import { X } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 /**
  * The bulk-selection bar, raised once rows are checked.
  *
- * It floats over the list rather than sitting in the page: a bar that scrolls
+ * In the shell it docks beneath the app bar (AB-Record: "The bar does not
+ * change. Actions for the selection dock beneath it."), where it is reachable
+ * at every scroll and the page's own header never moves. Outside the shell —
+ * a dialog, a till — it floats over the list instead: a bar that scrolls
  * away on a long table is a bar you cannot reach at the moment you have
  * finished choosing rows, which is the only moment it exists for.
  *
@@ -31,6 +35,19 @@ export function DataTableFloatingActions({
   onClear,
   className,
 }: DataTableFloatingActionsProps) {
+  const chrome = useOptionalPageChrome();
+
+  // The dock: the strip renders under the app bar, from the page's chrome.
+  useEffect(() => {
+    if (!chrome || count === undefined) return;
+    chrome.setSelection({ count, onClear: onClear ?? (() => {}), children });
+    return () => chrome.setSelection(null);
+    // `children` is a fresh element each render; the strip re-registers on
+    // every change of it, exactly as `PageActions` does.
+  }, [chrome, count, onClear, children]);
+
+  if (chrome && count !== undefined) return null;
+
   return (
     <div
       className={cn(

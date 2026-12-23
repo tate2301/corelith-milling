@@ -11,6 +11,7 @@ import { ManagementSidebar } from "@/components/layout/sidebar/management-sideba
 import { Rail } from "@/components/layout/sidebar/rail";
 import { Sidebar } from "@/components/layout/sidebar/sidebar";
 import { Switcher } from "@/components/layout/sidebar/switcher";
+import { ContextSelector } from "@/components/layout/sidebar/context-selector";
 import { useNavPrefs } from "@/components/layout/sidebar/use-nav-prefs";
 import { useShellNav } from "@/components/layout/shell-nav";
 import { useShell } from "@/components/layout/shell-state";
@@ -29,8 +30,13 @@ function managementCounts(nav: ReturnType<typeof useShellNav>): Record<string, s
   for (const group of nav.managementGroups) {
     for (const item of group.items) {
       if (item.gate.kind !== "settings") continue;
-      const value = nav.managementCounts[item.gate.entry];
-      if (typeof value === "number" && value > 0) out[item.id] = String(value);
+      const entries = typeof item.gate.entry === "string" ? [item.gate.entry] : item.gate.entry;
+      let count = 0;
+      for (const entry of entries) {
+        const val = nav.managementCounts[entry];
+        if (typeof val === "number" && val > 0) count += val;
+      }
+      if (count > 0) out[item.id] = String(count);
     }
   }
   return out;
@@ -102,6 +108,13 @@ export function AppSidebar({ inDrawer = false, railOnly = false }: { inDrawer?: 
       />
     );
   } else {
+    const contextSelector = (
+      <ContextSelector
+        eligibleIndustries={nav.eligibleIndustries}
+        activeContext={nav.activeContext}
+        onSelectContext={nav.setActiveContext}
+      />
+    );
     body = (
       <Sidebar
         groups={nav.groups}
@@ -111,8 +124,9 @@ export function AppSidebar({ inDrawer = false, railOnly = false }: { inDrawer?: 
         prefs={prefs}
         onPref={toggle}
         switcher={<Switcher />}
+        contextSelector={contextSelector}
+        showPlans={nav.showPlans}
         foot={foot}
-        addHref={nav.addHref}
         onNavigate={onNavigate}
         extra={inCrm && !inDrawer ? <SidebarCrmCollections /> : null}
         phone={inDrawer}

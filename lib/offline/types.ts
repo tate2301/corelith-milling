@@ -158,6 +158,8 @@ export type OfflineOutboxSummaryItem = {
   status: OfflineOutboxStatus;
   createdAt: string;
   lastError?: string;
+  /** When the next try goes up — the panel shows it ("Will be tried again in 1 min"). */
+  nextRetryAt?: string;
   blockedByOperationId?: string;
   blockedReason?: string;
 };

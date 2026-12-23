@@ -45,6 +45,24 @@
   color: var(--ink-3);
 }
 
+/* A page-provided mark, whatever the page hands: the bar owns its size
+   (AB-Foundations: the page icon is 16px; AB-Principles 06: a page cannot
+   change the bar). The `.ck` scope that sizes `.ic` is not the bar's. */
+.pgWrap {
+  flex: none;
+  display: inline-flex;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+}
+
+.pgWrap svg,
+.pgWrap img {
+  width: 16px;
+  height: 16px;
+}
+
 .par {
   flex: none;
   color: var(--ink-3);
@@ -423,6 +441,28 @@
 .selection b {
   margin-right: 8px;
   font-weight: 600;
+}
+
+/* ✕ at the strip's right end: the one way out of a selection that
+   picked rows halfway down the list. */
+.selClear {
+  margin-left: auto;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.selClear:hover {
+  background: var(--active);
+  color: var(--ink);
 }
 
 /* The phone's bar: the same bar, folded. */

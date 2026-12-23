@@ -1,0 +1,2570 @@
+{
+  "artboards": [
+    {
+      "file": "Model.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1180,
+      "title": "The composition model and its rules"
+    },
+    {
+      "file": "Problems.dc.html",
+      "x": 1520,
+      "y": 0,
+      "w": 1200,
+      "h": 1180,
+      "title": "Context switches found and fixed"
+    },
+    {
+      "file": "Inspiration.dc.html",
+      "x": 2800,
+      "y": 0,
+      "w": 1200,
+      "h": 1300,
+      "title": "What the field does, and what we took"
+    },
+    {
+      "file": "Registry.dc.html",
+      "x": 4640,
+      "y": 0,
+      "w": 1600,
+      "h": 4708,
+      "title": "The registry: one home, one address, one right"
+    },
+    {
+      "file": "Matrix.dc.html",
+      "x": 6320,
+      "y": 0,
+      "w": 1100,
+      "h": 2827,
+      "title": "Who sees what at Gumbo Stores"
+    },
+    {
+      "file": "SB-owner.dc.html",
+      "x": 0,
+      "y": 4828,
+      "w": 248,
+      "h": 778,
+      "title": "Owner, Tender with Books, People and Stock"
+    },
+    {
+      "file": "SB-owner-kept.dc.html",
+      "x": 328,
+      "y": 4828,
+      "w": 248,
+      "h": 562,
+      "title": "Owner as she keeps it: groups folded, four pages in More, pins"
+    },
+    {
+      "file": "SB-arrange.dc.html",
+      "x": 656,
+      "y": 4828,
+      "w": 248,
+      "h": 560,
+      "title": "Arrange: drag within a group, hide into More"
+    },
+    {
+      "file": "SB-manager.dc.html",
+      "x": 984,
+      "y": 4828,
+      "w": 248,
+      "h": 682,
+      "title": "Shop manager"
+    },
+    {
+      "file": "SB-cashier.dc.html",
+      "x": 1312,
+      "y": 4828,
+      "w": 248,
+      "h": 560,
+      "title": "Cashier in the back office"
+    },
+    {
+      "file": "SB-accountant.dc.html",
+      "x": 1640,
+      "y": 4828,
+      "w": 248,
+      "h": 560,
+      "title": "Outside accountant"
+    },
+    {
+      "file": "SB-starter.dc.html",
+      "x": 1968,
+      "y": 4828,
+      "w": 248,
+      "h": 614,
+      "title": "Starter workspace, Tender only"
+    },
+    {
+      "file": "SB-mine.dc.html",
+      "x": 2296,
+      "y": 4828,
+      "w": 248,
+      "h": 692,
+      "title": "A mine with a shop: Huchu and Tender"
+    },
+    {
+      "file": "SB-bursar.dc.html",
+      "x": 2624,
+      "y": 4828,
+      "w": 248,
+      "h": 588,
+      "title": "A school: Campus, bursar"
+    },
+    {
+      "file": "SB-crm-sales.dc.html",
+      "x": 2952,
+      "y": 4828,
+      "w": 248,
+      "h": 619,
+      "title": "CRM: Corelith's own sales lead"
+    },
+    {
+      "file": "SB-crm-fitter.dc.html",
+      "x": 3280,
+      "y": 4828,
+      "w": 248,
+      "h": 560,
+      "title": "CRM for a fitting firm: the trade's own words"
+    },
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 6828,
+      "w": 1440,
+      "h": 1080,
+      "title": "Customer record, details panel open",
+      "expand": "fill"
+    },
+    {
+      "file": "RecordPanelShut.dc.html",
+      "x": 1520,
+      "y": 6828,
+      "w": 1440,
+      "h": 1080,
+      "title": "Customer record, details panel hidden",
+      "expand": "fill"
+    },
+    {
+      "file": "Rail.dc.html",
+      "x": 3040,
+      "y": 6828,
+      "w": 1440,
+      "h": 1080,
+      "title": "Sidebar collapsed to the rail, flyout on Sales",
+      "expand": "fill"
+    },
+    {
+      "file": "Peek.dc.html",
+      "x": 0,
+      "y": 8028,
+      "w": 1440,
+      "h": 1080,
+      "title": "Sales, a sale open in the panel",
+      "expand": "fill"
+    },
+    {
+      "file": "Jump.dc.html",
+      "x": 1520,
+      "y": 8028,
+      "w": 1440,
+      "h": 1080,
+      "title": "Open in Books: same tree, the highlight moves",
+      "expand": "fill"
+    },
+    {
+      "file": "CRM-Deal.dc.html",
+      "x": 0,
+      "y": 9508,
+      "w": 1440,
+      "h": 1000,
+      "title": "CRM: a deal, details panel open",
+      "expand": "fill"
+    },
+    {
+      "file": "CRM-Pipeline.dc.html",
+      "x": 1520,
+      "y": 9508,
+      "w": 1440,
+      "h": 1000,
+      "title": "CRM: the pipeline, a deal open in the panel",
+      "expand": "fill"
+    },
+    {
+      "file": "Parts.dc.html",
+      "x": 0,
+      "y": 10908,
+      "w": 1100,
+      "h": 560,
+      "title": "Sidebar parts and their states"
+    },
+    {
+      "file": "Switcher.dc.html",
+      "x": 1180,
+      "y": 10908,
+      "w": 600,
+      "h": 560,
+      "title": "The switcher: workspace and person in one place"
+    },
+    {
+      "file": "Phone.dc.html",
+      "x": 1860,
+      "y": 10908,
+      "w": 390,
+      "h": 844,
+      "title": "Phone: the bottom bar, More holds the same tree"
+    },
+    {
+      "file": "SB-owner-dark.dc.html",
+      "x": 0,
+      "y": 12808,
+      "w": 248,
+      "h": 778,
+      "title": "Owner, Tender with Books, People and Stock (dark)"
+    },
+    {
+      "file": "SB-owner-kept-dark.dc.html",
+      "x": 328,
+      "y": 12808,
+      "w": 248,
+      "h": 562,
+      "title": "Owner as she keeps it: groups folded, four pages in More, pins (dark)"
+    },
+    {
+      "file": "SB-arrange-dark.dc.html",
+      "x": 656,
+      "y": 12808,
+      "w": 248,
+      "h": 560,
+      "title": "Arrange: drag within a group, hide into More (dark)"
+    },
+    {
+      "file": "SB-manager-dark.dc.html",
+      "x": 984,
+      "y": 12808,
+      "w": 248,
+      "h": 682,
+      "title": "Shop manager (dark)"
+    },
+    {
+      "file": "SB-cashier-dark.dc.html",
+      "x": 1312,
+      "y": 12808,
+      "w": 248,
+      "h": 560,
+      "title": "Cashier in the back office (dark)"
+    },
+    {
+      "file": "SB-accountant-dark.dc.html",
+      "x": 1640,
+      "y": 12808,
+      "w": 248,
+      "h": 560,
+      "title": "Outside accountant (dark)"
+    },
+    {
+      "file": "SB-starter-dark.dc.html",
+      "x": 1968,
+      "y": 12808,
+      "w": 248,
+      "h": 614,
+      "title": "Starter workspace, Tender only (dark)"
+    },
+    {
+      "file": "SB-mine-dark.dc.html",
+      "x": 2296,
+      "y": 12808,
+      "w": 248,
+      "h": 692,
+      "title": "A mine with a shop: Huchu and Tender (dark)"
+    },
+    {
+      "file": "SB-bursar-dark.dc.html",
+      "x": 2624,
+      "y": 12808,
+      "w": 248,
+      "h": 588,
+      "title": "A school: Campus, bursar (dark)"
+    },
+    {
+      "file": "SB-crm-sales-dark.dc.html",
+      "x": 2952,
+      "y": 12808,
+      "w": 248,
+      "h": 619,
+      "title": "CRM: Corelith's own sales lead (dark)"
+    },
+    {
+      "file": "SB-crm-fitter-dark.dc.html",
+      "x": 3280,
+      "y": 12808,
+      "w": 248,
+      "h": 560,
+      "title": "CRM for a fitting firm: the trade's own words (dark)"
+    },
+    {
+      "file": "Main-dark.dc.html",
+      "x": 0,
+      "y": 14808,
+      "w": 1440,
+      "h": 1080,
+      "title": "Customer record, details panel open (dark)",
+      "expand": "fill"
+    },
+    {
+      "file": "RecordPanelShut-dark.dc.html",
+      "x": 1520,
+      "y": 14808,
+      "w": 1440,
+      "h": 1080,
+      "title": "Customer record, details panel hidden (dark)",
+      "expand": "fill"
+    },
+    {
+      "file": "Rail-dark.dc.html",
+      "x": 3040,
+      "y": 14808,
+      "w": 1440,
+      "h": 1080,
+      "title": "Sidebar collapsed to the rail, flyout on Sales (dark)",
+      "expand": "fill"
+    },
+    {
+      "file": "Peek-dark.dc.html",
+      "x": 0,
+      "y": 16008,
+      "w": 1440,
+      "h": 1080,
+      "title": "Sales, a sale open in the panel (dark)",
+      "expand": "fill"
+    },
+    {
+      "file": "Jump-dark.dc.html",
+      "x": 1520,
+      "y": 16008,
+      "w": 1440,
+      "h": 1080,
+      "title": "Open in Books: same tree, the highlight moves (dark)",
+      "expand": "fill"
+    },
+    {
+      "file": "CRM-Deal-dark.dc.html",
+      "x": 0,
+      "y": 17488,
+      "w": 1440,
+      "h": 1000,
+      "title": "CRM: a deal, details panel open (dark)",
+      "expand": "fill"
+    },
+    {
+      "file": "CRM-Pipeline-dark.dc.html",
+      "x": 1520,
+      "y": 17488,
+      "w": 1440,
+      "h": 1000,
+      "title": "CRM: the pipeline, a deal open in the panel (dark)",
+      "expand": "fill"
+    },
+    {
+      "file": "Parts-dark.dc.html",
+      "x": 0,
+      "y": 18888,
+      "w": 1100,
+      "h": 560,
+      "title": "Sidebar parts and their states (dark)"
+    },
+    {
+      "file": "Switcher-dark.dc.html",
+      "x": 1180,
+      "y": 18888,
+      "w": 600,
+      "h": 560,
+      "title": "The switcher: workspace and person in one place (dark)"
+    },
+    {
+      "file": "Phone-dark.dc.html",
+      "x": 1860,
+      "y": 18888,
+      "w": 390,
+      "h": 844,
+      "title": "Phone: the bottom bar, More holds the same tree (dark)"
+    },
+    {
+      "file": "AppBar.dc.html",
+      "x": 2330,
+      "y": 10908,
+      "w": 1440,
+      "h": 1300,
+      "title": "App bar and button groups"
+    },
+    {
+      "file": "AppBar-dark.dc.html",
+      "x": 2330,
+      "y": 18888,
+      "w": 1440,
+      "h": 1300,
+      "title": "App bar and button groups (dark)"
+    },
+    {
+      "file": "AB-Principles.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1200,
+      "h": 715,
+      "title": "App bar: principles",
+      "page": "appbar"
+    },
+    {
+      "file": "AB-Foundations.dc.html",
+      "x": 1280,
+      "y": 0,
+      "w": 1200,
+      "h": 2541,
+      "title": "App bar: foundations",
+      "page": "appbar"
+    },
+    {
+      "file": "AB-Page.dc.html",
+      "x": 0,
+      "y": 2661,
+      "w": 1440,
+      "h": 807,
+      "title": "App bar: list pages",
+      "page": "appbar"
+    },
+    {
+      "file": "AB-Record.dc.html",
+      "x": 1520,
+      "y": 2661,
+      "w": 1440,
+      "h": 741,
+      "title": "App bar: records",
+      "page": "appbar"
+    },
+    {
+      "file": "AB-Tools.dc.html",
+      "x": 3040,
+      "y": 2661,
+      "w": 1440,
+      "h": 1479,
+      "title": "App bar: tools and signals",
+      "page": "appbar"
+    },
+    {
+      "file": "AB-Responsive.dc.html",
+      "x": 4560,
+      "y": 2661,
+      "w": 1440,
+      "h": 764,
+      "title": "App bar: widths and phone",
+      "page": "appbar"
+    },
+    {
+      "file": "AB-Open.dc.html",
+      "x": 6080,
+      "y": 2661,
+      "w": 1440,
+      "h": 1383,
+      "title": "App bar: menus and panels",
+      "page": "appbar"
+    },
+    {
+      "file": "AB-Page-dark.dc.html",
+      "x": 0,
+      "y": 4561,
+      "w": 1440,
+      "h": 807,
+      "title": "App bar: list pages (dark)",
+      "page": "appbar"
+    },
+    {
+      "file": "AB-Record-dark.dc.html",
+      "x": 1520,
+      "y": 4561,
+      "w": 1440,
+      "h": 741,
+      "title": "App bar: records (dark)",
+      "page": "appbar"
+    },
+    {
+      "file": "AB-Tools-dark.dc.html",
+      "x": 3040,
+      "y": 4561,
+      "w": 1440,
+      "h": 1479,
+      "title": "App bar: tools and signals (dark)",
+      "page": "appbar"
+    },
+    {
+      "file": "AB-Responsive-dark.dc.html",
+      "x": 4560,
+      "y": 4561,
+      "w": 1440,
+      "h": 764,
+      "title": "App bar: widths and phone (dark)",
+      "page": "appbar"
+    },
+    {
+      "file": "AB-Open-dark.dc.html",
+      "x": 6080,
+      "y": 4561,
+      "w": 1440,
+      "h": 1383,
+      "title": "App bar: menus and panels (dark)",
+      "page": "appbar"
+    },
+    {
+      "file": "SY-Principles.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1200,
+      "h": 662,
+      "title": "Offline and sync: rules",
+      "page": "sync"
+    },
+    {
+      "file": "SY-Service.dc.html",
+      "x": 1280,
+      "y": 0,
+      "w": 1200,
+      "h": 1693,
+      "title": "Offline and sync: the service",
+      "page": "sync"
+    },
+    {
+      "file": "SY-Limits.dc.html",
+      "x": 2560,
+      "y": 0,
+      "w": 1200,
+      "h": 1797,
+      "title": "Offline and sync: limits and guards",
+      "page": "sync"
+    },
+    {
+      "file": "SY-States.dc.html",
+      "x": 0,
+      "y": 2217,
+      "w": 1440,
+      "h": 1275,
+      "title": "Offline and sync: the six states",
+      "page": "sync"
+    },
+    {
+      "file": "SY-Panel.dc.html",
+      "x": 1520,
+      "y": 2217,
+      "w": 1440,
+      "h": 2165,
+      "title": "Offline and sync: Device sync",
+      "page": "sync"
+    },
+    {
+      "file": "SY-Queue.dc.html",
+      "x": 3040,
+      "y": 2217,
+      "w": 1440,
+      "h": 1344,
+      "title": "Offline and sync: waiting actions",
+      "page": "sync"
+    },
+    {
+      "file": "SY-Pages.dc.html",
+      "x": 4560,
+      "y": 2217,
+      "w": 1440,
+      "h": 1066,
+      "title": "Offline and sync: pages and records",
+      "page": "sync"
+    },
+    {
+      "file": "SY-Till.dc.html",
+      "x": 6080,
+      "y": 2217,
+      "w": 1440,
+      "h": 1208,
+      "title": "Offline and sync: the till",
+      "page": "sync"
+    },
+    {
+      "file": "SY-Phone.dc.html",
+      "x": 7600,
+      "y": 2217,
+      "w": 1440,
+      "h": 824,
+      "title": "Offline and sync: phone",
+      "page": "sync"
+    },
+    {
+      "file": "SY-States-dark.dc.html",
+      "x": 0,
+      "y": 4802,
+      "w": 1440,
+      "h": 1275,
+      "title": "Offline and sync: the six states (dark)",
+      "page": "sync"
+    },
+    {
+      "file": "SY-Panel-dark.dc.html",
+      "x": 1520,
+      "y": 4802,
+      "w": 1440,
+      "h": 2165,
+      "title": "Offline and sync: Device sync (dark)",
+      "page": "sync"
+    },
+    {
+      "file": "SY-Queue-dark.dc.html",
+      "x": 3040,
+      "y": 4802,
+      "w": 1440,
+      "h": 1344,
+      "title": "Offline and sync: waiting actions (dark)",
+      "page": "sync"
+    },
+    {
+      "file": "SY-Pages-dark.dc.html",
+      "x": 4560,
+      "y": 4802,
+      "w": 1440,
+      "h": 1066,
+      "title": "Offline and sync: pages and records (dark)",
+      "page": "sync"
+    },
+    {
+      "file": "SY-Till-dark.dc.html",
+      "x": 6080,
+      "y": 4802,
+      "w": 1440,
+      "h": 1208,
+      "title": "Offline and sync: the till (dark)",
+      "page": "sync"
+    },
+    {
+      "file": "SY-Phone-dark.dc.html",
+      "x": 7600,
+      "y": 4802,
+      "w": 1440,
+      "h": 824,
+      "title": "Offline and sync: phone (dark)",
+      "page": "sync"
+    },
+    {
+      "file": "SU-Principles.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1200,
+      "h": 979,
+      "title": "Guided setup: rules",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Map.dc.html",
+      "x": 1280,
+      "y": 0,
+      "w": 1200,
+      "h": 1187,
+      "title": "Guided setup: seven tracks",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Gaps.dc.html",
+      "x": 2560,
+      "y": 0,
+      "w": 1200,
+      "h": 941,
+      "title": "Guided setup: what the code has to do first",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Start.dc.html",
+      "x": 0,
+      "y": 1607,
+      "w": 1440,
+      "h": 1153,
+      "title": "Guided setup: the start",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Retail-1.dc.html",
+      "x": 1520,
+      "y": 1607,
+      "w": 1440,
+      "h": 1501,
+      "title": "Guided setup: Retail 1",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Retail-2.dc.html",
+      "x": 3040,
+      "y": 1607,
+      "w": 1440,
+      "h": 1675,
+      "title": "Guided setup: Retail 2",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Retail-3.dc.html",
+      "x": 4560,
+      "y": 1607,
+      "w": 1440,
+      "h": 1501,
+      "title": "Guided setup: Retail 3",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Retail-4.dc.html",
+      "x": 6080,
+      "y": 1607,
+      "w": 1440,
+      "h": 1501,
+      "title": "Guided setup: Retail 4",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Retail-5.dc.html",
+      "x": 7600,
+      "y": 1607,
+      "w": 1440,
+      "h": 783,
+      "title": "Guided setup: Retail 5",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Payroll-1.dc.html",
+      "x": 0,
+      "y": 3702,
+      "w": 1440,
+      "h": 1501,
+      "title": "Guided setup: Payroll 1",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Payroll-2.dc.html",
+      "x": 1520,
+      "y": 3702,
+      "w": 1440,
+      "h": 1621,
+      "title": "Guided setup: Payroll 2",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Payroll-3.dc.html",
+      "x": 3040,
+      "y": 3702,
+      "w": 1440,
+      "h": 1461,
+      "title": "Guided setup: Payroll 3",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Schools.dc.html",
+      "x": 0,
+      "y": 5743,
+      "w": 1440,
+      "h": 1243,
+      "title": "Guided setup: Schools",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Gold.dc.html",
+      "x": 1520,
+      "y": 5743,
+      "w": 1440,
+      "h": 1107,
+      "title": "Guided setup: Gold",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Workshop.dc.html",
+      "x": 3040,
+      "y": 5743,
+      "w": 1440,
+      "h": 1140,
+      "title": "Guided setup: Workshop",
+      "page": "setup"
+    },
+    {
+      "file": "SU-CRM.dc.html",
+      "x": 4560,
+      "y": 5743,
+      "w": 1440,
+      "h": 1261,
+      "title": "Guided setup: CRM",
+      "page": "setup"
+    },
+    {
+      "file": "SU-General.dc.html",
+      "x": 6080,
+      "y": 5743,
+      "w": 1440,
+      "h": 1107,
+      "title": "Guided setup: General",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Home.dc.html",
+      "x": 0,
+      "y": 7424,
+      "w": 1440,
+      "h": 1019,
+      "title": "Guided setup: Finish setting up",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Resume.dc.html",
+      "x": 1520,
+      "y": 7424,
+      "w": 1440,
+      "h": 1260,
+      "title": "Guided setup: resume and blocked steps",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Phone.dc.html",
+      "x": 3040,
+      "y": 7424,
+      "w": 1440,
+      "h": 892,
+      "title": "Guided setup: phone",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Start-dark.dc.html",
+      "x": 0,
+      "y": 9104,
+      "w": 1440,
+      "h": 1153,
+      "title": "Guided setup: the start (dark)",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Retail-1-dark.dc.html",
+      "x": 1520,
+      "y": 9104,
+      "w": 1440,
+      "h": 1501,
+      "title": "Guided setup: Retail 1 (dark)",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Retail-2-dark.dc.html",
+      "x": 3040,
+      "y": 9104,
+      "w": 1440,
+      "h": 1675,
+      "title": "Guided setup: Retail 2 (dark)",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Retail-3-dark.dc.html",
+      "x": 4560,
+      "y": 9104,
+      "w": 1440,
+      "h": 1501,
+      "title": "Guided setup: Retail 3 (dark)",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Retail-4-dark.dc.html",
+      "x": 6080,
+      "y": 9104,
+      "w": 1440,
+      "h": 1501,
+      "title": "Guided setup: Retail 4 (dark)",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Retail-5-dark.dc.html",
+      "x": 7600,
+      "y": 9104,
+      "w": 1440,
+      "h": 783,
+      "title": "Guided setup: Retail 5 (dark)",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Payroll-1-dark.dc.html",
+      "x": 0,
+      "y": 11199,
+      "w": 1440,
+      "h": 1501,
+      "title": "Guided setup: Payroll 1 (dark)",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Payroll-2-dark.dc.html",
+      "x": 1520,
+      "y": 11199,
+      "w": 1440,
+      "h": 1621,
+      "title": "Guided setup: Payroll 2 (dark)",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Payroll-3-dark.dc.html",
+      "x": 3040,
+      "y": 11199,
+      "w": 1440,
+      "h": 1461,
+      "title": "Guided setup: Payroll 3 (dark)",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Schools-dark.dc.html",
+      "x": 0,
+      "y": 13240,
+      "w": 1440,
+      "h": 1243,
+      "title": "Guided setup: Schools (dark)",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Gold-dark.dc.html",
+      "x": 1520,
+      "y": 13240,
+      "w": 1440,
+      "h": 1107,
+      "title": "Guided setup: Gold (dark)",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Workshop-dark.dc.html",
+      "x": 3040,
+      "y": 13240,
+      "w": 1440,
+      "h": 1140,
+      "title": "Guided setup: Workshop (dark)",
+      "page": "setup"
+    },
+    {
+      "file": "SU-CRM-dark.dc.html",
+      "x": 4560,
+      "y": 13240,
+      "w": 1440,
+      "h": 1261,
+      "title": "Guided setup: CRM (dark)",
+      "page": "setup"
+    },
+    {
+      "file": "SU-General-dark.dc.html",
+      "x": 6080,
+      "y": 13240,
+      "w": 1440,
+      "h": 1107,
+      "title": "Guided setup: General (dark)",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Home-dark.dc.html",
+      "x": 0,
+      "y": 14921,
+      "w": 1440,
+      "h": 1019,
+      "title": "Guided setup: Finish setting up (dark)",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Resume-dark.dc.html",
+      "x": 1520,
+      "y": 14921,
+      "w": 1440,
+      "h": 1260,
+      "title": "Guided setup: resume and blocked steps (dark)",
+      "page": "setup"
+    },
+    {
+      "file": "SU-Phone-dark.dc.html",
+      "x": 3040,
+      "y": 14921,
+      "w": 1440,
+      "h": 892,
+      "title": "Guided setup: phone (dark)",
+      "page": "setup"
+    },
+    {
+      "file": "PL-brief.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1360,
+      "h": 1500,
+      "title": "The brief",
+      "page": "plan"
+    },
+    {
+      "file": "PL-law.dc.html",
+      "x": 1440,
+      "y": 0,
+      "w": 1360,
+      "h": 1300,
+      "title": "The law, rule by rule",
+      "page": "plan"
+    },
+    {
+      "file": "PL-sections.dc.html",
+      "x": 2880,
+      "y": 0,
+      "w": 1360,
+      "h": 820,
+      "title": "The eight sections",
+      "page": "plan"
+    },
+    {
+      "file": "PL-tests.dc.html",
+      "x": 4320,
+      "y": 0,
+      "w": 1360,
+      "h": 1180,
+      "title": "Numbers and tests",
+      "page": "plan"
+    },
+    {
+      "file": "LG-registry.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1480,
+      "h": 8000,
+      "title": "The registry, row by row",
+      "page": "ledger"
+    },
+    {
+      "file": "LG-rest.dc.html",
+      "x": 1560,
+      "y": 0,
+      "w": 1480,
+      "h": 2800,
+      "title": "Pages the registry never listed",
+      "page": "ledger"
+    },
+    {
+      "file": "LG-management.dc.html",
+      "x": 3120,
+      "y": 0,
+      "w": 1480,
+      "h": 3200,
+      "title": "Management, row by row",
+      "page": "ledger"
+    },
+    {
+      "file": "TR-slots.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1360,
+      "h": 1160,
+      "title": "The tree, in nine slots",
+      "page": "tree"
+    },
+    {
+      "file": "TR-destinations.dc.html",
+      "x": 1440,
+      "y": 0,
+      "w": 1480,
+      "h": 4300,
+      "title": "Every destination",
+      "page": "tree"
+    },
+    {
+      "file": "RC-business.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 652,
+      "title": "Business",
+      "page": "recipes"
+    },
+    {
+      "file": "RC-sales.dc.html",
+      "x": 328,
+      "y": 0,
+      "w": 248,
+      "h": 615,
+      "title": "Sales and CRM on Business",
+      "page": "recipes"
+    },
+    {
+      "file": "RC-retail.dc.html",
+      "x": 656,
+      "y": 0,
+      "w": 248,
+      "h": 714,
+      "title": "Retail",
+      "page": "recipes"
+    },
+    {
+      "file": "RC-schools.dc.html",
+      "x": 984,
+      "y": 0,
+      "w": 248,
+      "h": 682,
+      "title": "Schools",
+      "page": "recipes"
+    },
+    {
+      "file": "RC-gold.dc.html",
+      "x": 1312,
+      "y": 0,
+      "w": 248,
+      "h": 652,
+      "title": "Gold operations",
+      "page": "recipes"
+    },
+    {
+      "file": "RC-workshop.dc.html",
+      "x": 1640,
+      "y": 0,
+      "w": 248,
+      "h": 684,
+      "title": "Workshop",
+      "page": "recipes"
+    },
+    {
+      "file": "RC-payroll.dc.html",
+      "x": 1968,
+      "y": 0,
+      "w": 248,
+      "h": 560,
+      "title": "Payroll only",
+      "page": "recipes"
+    },
+    {
+      "file": "RC-milling.dc.html",
+      "x": 2296,
+      "y": 0,
+      "w": 248,
+      "h": 615,
+      "title": "Milling, quote only",
+      "page": "recipes"
+    },
+    {
+      "file": "RC-business-dark.dc.html",
+      "x": 0,
+      "y": 1120,
+      "w": 248,
+      "h": 652,
+      "title": "Business (dark)",
+      "page": "recipes"
+    },
+    {
+      "file": "RC-sales-dark.dc.html",
+      "x": 328,
+      "y": 1120,
+      "w": 248,
+      "h": 615,
+      "title": "Sales and CRM on Business (dark)",
+      "page": "recipes"
+    },
+    {
+      "file": "RC-retail-dark.dc.html",
+      "x": 656,
+      "y": 1120,
+      "w": 248,
+      "h": 714,
+      "title": "Retail (dark)",
+      "page": "recipes"
+    },
+    {
+      "file": "RC-schools-dark.dc.html",
+      "x": 984,
+      "y": 1120,
+      "w": 248,
+      "h": 682,
+      "title": "Schools (dark)",
+      "page": "recipes"
+    },
+    {
+      "file": "RC-gold-dark.dc.html",
+      "x": 1312,
+      "y": 1120,
+      "w": 248,
+      "h": 652,
+      "title": "Gold operations (dark)",
+      "page": "recipes"
+    },
+    {
+      "file": "RC-workshop-dark.dc.html",
+      "x": 1640,
+      "y": 1120,
+      "w": 248,
+      "h": 684,
+      "title": "Workshop (dark)",
+      "page": "recipes"
+    },
+    {
+      "file": "RC-payroll-dark.dc.html",
+      "x": 1968,
+      "y": 1120,
+      "w": 248,
+      "h": 560,
+      "title": "Payroll only (dark)",
+      "page": "recipes"
+    },
+    {
+      "file": "RC-milling-dark.dc.html",
+      "x": 2296,
+      "y": 1120,
+      "w": 248,
+      "h": 615,
+      "title": "Milling, quote only (dark)",
+      "page": "recipes"
+    },
+    {
+      "file": "CX-mine.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 724,
+      "title": "The mine is the current industry",
+      "page": "context"
+    },
+    {
+      "file": "CX-shop.dc.html",
+      "x": 328,
+      "y": 0,
+      "w": 248,
+      "h": 786,
+      "title": "Retail is the current industry",
+      "page": "context"
+    },
+    {
+      "file": "CX-overview.dc.html",
+      "x": 656,
+      "y": 0,
+      "w": 248,
+      "h": 560,
+      "title": "Company overview",
+      "page": "context"
+    },
+    {
+      "file": "CX-menu.dc.html",
+      "x": 984,
+      "y": 0,
+      "w": 560,
+      "h": 360,
+      "title": "The industry menu",
+      "page": "context"
+    },
+    {
+      "file": "CX-rules.dc.html",
+      "x": 1624,
+      "y": 0,
+      "w": 1360,
+      "h": 1000,
+      "title": "When the selector shows",
+      "page": "context"
+    },
+    {
+      "file": "CX-mine-dark.dc.html",
+      "x": 0,
+      "y": 1280,
+      "w": 248,
+      "h": 724,
+      "title": "The mine is the current industry (dark)",
+      "page": "context"
+    },
+    {
+      "file": "CX-shop-dark.dc.html",
+      "x": 328,
+      "y": 1280,
+      "w": 248,
+      "h": 786,
+      "title": "Retail is the current industry (dark)",
+      "page": "context"
+    },
+    {
+      "file": "CX-overview-dark.dc.html",
+      "x": 656,
+      "y": 1280,
+      "w": 248,
+      "h": 560,
+      "title": "Company overview (dark)",
+      "page": "context"
+    },
+    {
+      "file": "CX-menu-dark.dc.html",
+      "x": 984,
+      "y": 1280,
+      "w": 560,
+      "h": 360,
+      "title": "The industry menu (dark)",
+      "page": "context"
+    },
+    {
+      "file": "WK-mywork.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "My work",
+      "page": "work"
+    },
+    {
+      "file": "WK-plans.dc.html",
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Plans and apps, overview",
+      "page": "work"
+    },
+    {
+      "file": "WK-discover.dc.html",
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Plans and apps, discover",
+      "page": "work"
+    },
+    {
+      "file": "WK-checkout.dc.html",
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Adding an app",
+      "page": "work"
+    },
+    {
+      "file": "WK-vane.dc.html",
+      "x": 6080,
+      "y": 0,
+      "w": 440,
+      "h": 640,
+      "title": "Vane, morning brief",
+      "page": "work"
+    },
+    {
+      "file": "WK-mywork-dark.dc.html",
+      "x": 0,
+      "y": 1060,
+      "w": 1440,
+      "h": 900,
+      "title": "My work (dark)",
+      "page": "work"
+    },
+    {
+      "file": "WK-plans-dark.dc.html",
+      "x": 1520,
+      "y": 1060,
+      "w": 1440,
+      "h": 900,
+      "title": "Plans and apps, overview (dark)",
+      "page": "work"
+    },
+    {
+      "file": "WK-discover-dark.dc.html",
+      "x": 3040,
+      "y": 1060,
+      "w": 1440,
+      "h": 900,
+      "title": "Plans and apps, discover (dark)",
+      "page": "work"
+    },
+    {
+      "file": "WK-checkout-dark.dc.html",
+      "x": 4560,
+      "y": 1060,
+      "w": 1440,
+      "h": 900,
+      "title": "Adding an app (dark)",
+      "page": "work"
+    },
+    {
+      "file": "WK-vane-dark.dc.html",
+      "x": 6080,
+      "y": 1060,
+      "w": 440,
+      "h": 640,
+      "title": "Vane, morning brief (dark)",
+      "page": "work"
+    },
+    {
+      "file": "ST-rail.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "The rail, flyout on Finance",
+      "page": "states"
+    },
+    {
+      "file": "ST-phone.dc.html",
+      "x": 1520,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Phone, My work and the bottom bar",
+      "page": "states"
+    },
+    {
+      "file": "ST-phone-more.dc.html",
+      "x": 1990,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Phone, More holds the same tree",
+      "page": "states"
+    },
+    {
+      "file": "ST-buy.dc.html",
+      "x": 2460,
+      "y": 0,
+      "w": 916,
+      "h": 900,
+      "title": "A module is bought: Sales appears, nothing else moves",
+      "page": "states"
+    },
+    {
+      "file": "ST-down.dc.html",
+      "x": 3456,
+      "y": 0,
+      "w": 1100,
+      "h": 720,
+      "title": "After a downgrade: the row is gone, the address says why",
+      "page": "states"
+    },
+    {
+      "file": "ST-rail-dark.dc.html",
+      "x": 0,
+      "y": 1060,
+      "w": 1440,
+      "h": 900,
+      "title": "The rail, flyout on Finance (dark)",
+      "page": "states"
+    },
+    {
+      "file": "ST-phone-dark.dc.html",
+      "x": 1520,
+      "y": 1060,
+      "w": 390,
+      "h": 844,
+      "title": "Phone, My work and the bottom bar (dark)",
+      "page": "states"
+    },
+    {
+      "file": "ST-phone-more-dark.dc.html",
+      "x": 1990,
+      "y": 1060,
+      "w": 390,
+      "h": 844,
+      "title": "Phone, More holds the same tree (dark)",
+      "page": "states"
+    },
+    {
+      "file": "ST-buy-dark.dc.html",
+      "x": 2460,
+      "y": 1060,
+      "w": 916,
+      "h": 900,
+      "title": "A module is bought: Sales appears, nothing else moves (dark)",
+      "page": "states"
+    },
+    {
+      "file": "ST-down-dark.dc.html",
+      "x": 3456,
+      "y": 1060,
+      "w": 1100,
+      "h": 720,
+      "title": "After a downgrade: the row is gone, the address says why (dark)",
+      "page": "states"
+    },
+    {
+      "file": "BM-map.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1360,
+      "h": 1500,
+      "title": "Build map",
+      "page": "build"
+    },
+    {
+      "file": "KB-delivery.dc.html",
+      "x": 1440,
+      "y": 0,
+      "w": 1720,
+      "h": 5200,
+      "title": "Delivery Kanban",
+      "page": "build"
+    },
+    {
+      "file": "KB-delivery-dark.dc.html",
+      "x": 3240,
+      "y": 0,
+      "w": 1720,
+      "h": 5200,
+      "title": "Delivery Kanban (dark)",
+      "page": "build"
+    },
+    {
+      "file": "RS-retail-0.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 714,
+      "title": "Retail: owner",
+      "page": "roles"
+    },
+    {
+      "file": "RS-retail-1.dc.html",
+      "x": 328,
+      "y": 0,
+      "w": 248,
+      "h": 614,
+      "title": "Retail: shop manager",
+      "page": "roles"
+    },
+    {
+      "file": "RS-retail-2.dc.html",
+      "x": 656,
+      "y": 0,
+      "w": 248,
+      "h": 560,
+      "title": "Retail: cashier",
+      "page": "roles"
+    },
+    {
+      "file": "RS-retail-3.dc.html",
+      "x": 984,
+      "y": 0,
+      "w": 248,
+      "h": 560,
+      "title": "Retail: accountant",
+      "page": "roles"
+    },
+    {
+      "file": "RS-school-4.dc.html",
+      "x": 0,
+      "y": 1054,
+      "w": 248,
+      "h": 614,
+      "title": "School: head",
+      "page": "roles"
+    },
+    {
+      "file": "RS-school-5.dc.html",
+      "x": 328,
+      "y": 1054,
+      "w": 248,
+      "h": 588,
+      "title": "School: bursar",
+      "page": "roles"
+    },
+    {
+      "file": "RS-school-6.dc.html",
+      "x": 656,
+      "y": 1054,
+      "w": 248,
+      "h": 560,
+      "title": "School: Form 3 teacher",
+      "page": "roles"
+    },
+    {
+      "file": "RS-school-7.dc.html",
+      "x": 984,
+      "y": 1054,
+      "w": 248,
+      "h": 560,
+      "title": "School: accountant",
+      "page": "roles"
+    },
+    {
+      "file": "RS-mine-8.dc.html",
+      "x": 0,
+      "y": 2008,
+      "w": 248,
+      "h": 684,
+      "title": "Mine: owner",
+      "page": "roles"
+    },
+    {
+      "file": "RS-mine-9.dc.html",
+      "x": 328,
+      "y": 2008,
+      "w": 248,
+      "h": 584,
+      "title": "Mine: Mine manager",
+      "page": "roles"
+    },
+    {
+      "file": "RS-mine-10.dc.html",
+      "x": 656,
+      "y": 2008,
+      "w": 248,
+      "h": 560,
+      "title": "Mine: Plant supervisor",
+      "page": "roles"
+    },
+    {
+      "file": "RS-mine-11.dc.html",
+      "x": 984,
+      "y": 2008,
+      "w": 248,
+      "h": 582,
+      "title": "Mine: accountant",
+      "page": "roles"
+    },
+    {
+      "file": "RS-mill-12.dc.html",
+      "x": 0,
+      "y": 3032,
+      "w": 248,
+      "h": 615,
+      "title": "Mill: Owner",
+      "page": "roles"
+    },
+    {
+      "file": "RS-mill-13.dc.html",
+      "x": 328,
+      "y": 3032,
+      "w": 248,
+      "h": 583,
+      "title": "Mill: Mill manager",
+      "page": "roles"
+    },
+    {
+      "file": "RS-mill-14.dc.html",
+      "x": 656,
+      "y": 3032,
+      "w": 248,
+      "h": 560,
+      "title": "Mill: Weighbridge clerk",
+      "page": "roles"
+    },
+    {
+      "file": "RS-mill-15.dc.html",
+      "x": 984,
+      "y": 3032,
+      "w": 248,
+      "h": 560,
+      "title": "Mill: accountant",
+      "page": "roles"
+    },
+    {
+      "file": "RS-business-16.dc.html",
+      "x": 0,
+      "y": 3987,
+      "w": 248,
+      "h": 684,
+      "title": "Business: owner",
+      "page": "roles"
+    },
+    {
+      "file": "RS-business-17.dc.html",
+      "x": 328,
+      "y": 3987,
+      "w": 248,
+      "h": 560,
+      "title": "Business: Projects manager",
+      "page": "roles"
+    },
+    {
+      "file": "RS-business-18.dc.html",
+      "x": 656,
+      "y": 3987,
+      "w": 248,
+      "h": 560,
+      "title": "Business: Fitter",
+      "page": "roles"
+    },
+    {
+      "file": "RS-business-19.dc.html",
+      "x": 984,
+      "y": 3987,
+      "w": 248,
+      "h": 560,
+      "title": "Business: accountant",
+      "page": "roles"
+    },
+    {
+      "file": "RS-sales-20.dc.html",
+      "x": 0,
+      "y": 5011,
+      "w": 248,
+      "h": 615,
+      "title": "Sales and CRM: Owner",
+      "page": "roles"
+    },
+    {
+      "file": "RS-sales-21.dc.html",
+      "x": 328,
+      "y": 5011,
+      "w": 248,
+      "h": 619,
+      "title": "Sales and CRM: sales lead",
+      "page": "roles"
+    },
+    {
+      "file": "RS-sales-22.dc.html",
+      "x": 656,
+      "y": 5011,
+      "w": 248,
+      "h": 560,
+      "title": "Sales and CRM: Sales rep",
+      "page": "roles"
+    },
+    {
+      "file": "RS-multi-0.dc.html",
+      "x": 0,
+      "y": 5970,
+      "w": 248,
+      "h": 724,
+      "title": "Two industries: The mine",
+      "page": "roles"
+    },
+    {
+      "file": "RS-multi-1.dc.html",
+      "x": 328,
+      "y": 5970,
+      "w": 248,
+      "h": 786,
+      "title": "Two industries: Retail",
+      "page": "roles"
+    },
+    {
+      "file": "RS-multi-2.dc.html",
+      "x": 656,
+      "y": 5970,
+      "w": 248,
+      "h": 562,
+      "title": "Two industries: Company overview",
+      "page": "roles"
+    },
+    {
+      "file": "SE-home.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "Settings: home",
+      "page": "mgmt"
+    },
+    {
+      "file": "SE-section.dc.html",
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "Settings: a section, Shop",
+      "page": "mgmt"
+    },
+    {
+      "file": "SE-detail.dc.html",
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "Settings: a detail page, Till rules",
+      "page": "mgmt"
+    },
+    {
+      "file": "SE-dirty.dc.html",
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "Settings: Till rules with two changes",
+      "page": "mgmt"
+    },
+    {
+      "file": "SE-locked.dc.html",
+      "x": 6080,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "Settings: view only",
+      "page": "mgmt"
+    },
+    {
+      "file": "SE-home-dark.dc.html",
+      "x": 0,
+      "y": 1420,
+      "w": 1440,
+      "h": 1000,
+      "title": "Settings: home",
+      "page": "mgmt"
+    },
+    {
+      "file": "SE-section-dark.dc.html",
+      "x": 1520,
+      "y": 1420,
+      "w": 1440,
+      "h": 1000,
+      "title": "Settings: a section, Shop",
+      "page": "mgmt"
+    },
+    {
+      "file": "SE-detail-dark.dc.html",
+      "x": 3040,
+      "y": 1420,
+      "w": 1440,
+      "h": 1000,
+      "title": "Settings: a detail page, Till rules",
+      "page": "mgmt"
+    },
+    {
+      "file": "SE-dirty-dark.dc.html",
+      "x": 4560,
+      "y": 1420,
+      "w": 1440,
+      "h": 1000,
+      "title": "Settings: Till rules with two changes",
+      "page": "mgmt"
+    },
+    {
+      "file": "SN-owner-retail.dc.html",
+      "x": 0,
+      "y": 2840,
+      "w": 248,
+      "h": 520,
+      "title": "Owner, retail",
+      "page": "mgmt"
+    },
+    {
+      "file": "SN-owner-school.dc.html",
+      "x": 328,
+      "y": 2840,
+      "w": 248,
+      "h": 520,
+      "title": "Owner, school",
+      "page": "mgmt"
+    },
+    {
+      "file": "SN-owner-mine.dc.html",
+      "x": 656,
+      "y": 2840,
+      "w": 248,
+      "h": 528,
+      "title": "Owner, mine",
+      "page": "mgmt"
+    },
+    {
+      "file": "SN-owner-mill.dc.html",
+      "x": 984,
+      "y": 2840,
+      "w": 248,
+      "h": 520,
+      "title": "Owner, mill",
+      "page": "mgmt"
+    },
+    {
+      "file": "SN-owner-business.dc.html",
+      "x": 1312,
+      "y": 2840,
+      "w": 248,
+      "h": 520,
+      "title": "Owner, business with Sales",
+      "page": "mgmt"
+    },
+    {
+      "file": "SN-manager.dc.html",
+      "x": 1640,
+      "y": 2840,
+      "w": 248,
+      "h": 520,
+      "title": "Shop manager",
+      "page": "mgmt"
+    },
+    {
+      "file": "SN-accountant.dc.html",
+      "x": 1968,
+      "y": 2840,
+      "w": 248,
+      "h": 520,
+      "title": "Accountant",
+      "page": "mgmt"
+    },
+    {
+      "file": "SN-cashier.dc.html",
+      "x": 2296,
+      "y": 2840,
+      "w": 248,
+      "h": 520,
+      "title": "Cashier",
+      "page": "mgmt"
+    },
+    {
+      "file": "SE-bar.dc.html",
+      "x": 0,
+      "y": 3788,
+      "w": 1200,
+      "h": 1180,
+      "title": "Settings bar",
+      "page": "mgmt"
+    },
+    {
+      "file": "SE-phone.dc.html",
+      "x": 1280,
+      "y": 3788,
+      "w": 390,
+      "h": 844,
+      "title": "Settings on a phone",
+      "page": "mgmt"
+    },
+    {
+      "file": "Mgmt-Map.dc.html",
+      "x": -1520,
+      "y": 0,
+      "w": 1440,
+      "h": 3222,
+      "title": "Management: every destination, one home each",
+      "page": "mgmt"
+    },
+    {
+      "file": "MG-accountant-dark.dc.html",
+      "x": 9120,
+      "y": 0,
+      "w": 248,
+      "h": 740
+    },
+    {
+      "file": "MG-accountant.dc.html",
+      "x": 9448,
+      "y": 0,
+      "w": 248,
+      "h": 740
+    },
+    {
+      "file": "MG-crm-dark.dc.html",
+      "x": 9776,
+      "y": 0,
+      "w": 248,
+      "h": 1100
+    },
+    {
+      "file": "MG-crm.dc.html",
+      "x": 10104,
+      "y": 0,
+      "w": 248,
+      "h": 1100
+    },
+    {
+      "file": "MG-manager-dark.dc.html",
+      "x": 10432,
+      "y": 0,
+      "w": 248,
+      "h": 676
+    },
+    {
+      "file": "MG-manager.dc.html",
+      "x": 10760,
+      "y": 0,
+      "w": 248,
+      "h": 676
+    },
+    {
+      "file": "MG-mine-dark.dc.html",
+      "x": 11088,
+      "y": 0,
+      "w": 248,
+      "h": 1364
+    },
+    {
+      "file": "MG-mine.dc.html",
+      "x": 11416,
+      "y": 0,
+      "w": 248,
+      "h": 1364
+    },
+    {
+      "file": "MG-owner-dark.dc.html",
+      "x": 11744,
+      "y": 0,
+      "w": 248,
+      "h": 1652
+    },
+    {
+      "file": "MG-owner.dc.html",
+      "x": 12072,
+      "y": 0,
+      "w": 248,
+      "h": 1652
+    },
+    {
+      "file": "MG-school-dark.dc.html",
+      "x": 12400,
+      "y": 0,
+      "w": 248,
+      "h": 1164
+    },
+    {
+      "file": "MG-school.dc.html",
+      "x": 12728,
+      "y": 0,
+      "w": 248,
+      "h": 1164
+    },
+    {
+      "file": "MG-starter-dark.dc.html",
+      "x": 13056,
+      "y": 0,
+      "w": 248,
+      "h": 1132
+    },
+    {
+      "file": "MG-starter.dc.html",
+      "x": 13384,
+      "y": 0,
+      "w": 248,
+      "h": 1132
+    },
+    {
+      "file": "Management-dark.dc.html",
+      "x": 13712,
+      "y": 0,
+      "w": 1440,
+      "h": 1080
+    },
+    {
+      "file": "Management.dc.html",
+      "x": 15232,
+      "y": 0,
+      "w": 1440,
+      "h": 1080
+    },
+    {
+      "file": "Mgmt-Phone-dark.dc.html",
+      "x": 16752,
+      "y": 0,
+      "w": 390,
+      "h": 844
+    },
+    {
+      "file": "Mgmt-Phone.dc.html",
+      "x": 17222,
+      "y": 0,
+      "w": 390,
+      "h": 844
+    },
+    {
+      "file": "Mgmt-Users-dark.dc.html",
+      "x": 17692,
+      "y": 0,
+      "w": 1440,
+      "h": 1080
+    },
+    {
+      "file": "Mgmt-Users.dc.html",
+      "x": 19212,
+      "y": 0,
+      "w": 1440,
+      "h": 1080
+    },
+    {
+      "file": "TR-mgmt-dark.dc.html",
+      "x": 20732,
+      "y": 0,
+      "w": 248,
+      "h": 2608
+    },
+    {
+      "file": "TR-mgmt.dc.html",
+      "x": 21060,
+      "y": 0,
+      "w": 248,
+      "h": 2608
+    }
+  ],
+  "annotations": [
+    {
+      "id": "t1",
+      "x": 0,
+      "y": -300,
+      "w": 240,
+      "maxW": 4000,
+      "text": "The model, the old problems and the field",
+      "kind": "title1"
+    },
+    {
+      "id": "t2",
+      "x": 4640,
+      "y": -300,
+      "w": 240,
+      "maxW": 2780,
+      "text": "The registry, read from the codebase",
+      "kind": "title1"
+    },
+    {
+      "id": "t3",
+      "x": 0,
+      "y": 4528,
+      "w": 240,
+      "maxW": 3600,
+      "text": "Sidebars, light",
+      "kind": "title1"
+    },
+    {
+      "id": "t4",
+      "x": 0,
+      "y": 6528,
+      "w": 240,
+      "maxW": 4480,
+      "text": "Record panel and moving between modules, light",
+      "kind": "title1"
+    },
+    {
+      "id": "t6",
+      "x": 0,
+      "y": 9208,
+      "w": 240,
+      "maxW": 2960,
+      "text": "The CRM on the same map, light",
+      "kind": "title1"
+    },
+    {
+      "id": "t5",
+      "x": 0,
+      "y": 10608,
+      "w": 240,
+      "maxW": 4200,
+      "text": "Parts, switcher, phone, app bar and button groups, light",
+      "kind": "title1"
+    },
+    {
+      "id": "d3",
+      "x": 0,
+      "y": 12508,
+      "w": 240,
+      "maxW": 3600,
+      "text": "Sidebars, dark",
+      "kind": "title1"
+    },
+    {
+      "id": "d4",
+      "x": 0,
+      "y": 14508,
+      "w": 240,
+      "maxW": 4480,
+      "text": "Record panel and moving between modules, dark",
+      "kind": "title1"
+    },
+    {
+      "id": "d6",
+      "x": 0,
+      "y": 17188,
+      "w": 240,
+      "maxW": 2960,
+      "text": "The CRM on the same map, dark",
+      "kind": "title1"
+    },
+    {
+      "id": "d5",
+      "x": 0,
+      "y": 18588,
+      "w": 240,
+      "maxW": 4200,
+      "text": "Parts, switcher, phone, app bar and button groups, dark",
+      "kind": "title1"
+    },
+    {
+      "id": "a1",
+      "x": 0,
+      "y": -300,
+      "w": 240,
+      "maxW": 7600,
+      "text": "App bar: principles and foundations",
+      "kind": "title1",
+      "page": "appbar"
+    },
+    {
+      "id": "a2",
+      "x": 0,
+      "y": 2361,
+      "w": 240,
+      "maxW": 7600,
+      "text": "App bar states, light: pages, records, tools, widths, menus",
+      "kind": "title1",
+      "page": "appbar"
+    },
+    {
+      "id": "a3",
+      "x": 0,
+      "y": 4261,
+      "w": 240,
+      "maxW": 7600,
+      "text": "App bar states, dark",
+      "kind": "title1",
+      "page": "appbar"
+    },
+    {
+      "id": "y1",
+      "x": 0,
+      "y": -300,
+      "w": 240,
+      "maxW": 3760,
+      "text": "Offline and sync: rules, service, limits",
+      "kind": "title1",
+      "page": "sync"
+    },
+    {
+      "id": "y2",
+      "x": 0,
+      "y": 1917,
+      "w": 240,
+      "maxW": 8000,
+      "text": "Device sync, light: the six states, the panel, the queue, pages, the till, the phone",
+      "kind": "title1",
+      "page": "sync"
+    },
+    {
+      "id": "y3",
+      "x": 0,
+      "y": 4502,
+      "w": 240,
+      "maxW": 8000,
+      "text": "Device sync, dark",
+      "kind": "title1",
+      "page": "sync"
+    },
+    {
+      "id": "s1",
+      "x": 0,
+      "y": -300,
+      "w": 240,
+      "maxW": 4000,
+      "text": "Settings: home, a section, a detail page, view only",
+      "kind": "title1",
+      "page": "mgmt"
+    },
+    {
+      "id": "s2",
+      "x": 0,
+      "y": 1120,
+      "w": 240,
+      "maxW": 4000,
+      "text": "The same, dark",
+      "kind": "title1",
+      "page": "mgmt"
+    },
+    {
+      "id": "s3",
+      "x": 0,
+      "y": 2540,
+      "w": 240,
+      "maxW": 4000,
+      "text": "Settings navigation by role and industry",
+      "kind": "title1",
+      "page": "mgmt"
+    },
+    {
+      "id": "s4",
+      "x": 0,
+      "y": 3488,
+      "w": 240,
+      "maxW": 4000,
+      "text": "The settings bar in every state, and the phone",
+      "kind": "title1",
+      "page": "mgmt"
+    },
+    {
+      "id": "s5",
+      "x": 0,
+      "y": 7124,
+      "w": 240,
+      "maxW": 4480,
+      "text": "Finish setting up, resume and the phone, light",
+      "kind": "title1",
+      "page": "setup"
+    },
+    {
+      "id": "s6",
+      "x": 0,
+      "y": 8804,
+      "w": 240,
+      "maxW": 8000,
+      "text": "Start and the shop, dark",
+      "kind": "title1",
+      "page": "setup"
+    },
+    {
+      "id": "s7",
+      "x": 0,
+      "y": 10899,
+      "w": 240,
+      "maxW": 4480,
+      "text": "Payroll, dark",
+      "kind": "title1",
+      "page": "setup"
+    },
+    {
+      "id": "s8",
+      "x": 0,
+      "y": 12940,
+      "w": 240,
+      "maxW": 7520,
+      "text": "School, gold mine, workshop, customers and deals, stock and books, dark",
+      "kind": "title1",
+      "page": "setup"
+    },
+    {
+      "id": "s9",
+      "x": 0,
+      "y": 14621,
+      "w": 240,
+      "maxW": 4480,
+      "text": "Finish setting up, resume and the phone, dark",
+      "kind": "title1",
+      "page": "setup"
+    },
+    {
+      "id": "rp1",
+      "x": 0,
+      "y": -300,
+      "w": 240,
+      "maxW": 4000,
+      "text": "Plan: the brief, the law, the sections, the numbers",
+      "kind": "title1",
+      "page": "plan"
+    },
+    {
+      "id": "rl1",
+      "x": 0,
+      "y": -300,
+      "w": 240,
+      "maxW": 4000,
+      "text": "Every row of today’s tree, placed",
+      "kind": "title1",
+      "page": "ledger"
+    },
+    {
+      "id": "rt1",
+      "x": 0,
+      "y": -300,
+      "w": 240,
+      "maxW": 4000,
+      "text": "The tree: slots, rules, destinations, Management",
+      "kind": "title1",
+      "page": "tree"
+    },
+    {
+      "id": "rr1",
+      "x": 0,
+      "y": -300,
+      "w": 240,
+      "maxW": 4000,
+      "text": "Eight recipes, one per context",
+      "kind": "title1",
+      "page": "recipes"
+    },
+    {
+      "id": "rr2",
+      "x": 0,
+      "y": 900,
+      "w": 240,
+      "maxW": 4000,
+      "text": "The same recipes, dark",
+      "kind": "title1",
+      "page": "recipes"
+    },
+    {
+      "id": "x2context",
+      "x": 0,
+      "y": 1060,
+      "w": 240,
+      "maxW": 4000,
+      "text": "The same boards, dark",
+      "kind": "title1",
+      "page": "context"
+    },
+    {
+      "id": "x2work",
+      "x": 0,
+      "y": 840,
+      "w": 240,
+      "maxW": 4000,
+      "text": "The same boards, dark",
+      "kind": "title1",
+      "page": "work"
+    },
+    {
+      "id": "x2states",
+      "x": 0,
+      "y": 840,
+      "w": 240,
+      "maxW": 4000,
+      "text": "The same boards, dark",
+      "kind": "title1",
+      "page": "states"
+    },
+    {
+      "id": "x1context",
+      "x": 0,
+      "y": -300,
+      "w": 240,
+      "maxW": 4000,
+      "text": "Context: the industry selector in use",
+      "kind": "title1",
+      "page": "context"
+    },
+    {
+      "id": "x1work",
+      "x": 0,
+      "y": -300,
+      "w": 240,
+      "maxW": 4000,
+      "text": "My work, Plans and apps, Vane",
+      "kind": "title1",
+      "page": "work"
+    },
+    {
+      "id": "x1states",
+      "x": 0,
+      "y": -300,
+      "w": 240,
+      "maxW": 4000,
+      "text": "States: rail, phone, a module bought, a downgrade",
+      "kind": "title1",
+      "page": "states"
+    },
+    {
+      "id": "x1build",
+      "x": 0,
+      "y": -300,
+      "w": 240,
+      "maxW": 4000,
+      "text": "Build map: ten phases, with guardrails",
+      "kind": "title1",
+      "page": "build"
+    },
+    {
+      "id": "rs0",
+      "x": 0,
+      "y": -220,
+      "w": 240,
+      "maxW": 4000,
+      "text": "Retail",
+      "kind": "title1",
+      "page": "roles"
+    },
+    {
+      "id": "rs1",
+      "x": 0,
+      "y": 834,
+      "w": 240,
+      "maxW": 4000,
+      "text": "School",
+      "kind": "title1",
+      "page": "roles"
+    },
+    {
+      "id": "rs2",
+      "x": 0,
+      "y": 1788,
+      "w": 240,
+      "maxW": 4000,
+      "text": "Mine",
+      "kind": "title1",
+      "page": "roles"
+    },
+    {
+      "id": "rs3",
+      "x": 0,
+      "y": 2812,
+      "w": 240,
+      "maxW": 4000,
+      "text": "Mill",
+      "kind": "title1",
+      "page": "roles"
+    },
+    {
+      "id": "rs4",
+      "x": 0,
+      "y": 3767,
+      "w": 240,
+      "maxW": 4000,
+      "text": "Business",
+      "kind": "title1",
+      "page": "roles"
+    },
+    {
+      "id": "rs5",
+      "x": 0,
+      "y": 4791,
+      "w": 240,
+      "maxW": 4000,
+      "text": "Sales and CRM",
+      "kind": "title1",
+      "page": "roles"
+    },
+    {
+      "id": "rs6",
+      "x": 0,
+      "y": 5750,
+      "w": 240,
+      "maxW": 4000,
+      "text": "Two industries",
+      "kind": "title1",
+      "page": "roles"
+    },
+    {
+      "id": "x2build",
+      "x": 1440,
+      "y": -300,
+      "w": 400,
+      "maxW": 4000,
+      "text": "Delivery Kanban: work broken down into testable, reviewable chunks with comments",
+      "kind": "title1",
+      "page": "build"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [
+    {
+      "id": "nav",
+      "name": "Navigation"
+    },
+    {
+      "id": "mgmt",
+      "name": "Settings"
+    },
+    {
+      "id": "appbar",
+      "name": "App bar"
+    },
+    {
+      "id": "sync",
+      "name": "Offline and sync"
+    },
+    {
+      "id": "setup",
+      "name": "Guided setup"
+    },
+    {
+      "id": "plan",
+      "name": "Redesign plan"
+    },
+    {
+      "id": "ledger",
+      "name": "Nothing left behind"
+    },
+    {
+      "id": "tree",
+      "name": "The tree"
+    },
+    {
+      "id": "recipes",
+      "name": "Recipes by context"
+    },
+    {
+      "id": "context",
+      "name": "Context"
+    },
+    {
+      "id": "work",
+      "name": "Work, Plans and apps, Vane"
+    },
+    {
+      "id": "states",
+      "name": "States"
+    },
+    {
+      "id": "build",
+      "name": "Build map"
+    },
+    {
+      "id": "roles",
+      "name": "Sidebar by role"
+    }
+  ]
+}

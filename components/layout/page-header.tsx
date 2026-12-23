@@ -3,8 +3,8 @@
 import {
   Children,
   createElement,
-  type ElementType,
   Fragment,
+  type ElementType,
   isValidElement,
   type ReactElement,
   type ReactNode,
@@ -72,7 +72,7 @@ function primaryShortcut(primary: PagePrimary | null): string | undefined {
  * primary as a plus. On a record the tools give way to ⋯.
  */
 export function PageHeader() {
-  const { actions, identity, primary, phoneMenu } = usePageChrome();
+  const { actions, identity, primary, selection, phoneMenu } = usePageChrome();
   const nav = useShellNav();
   const shell = useShell();
   const pathname = usePathname();
@@ -103,13 +103,18 @@ export function PageHeader() {
   const showMembers = pathname === "/crm" || pathname.startsWith("/crm/");
 
   return (
-    // 56px with its bottom line, plus the notch on a phone.
-    <header className="box-border h-[calc(56px+env(safe-area-inset-top))] flex-none bg-[var(--surface)] pt-[env(safe-area-inset-top)] shadow-[inset_0_-1px_0_var(--line)]">
+    <>
+      {/* 56px with its bottom line, plus the notch on a phone. */}
+      <header className="box-border h-[calc(56px+env(safe-area-inset-top))] flex-none bg-[var(--surface)] pt-[env(safe-area-inset-top)] shadow-[inset_0_-1px_0_var(--line)]">
       {/* ≥720px */}
       <div className={bar.bar}>
         <div className={bar.left}>
           <h1 className={bar.crumb}>
-            {identity?.icon ? identity.icon : pageIconName && NAV_ICONS[pageIconName] ? (
+            {identity?.icon ? (
+              <span className={bar.pgWrap} aria-hidden="true">
+                {identity.icon}
+              </span>
+            ) : pageIconName && NAV_ICONS[pageIconName] ? (
               <NavIcon name={pageIconName} className={bar.pg} />
             ) : pageIcon ? (
               createElement(pageIcon, { className: bar.pg, "aria-hidden": true })
@@ -121,15 +126,43 @@ export function PageHeader() {
             ) : null}
             {/* While the page shows its own title, the bar holds only the way
                 back; the name slides in once the page's title scrolls away. */}
-            <span className={bar.handoff} data-hidden={identity?.titleInView || undefined}>
-              {back && title ? (
-                <span aria-hidden="true" className={bar.sl}>
-                  /
-                </span>
-              ) : null}
-              <span className={bar.title}>{title}</span>
-              {identity?.reference ? <span className={bar.ref}>{identity.reference}</span> : null}
-            </span>
+            {identity?.crumbs?.length ? (
+              <span className={bar.handoff} data-hidden={identity?.titleInView || undefined}>
+                {identity.crumbs.map((crumb) =>
+                  crumb.href ? (
+                    <Fragment key={crumb.label}>
+                      <Link href={crumb.href} className={bar.par}>
+                        {crumb.label}
+                      </Link>
+                      <span aria-hidden="true" className={bar.sl}>
+                        /
+                      </span>
+                    </Fragment>
+                  ) : (
+                    <Fragment key={crumb.label}>
+                      <span className={bar.par} aria-hidden="true">
+                        {crumb.label}
+                      </span>
+                      <span aria-hidden="true" className={bar.sl}>
+                        /
+                      </span>
+                    </Fragment>
+                  ),
+                )}
+                <span className={bar.title}>{title}</span>
+                {identity?.reference ? <span className={bar.ref}>{identity.reference}</span> : null}
+              </span>
+            ) : (
+              <span className={bar.handoff} data-hidden={identity?.titleInView || undefined}>
+                {back && title ? (
+                  <span aria-hidden="true" className={bar.sl}>
+                    /
+                  </span>
+                ) : null}
+                <span className={bar.title}>{title}</span>
+                {identity?.reference ? <span className={bar.ref}>{identity.reference}</span> : null}
+              </span>
+            )}
           </h1>
           {identity?.picker ? (
             identity.picker.options.length > 1 ? (
@@ -256,6 +289,19 @@ export function PageHeader() {
         ) : null}
       </div>
     </header>
+
+    {/* The selection's dock (AB-Record): "The bar does not change. Actions
+        for the selection dock beneath it." — the count, the actions, ✕. */}
+    {selection ? (
+      <div className={bar.selection} role="region" aria-label="Actions for the selected rows">
+        <b className="font-mono">{selection.count} selected</b>
+        {selection.children}
+        <button type="button" aria-label="Clear the selection" onClick={selection.onClear} className={bar.selClear}>
+          <ChromeIcon name="close" className={bar.ic14} />
+        </button>
+      </div>
+    ) : null}
+    </>
   );
 }
 

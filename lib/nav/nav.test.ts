@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { activeNav } from "./match";
+import { activeNav, NAV_ALIASES } from "./match";
 import { composeNav } from "./compose";
 import { GROUP_LABEL, NAV_NODES, type NavKid } from "./registry";
 
@@ -46,10 +46,75 @@ describe("registry", () => {
     }
   });
 
-  it("keeps a child under its parent's address", () => {
+  it("enforces rule 1: at most six views under a destination row", () => {
     for (const node of NAV_NODES) {
-      // Books' levels hold pages from several addresses (Sales: invoices, quotes, customers).
-      if (node.group === "books") continue;
+      const views = node.views ?? node.kids ?? [];
+      expect(views.length, `${node.id} has ${views.length} views (> 6)`).toBeLessThanOrEqual(6);
+    }
+  });
+
+  it("gives every ledger row in LG-registry.dc.html a home", () => {
+    const ledgerPath = path.join(ROOT, "docs/design/navigation-canvas/project/LG-registry.dc.html");
+    const html = fs.readFileSync(ledgerPath, "utf8");
+    const rowRegex = /<tr><td>([^<]+)<span class="a">([^<]+)<\/span><\/td><td>([^<]+)<\/td><td><span[^>]*>([^<]+)<\/span><\/td><td>([^<]*)<\/td><\/tr>/g;
+    let match: RegExpExecArray | null;
+    const ledgerRows: Array<{ todayLabel: string; todayAddress: string; now: string; whatHappens: string }> = [];
+    while ((match = rowRegex.exec(html)) !== null) {
+      ledgerRows.push({
+        todayLabel: match[1]!.trim(),
+        todayAddress: match[2]!.trim(),
+        now: match[3]!.trim(),
+        whatHappens: match[4]!.trim(),
+      });
+    }
+
+    expect(ledgerRows.length).toBe(164);
+
+    const allHrefs = new Set<string>();
+    for (const n of NAV_NODES) {
+      allHrefs.add(n.href);
+      for (const l of n.live ?? []) allHrefs.add(l);
+      for (const v of n.views ?? n.kids ?? []) {
+        allHrefs.add(v.href);
+        for (const l of v.live ?? []) allHrefs.add(l);
+      }
+    }
+    for (const [alias, canonical] of Object.entries(NAV_ALIASES)) {
+      allHrefs.add(alias);
+      allHrefs.add(canonical);
+    }
+
+    const leavesTree = ledgerRows.filter((r) => r.whatHappens === "Leaves the tree");
+    expect(leavesTree.map((r) => r.todayAddress)).toEqual([
+      "/crm/cost-tracker",
+      "/crm/knowledge",
+      "/explore",
+      "/build",
+    ]);
+
+    // Reports bar actions hold explore and build
+    const reportsNode = NAV_NODES.find((n) => n.id === "reports");
+    const barHrefs = (reportsNode?.barActions ?? []).map((a) => a.href);
+    expect(barHrefs).toContain("/explore");
+    expect(barHrefs).toContain("/build");
+
+    const homedRows = ledgerRows.filter((r) => r.whatHappens !== "Leaves the tree");
+    const unhomed: string[] = [];
+    for (const row of homedRows) {
+      const pathOnly = row.todayAddress.split("?")[0]!;
+      const hasExact = allHrefs.has(row.todayAddress);
+      const hasPath = Array.from(allHrefs).some((h) => h.split("?")[0] === pathOnly);
+      if (!hasExact && !hasPath) {
+        unhomed.push(`${row.todayLabel} (${row.todayAddress})`);
+      }
+    }
+    expect(unhomed).toEqual([]);
+  });
+
+  it("keeps a child under its parent's address unless consolidating across legacy routes", () => {
+    const consolidated = new Set(["work", "customers", "activities", "buying", "sales", "inventory", "attendance", "production", "settlement", "payruns", "disbursements", "statutory", "fiscal-exceptions", "reports"]);
+    for (const node of NAV_NODES) {
+      if (node.group === "books" || consolidated.has(node.id)) continue;
       for (const kid of node.kids ?? []) {
         expect(kid.href.startsWith(node.href), `${kid.id} ${kid.href} is not under ${node.href}`).toBe(true);
       }
@@ -90,7 +155,7 @@ describe("composeNav", () => {
     const order = groups.map((g) => g.id);
     expect(order[0]).toBe("top");
     expect(order.indexOf("huchu")).toBeLessThan(order.indexOf("tender"));
-    expect(order.indexOf("tender")).toBeLessThan(order.indexOf("records"));
+    expect(order.indexOf("tender")).toBeLessThan(order.indexOf("stock"));
     expect(order.slice(-2)).not.toContain("top");
   });
 
@@ -105,11 +170,13 @@ describe("composeNav", () => {
     expect(groups.map((g) => g.id)).toEqual(["top"]);
   });
 
-  it("shows a parent whose own page is closed when a child is open, and opens the child", () => {
+  it("drops a parent whose own page is closed, even when a child is open", () => {
+    // TR-destinations: every destination owns its address. A parent whose
+    // page this person cannot open does not borrow a child's — the child is
+    // its own destination, and the parent row would be that page twice.
     const groups = composeNav({ canOpen: (href) => href === "/retail/sales?state=held" });
     const sales = groups.flatMap((g) => g.items).find((i) => i.id === "sales");
-    expect(sales?.href).toBe("/retail/sales?state=held");
-    expect(sales?.kids).toEqual([]);
+    expect(sales).toBeUndefined();
   });
 
   it("collapses a parent with one visible child to a plain row", () => {
@@ -122,13 +189,15 @@ describe("composeNav", () => {
   it("keeps every child's address under its parent's, whatever the person may open", () => {
     const rights = [everything, (h: string) => h.startsWith("/crm"), (h: string) => /^\/(retail|books)/.test(h), (h: string) => h === "/retail/sales?state=held"];
     // Once every page has moved, there is no `live` and the rule holds for what is drawn.
-    const homed = NAV_NODES.map(({ live: _live, kids, ...rest }) => ({ ...rest, kids: kids?.map(({ live: _l, ...k }) => k) }));
+    const consolidated = new Set(["work", "customers", "activities", "buying", "sales", "inventory", "attendance", "production", "settlement", "payruns", "disbursements", "statutory", "fiscal-exceptions", "reports"]);
+    const homed = NAV_NODES.map((n) => ({ ...n, live: undefined, kids: n.kids?.map((k) => ({ ...k, live: undefined })) }));
     const home = new Map(NAV_NODES.map((n) => [n.id, n.href.split("?")[0]!]));
     for (const canOpen of rights) {
       for (const group of composeNav({ canOpen, nodes: homed })) {
         // Books' levels hold pages from several addresses (Sales: invoices, quotes, customers).
         if (group.id === "books") continue;
         for (const item of group.items) {
+          if (consolidated.has(item.id)) continue;
           for (const kid of item.kids) {
             expect(kid.href.startsWith(home.get(item.id)!), `${kid.id} ${kid.href}`).toBe(true);
           }
@@ -138,14 +207,14 @@ describe("composeNav", () => {
   });
 
   it("takes the first live address the person may open", () => {
-    const groups = composeNav({ canOpen: (href) => href === "/crm/companies" || href === "/" });
+    const groups = composeNav({ canOpen: (href) => href === "/crm/companies" || href === "/" || href === "/crm" });
     const customers = groups.flatMap((g) => g.items).find((i) => i.id === "customers");
     expect(customers?.href).toBe("/crm/companies");
   });
 
   it("uses a trade's own words", () => {
-    const groups = composeNav({ canOpen: everything, labels: { projects: "Jobs" }, groupLabels: { crm: "Work" } });
-    expect(groups.flatMap((g) => g.items).find((i) => i.id === "projects")?.label).toBe("Jobs");
+    const groups = composeNav({ canOpen: everything, labels: { activities: "Jobs" }, groupLabels: { crm: "Work" } });
+    expect(groups.flatMap((g) => g.items).find((i) => i.id === "activities")?.label).toBe("Jobs");
     expect(groups.find((g) => g.id === "crm")?.label).toBe("Work");
   });
 

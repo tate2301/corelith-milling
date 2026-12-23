@@ -13,6 +13,17 @@ function parseNumber(value: string | undefined, fallback: number) {
   return Number.isFinite(parsed) ? parsed : fallback
 }
 
+function resolveConnectionString(): string | undefined {
+  if (process.env.DATABASE_URL) return process.env.DATABASE_URL
+
+  if (process.env.DB_HOST && process.env.DB_USER && process.env.DB_NAME) {
+    const port = process.env.DB_PORT ?? '5432'
+    const pass = encodeURIComponent(process.env.DB_PASSWORD ?? '')
+    return `postgresql://${process.env.DB_USER}:${pass}@${process.env.DB_HOST}:${port}/${process.env.DB_NAME}`
+  }
+
+  return undefined
+}
 // The explicit return annotation is load-bearing for typecheck time: without
 // it, `globalForPrisma.prisma ?? createPrismaClient()` makes tsc structurally
 // unify the default-parameterised PrismaClient with the one inferred from the
@@ -21,20 +32,33 @@ function parseNumber(value: string | undefined, fallback: number) {
 function createPrismaClient(): PrismaClient {
   // Prisma 7.x client engine requires a driver adapter or accelerateUrl.
   try {
-    const connectionString = process.env.DATABASE_URL
+    const connectionString = resolveConnectionString()
+
 
     if (!connectionString) {
       console.warn('DATABASE_URL not set. Prisma will use PG* env vars.')
     }
 
+    const isLocal =
+      !connectionString ||
+      connectionString.includes('localhost') ||
+      connectionString.includes('127.0.0.1')
+
     const poolConfig = {
-      max: parseNumber(process.env.PG_POOL_MAX, 10),
+      max: parseNumber(
+        process.env.PG_POOL_MAX,
+        process.env.NODE_ENV === 'production' ? 3 : 10
+      ),
       idleTimeoutMillis: parseNumber(process.env.PG_POOL_IDLE_MS, 10000),
       connectionTimeoutMillis: parseNumber(process.env.PG_POOL_CONN_MS, 5000),
+      ...(isLocal ? {} : { ssl: { rejectUnauthorized: false } }),
     }
+
     const pool = connectionString
       ? new Pool({ connectionString, ...poolConfig })
       : new Pool(poolConfig)
+
+
     const adapter = new PrismaPg(pool)
 
     const client = new PrismaClient({

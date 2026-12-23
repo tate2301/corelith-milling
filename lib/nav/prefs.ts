@@ -1,4 +1,5 @@
 import type { ComposedGroup, ComposedNode } from "./compose";
+import { migratePrefs } from "./pins";
 
 /** A page that is not a registry node (a record, a saved view), kept in Pinned. */
 export type PinnedPage = { href: string; label: string; icon?: string | null };
@@ -53,19 +54,19 @@ function pages(value: unknown): PinnedPage[] {
   });
 }
 
-/** Reads what storage held; anything that is not the shape is dropped. */
+/** Reads what storage held; anything that is not the shape is dropped, and the ids are migrated onto the v3 rows (`pins.ts`). */
 export function parsePrefs(raw: string | null): NavPrefs {
   if (!raw) return NO_PREFS;
   try {
     const value = JSON.parse(raw) as Partial<Record<keyof NavPrefs, unknown>>;
-    return {
+    return migratePrefs({
       pinned: list(value.pinned),
       hidden: list(value.hidden),
       folded: list(value.folded),
       opened: list(value.opened),
       order: orders(value.order),
       pages: pages(value.pages),
-    };
+    });
   } catch {
     return NO_PREFS;
   }

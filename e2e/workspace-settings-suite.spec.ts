@@ -64,7 +64,8 @@ const ORGANIZATION: readonly Route[] = [
   {
     path: "/preferences/organization/billing",
     name: "Billing",
-    expect: /Review plan, renewal, limits, and offline payment handling/i,
+    redirectsTo: "/plans",
+    expect: /Plans and apps/i,
   },
   {
     path: "/preferences/organization/users",
